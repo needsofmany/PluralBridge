@@ -1057,11 +1057,12 @@ internal static class AnchorMemberProfileSave
 
 	/// <summary>
 	/// Opens or closes the member's one live fronting interval after the same branch gate used by profile Save.
+	/// A new interval stores the selected anchor. Closing finds the open interval by member and leaves that anchor in place.
 	/// </summary>
 	/// <param name="connection">Open connection that owns <paramref name="transaction"/> and the temporary graph tables.</param>
 	/// <param name="transaction">The fronting transaction. This method does not commit it. It is separate from profile Save.</param>
 	/// <param name="accountId">Authenticated account whose access membership and Owner grant are required.</param>
-	/// <param name="memberId">Member whose open interval is changed. SystemId may be null on the inserted row.</param>
+	/// <param name="memberId">Member whose open interval is changed. The interval is found by this member, including when it is closed from a different authorized anchor.</param>
 	/// <param name="anchorObjectType">Selected anchor type: system, group, or place.</param>
 	/// <param name="anchorObjectId">Selected anchor id.</param>
 	/// <param name="fronting">True opens an interval when none is open. False closes the one open interval. The same state writes no interval.</param>
@@ -1189,6 +1190,8 @@ internal static class AnchorMemberProfileSave
 			    INSERT INTO dbo.pb_front_history
 			    (
 			        SystemId,
+			        AnchorObjectType,
+			        AnchorObjectId,
 			        MemberId,
 			        StartTimeMs,
 			        EndTimeMs,
@@ -1199,7 +1202,12 @@ internal static class AnchorMemberProfileSave
 			    )
 			    VALUES
 			    (
-			        @MemberSystemId,
+			        CASE
+			            WHEN @AnchorObjectType = N'system' THEN @AnchorObjectId
+			            ELSE @MemberSystemId
+			        END,
+			        @AnchorObjectType,
+			        CONVERT(nvarchar(36), @AnchorObjectId),
 			        @MemberId,
 			        DATEDIFF_BIG(MILLISECOND, '1970-01-01T00:00:00', SYSUTCDATETIME()),
 			        NULL,

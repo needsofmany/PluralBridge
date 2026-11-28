@@ -41,6 +41,7 @@ window.PluralBridge.navigator = (function () {
     let heldExpansion = null;
     let heldAccountId = null;
     let selectedPathKey = null;
+    let selectedAnchor = null;
     // Opaque server context id for this view. Cleared before release on clear, path switch, and sign-out.
     let contextId = null;
     let rowTooltip = null;
@@ -170,6 +171,23 @@ window.PluralBridge.navigator = (function () {
         }
 
         return String(row.accountId).toLowerCase();
+    }
+
+    /**
+     * Returns the anchor last chosen in the workspace.
+     * Clearing the tree for another screen keeps this choice. A failed or empty tree load drops it.
+     * @returns {object|null} objectType, objectId, and name. Null when no anchor has been selected.
+     */
+    function getSelectedAnchor() {
+        if (!selectedAnchor || !selectedAnchor.objectId) {
+            return null;
+        }
+
+        return {
+            objectType: selectedAnchor.objectType,
+            objectId: selectedAnchor.objectId,
+            name: selectedAnchor.name
+        };
     }
 
     /**
@@ -2496,6 +2514,11 @@ window.PluralBridge.navigator = (function () {
 
             selectionGeneration += 1;
             selectedPathKey = row.pathKey;
+            selectedAnchor = {
+                objectType: String(row.objectType),
+                objectId: row.objectId ? String(row.objectId) : "",
+                name: row.anchorName ? String(row.anchorName) : (row.nodeLabel ? String(row.nodeLabel) : "")
+            };
             renderTree();
             markTreeProfile(profileRequest, "selectionDom");
             finishTreeProfile(profileRequest, "complete", true);
@@ -2555,6 +2578,7 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Drops the current map, cancels the active request, and clears the tree and detail.
+     * The last selected anchor is kept so the session screen can still show it.
      * A held context id is released without blocking the clear.
      * @returns {void}
      */
@@ -3451,6 +3475,7 @@ window.PluralBridge.navigator = (function () {
                 initializeExpansionForAccount(mapAccountId(payload), rows);
                 if (rows.length === 0) {
                     selectedPathKey = null;
+                    selectedAnchor = null;
                     clearDetail();
                     renderStatus("No plural map rows were returned.");
                     syncExpandAllButton();
@@ -3494,6 +3519,7 @@ window.PluralBridge.navigator = (function () {
 
                 rows = [];
                 selectedPathKey = null;
+                selectedAnchor = null;
                 contextId = null;
                 clearDetail();
                 renderStatus(request.workspaceMode ? "The workspace tree could not be loaded." : "The plural map could not be loaded.", true);
@@ -3517,6 +3543,9 @@ window.PluralBridge.navigator = (function () {
         releaseWorkspaceContext: releaseWorkspaceContext,
         getAccountId: getAccountId,
         getMapSnapshot: getMapSnapshot,
+        getSelectedAnchor: getSelectedAnchor,
+        createObjectIcon: createObjectIcon,
+        createTreeChevron: createTreeChevron,
         toggleAllExpansion: toggleAllExpansion,
         holdExpansion: holdExpansion,
         restoreHeldExpansion: restoreHeldExpansion

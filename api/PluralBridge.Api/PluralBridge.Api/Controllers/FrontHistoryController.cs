@@ -159,6 +159,7 @@ public sealed class FrontHistoryController(
 	/// <summary>
 	/// Reads front history rows for one system from the validated proof database.
 	/// The selected fields expose imported fronting timeline data and include member display names for browser readability.
+	/// SystemId remains the deprecated compatibility column. AnchorObjectType and AnchorObjectId are the stored anchor.
 	/// </summary>
 	/// <param name="connection">An open SQL Server connection to the PluralBridge proof database.</param>
 	/// <param name="systemId">The PluralBridge system identifier used to scope the front history query.</param>
@@ -179,11 +180,17 @@ public sealed class FrontHistoryController(
 		                       fh.LastOperationTimeMs,
 		                       fh.ImportedAtUtc,
 		                       fh.CreatedAtUtc,
-		                       fh.UpdatedAtUtc
+		                       fh.UpdatedAtUtc,
+		                       fh.AnchorObjectType,
+		                       fh.AnchorObjectId
 		                   FROM dbo.pb_front_history AS fh
 		                   LEFT JOIN dbo.pb_members AS m
 		                       ON m.MemberId = fh.MemberId
 		                   WHERE fh.SystemId = @SystemId
+		                      OR (
+		                          fh.AnchorObjectType = N'system'
+		                          AND TRY_CONVERT(uniqueidentifier, fh.AnchorObjectId) = @SystemId
+		                      )
 		                   ORDER BY fh.StartTimeMs, fh.FrontHistoryId;
 		                   """;
 
@@ -198,7 +205,7 @@ public sealed class FrontHistoryController(
 		{
 			frontHistory.Add(new FrontHistoryRecord(
 				reader.GetGuid(0),
-				reader.GetGuid(1),
+				reader.IsDBNull(1) ? null : reader.GetGuid(1),
 				reader.GetGuid(2),
 				reader.IsDBNull(3) ? null : reader.GetString(3),
 				reader.GetInt64(4),
@@ -209,7 +216,9 @@ public sealed class FrontHistoryController(
 				reader.IsDBNull(9) ? null : reader.GetInt64(9),
 				reader.GetDateTime(10),
 				reader.GetDateTime(11),
-				reader.IsDBNull(12) ? null : reader.GetDateTime(12)));
+				reader.IsDBNull(12) ? null : reader.GetDateTime(12),
+				reader.IsDBNull(13) ? null : reader.GetString(13),
+				reader.IsDBNull(14) ? null : reader.GetString(14)));
 		}
 
 		return frontHistory;
@@ -217,7 +226,7 @@ public sealed class FrontHistoryController(
 
 	private sealed record FrontHistoryRecord(
 		Guid FrontHistoryId,
-		Guid SystemId,
+		Guid? SystemId,
 		Guid MemberId,
 		string? MemberDisplayName,
 		long StartTimeMs,
@@ -228,5 +237,7 @@ public sealed class FrontHistoryController(
 		long? LastOperationTimeMs,
 		DateTime ImportedAtUtc,
 		DateTime CreatedAtUtc,
-		DateTime? UpdatedAtUtc);
+		DateTime? UpdatedAtUtc,
+		string? AnchorObjectType,
+		string? AnchorObjectId);
 }

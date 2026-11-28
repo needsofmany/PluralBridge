@@ -1,7 +1,7 @@
 ﻿/**
  * Member-card editor. One card shows drafts, tracks modified controls, and saves or restores them.
  * Depends on window.PluralBridge.changeTracking for markers, leave, and shared updates. The navigator supplies saveProfile and saveFronting.
- * Direct Save and Cancel keep the card expanded. Fronting, when saveFronting is supplied, persists immediately and is not part of the profile body. Avatar bytes stay a local preview until Save confirms them. Remove avatar clears that preview and stays pending until Save or Cancel.
+ * Direct Save and Cancel keep the card expanded. Fronting, when saveFronting is supplied, persists immediately and is not part of the profile body. Avatar bytes stay a local preview until Save confirms them. Edit opens Upload a photo and Remove photo. Removal clears that preview and stays pending until Save or Cancel. A ready preview or a pending removal opens this card so Save and Cancel are visible. Dismissing the menu or cancelling the chooser leaves the card unchanged.
  * @param {object} member Initial member fields. Missing text is treated as empty. A missing member id is not invented.
  * @param {object} [options] Editing, preview, saveProfile, and saveFronting callbacks. A missing saveProfile uses the legacy edit path when that exists.
  * @returns {HTMLDetailsElement} The card element.
@@ -875,7 +875,7 @@ function createMemberAccordion(member, options) {
          * @param {Element|null} control A missing control is skipped.
          * @returns {void} Nothing is returned.
          */
-        [frontingButton, sharingButton, colorPencil, colorInput, avatarPencil, avatarRemove, avatarFile].forEach(function (control) {
+        [frontingButton, sharingButton, colorPencil, colorInput, avatarPencil, avatarUpload, avatarRemoveItem, avatarFile].forEach(function (control) {
             if (control) {
                 control.disabled = isBusy;
             }
@@ -1682,17 +1682,34 @@ function createMemberAccordion(member, options) {
     const avatarPencil = document.createElement("button");
     avatarPencil.type = "button";
     avatarPencil.className = "member-avatar-pencil";
-    avatarPencil.setAttribute("aria-label", "Choose an avatar image");
-    avatarPencil.title = "Choose an avatar image";
+    avatarPencil.setAttribute("aria-label", "Edit");
+    avatarPencil.title = "Edit";
+    avatarPencil.setAttribute("aria-haspopup", "menu");
+    avatarPencil.setAttribute("aria-expanded", "false");
     avatarPencil.appendChild(createMemberActionIcon("edit"));
 
-    const avatarRemove = document.createElement("button");
-    avatarRemove.type = "button";
-    avatarRemove.className = "member-avatar-remove";
-    avatarRemove.hidden = true;
-    avatarRemove.textContent = "Remove";
-    avatarRemove.setAttribute("aria-label", "Remove avatar");
-    avatarRemove.title = "Remove avatar";
+    window.PluralBridge = window.PluralBridge || {};
+    window.PluralBridge.memberAvatarMenuSequence = (window.PluralBridge.memberAvatarMenuSequence || 0) + 1;
+    const avatarMenu = document.createElement("div");
+    avatarMenu.className = "member-avatar-menu";
+    avatarMenu.id = "member-avatar-menu-" + window.PluralBridge.memberAvatarMenuSequence;
+    avatarMenu.setAttribute("role", "menu");
+    avatarMenu.hidden = true;
+    avatarPencil.setAttribute("aria-controls", avatarMenu.id);
+
+    const avatarUpload = document.createElement("button");
+    avatarUpload.type = "button";
+    avatarUpload.className = "member-avatar-menu-item";
+    avatarUpload.setAttribute("role", "menuitem");
+    avatarUpload.textContent = "Upload a photo\u2026";
+
+    const avatarRemoveItem = document.createElement("button");
+    avatarRemoveItem.type = "button";
+    avatarRemoveItem.className = "member-avatar-menu-item";
+    avatarRemoveItem.setAttribute("role", "menuitem");
+    avatarRemoveItem.textContent = "Remove photo";
+    avatarMenu.appendChild(avatarUpload);
+    avatarMenu.appendChild(avatarRemoveItem);
 
     const avatarFile = document.createElement("input");
     avatarFile.type = "file";
@@ -1782,7 +1799,7 @@ function createMemberAccordion(member, options) {
     avatarWrap.appendChild(avatarPlaceholder);
     if (previewHeader) {
         avatarWrap.appendChild(avatarPencil);
-        avatarWrap.appendChild(avatarRemove);
+        avatarWrap.appendChild(avatarMenu);
         avatarWrap.appendChild(avatarFile);
     }
     summaryMain.appendChild(avatarWrap);
@@ -2239,7 +2256,7 @@ function createMemberAccordion(member, options) {
         avatarPlaceholder.classList.remove("is-neutral");
         if (!draftValues.avatarObjectUrl) {
             avatarPlaceholder.hidden = false;
-            syncRemoveAvatar();
+            syncAvatarMenu();
             return;
         }
 
@@ -2249,26 +2266,40 @@ function createMemberAccordion(member, options) {
         preview.alt = "";
         preview.src = draftValues.avatarObjectUrl;
         avatarWrap.insertBefore(preview, avatarPencil);
-        syncRemoveAvatar();
+        syncAvatarMenu();
     }
 
     /**
-     * Shows Remove avatar while a saved image or a pending upload is visible.
-     * A pending removal has neither, so the button stays hidden until Cancel or a new image restores one.
+     * Enables Remove photo while a saved image or a pending upload is visible.
+     * A pending removal has neither, so that item stays disabled until Cancel or a new image restores one.
      * @returns {void} Nothing is returned.
      */
-    function syncRemoveAvatar() {
-        if (!avatarRemove) {
+    function syncAvatarMenu() {
+        if (!avatarRemoveItem) {
             return;
         }
 
         const pendingUpload = Boolean(pendingAvatar && pendingAvatar.remove !== true && pendingAvatar.base64);
-        avatarRemove.hidden = !draftValues.avatarObjectUrl && !pendingUpload;
+        const canRemove = Boolean(draftValues.avatarObjectUrl) || pendingUpload;
+        avatarRemoveItem.disabled = !canRemove;
+        avatarRemoveItem.setAttribute("aria-disabled", canRemove ? "false" : "true");
+    }
+
+    /**
+     * Opens this card so Save and Cancel can be reached.
+     * Other marked profile controls stay as they are. This does not switch the workspace to the Expanded or Details presentation.
+     * @returns {void} An already open card stays open.
+     */
+    function revealPendingAvatarActions() {
+        if (!cardDetails.open) {
+            cardDetails.open = true;
+        }
     }
 
     /**
      * Marks the current image for removal and shows the generated placeholder.
      * A later avatar response cannot replace this draft while the avatar control stays marked.
+     * The card opens so Save and Cancel are visible while the removal stays pending.
      * @returns {void} Nothing is returned.
      */
     function removeAvatar() {
@@ -2285,6 +2316,7 @@ function createMemberAccordion(member, options) {
         notifyEdited(avatarWrap);
         paintAvatar();
         updateSaveButtonState();
+        revealPendingAvatarActions();
     }
 
     /**
@@ -2704,27 +2736,146 @@ function createMemberAccordion(member, options) {
 
     if (previewHeader) {
         /**
-         * Opens the avatar file chooser without toggling the card.
-         *
-         * @param {Event} event Click on the pencil or avatar frame.
-         * @returns {void} Nothing is returned.
+         * Places the avatar menu under the avatar, or above it when there is no room.
+         * @returns {void} A hidden menu is left alone.
          */
-        function openAvatarChooser(event) {
-            keepHeaderClick(event);
-            avatarFile.click();
+        function placeAvatarMenu() {
+            if (avatarMenu.hidden) {
+                return;
+            }
+
+            const rect = avatarWrap.getBoundingClientRect();
+            const listHeight = avatarMenu.offsetHeight;
+            const listWidth = avatarMenu.offsetWidth;
+            let top = rect.bottom + 4;
+            if (top + listHeight > window.innerHeight - 8) {
+                top = Math.max(8, rect.top - listHeight - 4);
+            }
+            let left = rect.left;
+            if (left + listWidth > window.innerWidth - 8) {
+                left = Math.max(8, window.innerWidth - listWidth - 8);
+            }
+            avatarMenu.style.left = left + "px";
+            avatarMenu.style.top = top + "px";
+            avatarMenu.style.minWidth = listWidth + "px";
         }
-        avatarPencil.addEventListener("mousedown", keepHeaderClick);
-        avatarPencil.addEventListener("click", openAvatarChooser);
-        avatarRemove.addEventListener("mousedown", keepHeaderClick);
+
         /**
-         * Removes the visible avatar without opening the file chooser.
-         *
-         * @param {MouseEvent} event Click on Remove avatar.
+         * Opens or closes the avatar menu. Closing does not change the draft.
+         * @param {boolean} open True opens the menu and focuses Upload a photo.
+         * @returns {void} A busy card stays closed.
+         */
+        function setAvatarMenuOpen(open) {
+            if (open && isSaving) {
+                return;
+            }
+
+            syncAvatarMenu();
+            avatarMenu.hidden = !open;
+            avatarPencil.setAttribute("aria-expanded", open ? "true" : "false");
+            cardDetails.classList.toggle("is-avatar-menu-open", open);
+            if (!open) {
+                return;
+            }
+
+            placeAvatarMenu();
+            avatarUpload.focus();
+        }
+
+        /**
+         * Closes the avatar menu when a pointer goes outside it.
+         * @param {PointerEvent} event Document pointerdown. A target inside the menu or pencil is ignored.
          * @returns {void} Nothing is returned.
          */
-        avatarRemove.addEventListener("click", function (event) {
+        function dismissAvatarMenu(event) {
+            if (avatarMenu.hidden || avatarMenu.contains(event.target) || avatarPencil.contains(event.target)) {
+                return;
+            }
+
+            setAvatarMenuOpen(false);
+        }
+
+        avatarPencil.addEventListener("mousedown", keepHeaderClick);
+        /**
+         * Toggles the avatar menu without choosing a file or removing the photo.
+         * @param {MouseEvent} event Click on Edit.
+         * @returns {void} Nothing is returned.
+         */
+        avatarPencil.addEventListener("click", function (event) {
             keepHeaderClick(event);
+            setAvatarMenuOpen(avatarMenu.hidden);
+        });
+        /**
+         * Opens the menu from the arrow keys and closes it on Escape.
+         * Enter and Space use the button click, which only toggles the menu.
+         * @param {KeyboardEvent} event Keydown on Edit.
+         * @returns {void} Nothing is returned.
+         */
+        avatarPencil.addEventListener("keydown", function (event) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                setAvatarMenuOpen(true);
+                return;
+            }
+
+            if (event.key === "Escape" && !avatarMenu.hidden) {
+                event.preventDefault();
+                event.stopPropagation();
+                setAvatarMenuOpen(false);
+            }
+        });
+        avatarMenu.addEventListener("mousedown", keepHeaderClick);
+        /**
+         * Starts the existing file chooser. Cancelling that chooser does not mark the card.
+         * @param {MouseEvent} event Click on Upload a photo.
+         * @returns {void} Nothing is returned.
+         */
+        avatarUpload.addEventListener("click", function (event) {
+            keepHeaderClick(event);
+            setAvatarMenuOpen(false);
+            avatarFile.click();
+        });
+        /**
+         * Marks the current photo for removal through the existing pending path.
+         * @param {MouseEvent} event Click on Remove photo.
+         * @returns {void} A disabled item does nothing.
+         */
+        avatarRemoveItem.addEventListener("click", function (event) {
+            keepHeaderClick(event);
+            if (avatarRemoveItem.disabled) {
+                return;
+            }
+
+            setAvatarMenuOpen(false);
             removeAvatar();
+        });
+        /**
+         * Moves between the menu items or closes the menu without changing the draft.
+         * @param {KeyboardEvent} event Arrow keys, Escape, and Tab.
+         * @returns {void} Nothing is returned.
+         */
+        avatarMenu.addEventListener("keydown", function (event) {
+            const items = [avatarUpload, avatarRemoveItem];
+            const current = items.indexOf(document.activeElement);
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                const next = event.key === "ArrowDown"
+                    ? Math.min(items.length - 1, Math.max(0, current) + 1)
+                    : Math.max(0, current - 1);
+                items[next].focus();
+                return;
+            }
+
+            if (event.key === "Escape" || event.key === "Tab") {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                }
+                event.stopPropagation();
+                setAvatarMenuOpen(false);
+                avatarPencil.focus();
+            }
         });
         /**
          * Stops an avatar pointerdown, except the file input itself, from toggling the card.
@@ -2745,10 +2896,10 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         avatarWrap.addEventListener("click", function (event) {
-            if (event.target === avatarFile || event.target === avatarPencil || avatarPencil.contains(event.target) || event.target === avatarRemove) {
+            if (event.target === avatarFile || avatarMenu.contains(event.target) || avatarPencil.contains(event.target)) {
                 return;
             }
-            openAvatarChooser(event);
+            event.stopPropagation();
         });
         /**
          * Stops the file input click from also toggling the card.
@@ -2761,7 +2912,7 @@ function createMemberAccordion(member, options) {
         });
         /**
          * Stores a chosen avatar as a local preview and marks the avatar.
-         * An empty selection, including chooser cancel, returns without changing the image or marker. A decode that finishes after a newer choice or after the card is removed is ignored.
+         * An empty selection, including chooser cancel, and a rejected file return without a pending change or opening the card. A ready preview opens the card. A decode that finishes after a newer choice or after the card is removed is ignored.
          *
          * @returns {void} Nothing is returned.
          */
@@ -2796,6 +2947,7 @@ function createMemberAccordion(member, options) {
                 notifyEdited(avatarWrap);
                 paintAvatar();
                 updateSaveButtonState();
+                revealPendingAvatarActions();
             /**
              * Shows the avatar error on a card that is still connected.
              *
@@ -2956,8 +3108,11 @@ function createMemberAccordion(member, options) {
             }
         });
         document.addEventListener("pointerdown", dismissSharing, true);
+        document.addEventListener("pointerdown", dismissAvatarMenu, true);
         window.addEventListener("resize", placeSharingList);
+        window.addEventListener("resize", placeAvatarMenu);
         window.addEventListener("scroll", placeSharingList, true);
+        window.addEventListener("scroll", placeAvatarMenu, true);
         /**
          * Stops a Fronting pointerdown from toggling the card.
          *
@@ -3118,8 +3273,11 @@ function createMemberAccordion(member, options) {
                         detachChanges = null;
                     }
                     document.removeEventListener("pointerdown", dismissSharing, true);
+                    document.removeEventListener("pointerdown", dismissAvatarMenu, true);
                     window.removeEventListener("resize", placeSharingList);
+                    window.removeEventListener("resize", placeAvatarMenu);
                     window.removeEventListener("scroll", placeSharingList, true);
+                    window.removeEventListener("scroll", placeAvatarMenu, true);
                     removalObserver.disconnect();
                 }
             });

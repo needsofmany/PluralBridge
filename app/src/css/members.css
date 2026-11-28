@@ -80,12 +80,94 @@
 	background: var(--pb-members-frame-gradient) 0 0 / 100% 100% no-repeat;
 }
 
-/* The shell centers .application-content at 1100px. A workspace cancels that limit. */
-.application-content:has(.member-workspace) {
+/* The shell centers .application-content at 1100px. A workspace or full page cancels that limit. */
+.application-content:has(.member-workspace),
+.application-content:has(.app-page) {
 	width: 100%;
 	max-width: none;
 	margin-right: 0;
 	margin-left: 0;
+}
+
+/* Full-page frame shared by Session and later screens.
+   The rounded panel is the output box. The application background stays in the main padding around it.
+   The title and toolbar stay fixed. Only .app-page-body scrolls, so the page does not add a second scrollbar. */
+.application-main:has(.app-page) {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.application-main:has(.app-page) > .application-content {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+#appOutput.output-box:has(.app-page) {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+	max-height: none;
+	overflow: hidden;
+	border: 1px solid var(--pb-accent-24);
+	border-radius: 0.9rem;
+	background: var(--pb-members-frame-gradient) 0 0 / 100% 100% no-repeat;
+}
+
+.app-page {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.4rem;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.app-page.member-list {
+	gap: 0.4rem;
+}
+
+.app-page p {
+	max-width: none;
+}
+
+.app-page-header {
+	min-height: 0;
+}
+
+.app-page-toolbar {
+	flex: 0 0 auto;
+}
+
+.app-page-body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* Light mode fills the scrolling content. The blue frame, title, and toolbar stay on the gradient. */
+:root[data-theme="light"] .app-page-body {
+	background: #ffffff;
+}
+
+.app-page .me-section-heading {
+	margin: 0.15rem 0 0.3rem;
+}
+
+.app-page .session-scope,
+.app-page .session-import-grid {
+	margin-bottom: 0;
 }
 
 .member-list {
@@ -1644,34 +1726,92 @@
 
 .member-avatar-pencil:focus-visible,
 .member-color-pencil:focus-visible,
-.member-avatar-remove:focus-visible {
+.member-avatar-menu-item:focus-visible {
 	outline: 2px solid var(--pb-focus);
 	outline-offset: 1px;
 }
 
-.member-avatar-remove {
-	position: absolute;
-	top: 0.15rem;
-	left: 0.15rem;
-	z-index: 2;
-	max-width: calc(100% - 0.3rem);
-	padding: 0.05rem 0.28rem;
+/* Avatar edit menu. The list is position:fixed. Script places it from the avatar.
+   Closing it, or cancelling the file chooser, does not change the draft. */
+.member-avatar-menu {
+	position: fixed;
+	z-index: 40;
+	display: grid;
+	box-sizing: border-box;
+	min-width: 9.25rem;
+	margin: 0;
+	padding: 0.12rem;
+	border: 1px solid var(--pb-accent-45);
+	border-radius: 0.55rem;
+	background: var(--pb-menu-bg);
+	box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.35);
+}
+
+.member-card-preview.is-avatar-menu-open {
+	position: relative;
+	z-index: 30;
+	overflow: visible;
+}
+
+.member-avatar-menu[hidden] {
+	display: none !important;
+}
+
+.member-avatar-menu-item,
+.member-avatar-menu-item:hover,
+.member-avatar-menu-item:focus,
+.member-avatar-menu-item:focus-visible {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 1.65rem;
+	margin: 0;
+	padding: 0 0.45rem;
 	border: 0;
-	border-radius: 999px;
-	background: var(--pb-card-control-bg);
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28);
+	border-radius: 0.45rem;
+	background: transparent;
 	color: var(--pb-text-strong);
-	font-size: 0.68rem;
+	font: inherit;
+	font-size: 0.8rem;
+	font-weight: 600;
 	line-height: 1.2;
+	text-align: left;
 	cursor: pointer;
 }
 
-.member-avatar-remove[hidden] {
-	display: none;
+.member-avatar-menu-item:hover,
+.member-avatar-menu-item:focus,
+.member-avatar-menu-item:focus-visible {
+	background: var(--pb-accent-28);
+	color: var(--pb-text-strong);
+}
+
+.member-avatar-menu-item:disabled,
+.member-avatar-menu-item[aria-disabled="true"] {
+	background: transparent;
+	color: var(--pb-text-muted);
+	cursor: default;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+	.member-avatar-menu {
+		min-width: 12rem;
+		padding: 0.3rem;
+	}
+
+	.member-avatar-menu-item,
+	.member-avatar-menu-item:hover,
+	.member-avatar-menu-item:focus,
+	.member-avatar-menu-item:focus-visible {
+		min-height: 2.75rem;
+		padding: 0 0.75rem;
+		font-size: 0.92rem;
+	}
 }
 
 .member-avatar-wrap:hover .member-avatar-pencil,
 .member-avatar-wrap:focus-within .member-avatar-pencil,
+.member-avatar-pencil[aria-expanded="true"],
 .member-profile-color-row:hover .member-color-pencil,
 .member-profile-color-row:focus-within .member-color-pencil,
 .member-avatar-pencil:focus-visible,
