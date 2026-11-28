@@ -488,85 +488,340 @@ function createMeCount(labelText, valueText) {
     return item;
 }
 
+/**
+ * Reads one numeric count from the session payload.
+ * @param {object} counts Count object. A missing object yields zero.
+ * @param {string} key Count name.
+ * @returns {number} The finite number, or zero.
+ */
+function sessionCount(counts, key) {
+    const value = counts && counts[key];
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+/**
+ * Reads the developer workspace switch.
+ * @returns {string} Enabled when workspaceTreeEnabled is strictly true. Otherwise Disabled.
+ */
+function sessionWorkspaceLabel() {
+    const tools = window.PluralBridge && window.PluralBridge.developerTools
+        ? window.PluralBridge.developerTools
+        : null;
+    return tools && tools.workspaceTreeEnabled === true ? "Enabled" : "Disabled";
+}
+
+/**
+ * Reads the developer database-write switch.
+ * Writes are enabled only when databaseWritesDisabled is strictly false.
+ * @returns {string} Enabled or Disabled. This is the switch, not permission to edit every object.
+ */
+function sessionDatabaseWritesLabel() {
+    const tools = window.PluralBridge && window.PluralBridge.developerTools
+        ? window.PluralBridge.developerTools
+        : null;
+    return tools && tools.databaseWritesDisabled === false ? "Enabled" : "Disabled";
+}
+
+/**
+ * Builds one labeled fact.
+ * @param {string} labelText The label.
+ * @param {string} valueText The value.
+ * @returns {HTMLElement} The fact.
+ */
+function createSessionFact(labelText, valueText) {
+    const fact = document.createElement("p");
+    fact.className = "session-fact";
+    const label = document.createElement("span");
+    label.className = "session-fact-label";
+    label.textContent = labelText;
+    const value = document.createElement("span");
+    value.className = "session-fact-value";
+    value.textContent = valueText;
+    fact.appendChild(label);
+    fact.appendChild(value);
+    return fact;
+}
+
+/**
+ * Builds one count card.
+ * @param {string} labelText Card label.
+ * @param {number} value Count.
+ * @returns {HTMLElement} The card.
+ */
+function createSessionCountCard(labelText, value, extraClass) {
+    const card = document.createElement("article");
+    card.className = extraClass ? "session-count-card " + extraClass : "session-count-card";
+    const row = document.createElement("div");
+    row.className = "session-count-row";
+    const label = document.createElement("span");
+    label.className = "session-count-label";
+    label.textContent = labelText;
+    const number = document.createElement("span");
+    number.className = "session-count-value";
+    number.textContent = String(value);
+    row.appendChild(label);
+    row.appendChild(number);
+    card.appendChild(row);
+    return card;
+}
+
+/**
+ * Builds the expandable Anchors card from the three distinct anchor counts.
+ * @param {number} systems System count.
+ * @param {number} groups Group count.
+ * @param {number} places Place count.
+ * @returns {HTMLElement} The card. It starts expanded.
+ */
+function createSessionAnchorCount(systems, groups, places) {
+    const card = document.createElement("article");
+    card.className = "session-count-card session-anchor-count";
+    const total = systems + groups + places;
+    const listId = "session-anchor-counts";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "session-count-toggle";
+    button.setAttribute("aria-expanded", "true");
+    button.setAttribute("aria-controls", listId);
+    card.classList.add("is-open");
+    const navigatorView = window.PluralBridge && window.PluralBridge.navigator
+        ? window.PluralBridge.navigator
+        : null;
+    const chevron = navigatorView && typeof navigatorView.createTreeChevron === "function"
+        ? navigatorView.createTreeChevron(true)
+        : document.createElement("span");
+    button.appendChild(chevron);
+    const label = document.createElement("span");
+    label.className = "session-count-label";
+    label.textContent = "Anchors";
+    const number = document.createElement("span");
+    number.className = "session-count-value";
+    number.textContent = String(total);
+    button.appendChild(label);
+    button.appendChild(number);
+
+    const list = document.createElement("div");
+    list.id = listId;
+    list.className = "session-anchor-lines";
+    /**
+     * Adds one anchor type row.
+     * @param {string} objectType system, group, or place.
+     * @param {string} labelText Visible name.
+     * @param {number} value Distinct count.
+     * @returns {void}
+     */
+    function addLine(objectType, labelText, value) {
+        const line = document.createElement("div");
+        line.className = "session-anchor-line";
+        if (navigatorView && typeof navigatorView.createObjectIcon === "function") {
+            const icon = navigatorView.createObjectIcon(objectType);
+            if (icon) {
+                line.appendChild(icon);
+            }
+        }
+        const text = document.createElement("span");
+        text.textContent = labelText;
+        const count = document.createElement("span");
+        count.className = "session-count-value";
+        count.textContent = String(value);
+        line.appendChild(text);
+        line.appendChild(count);
+        list.appendChild(line);
+    }
+    addLine("system", "Systems", systems);
+    addLine("group", "Groups", groups);
+    addLine("place", "Places", places);
+
+    /**
+     * Shows or hides the Systems, Groups, and Places rows.
+     * The button keeps the Anchors label and total either way.
+     * @param {boolean} open True shows the breakdown.
+     * @returns {void}
+     */
+    function setAnchorCountsOpen(open) {
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        card.classList.toggle("is-open", open);
+        list.hidden = !open;
+        chevron.classList.toggle("is-expanded", open);
+    }
+
+    /**
+     * Toggles the breakdown from a pointer or keyboard click on the header.
+     * @returns {void}
+     */
+    button.addEventListener("click", function () {
+        setAnchorCountsOpen(button.getAttribute("aria-expanded") !== "true");
+    });
+
+    card.appendChild(button);
+    card.appendChild(list);
+    return card;
+}
+
+/**
+ * Paints the current workspace anchor, or an explicit empty selection.
+ * @param {HTMLElement} panel Panel that receives the contents.
+ * @returns {void}
+ */
+function paintSessionAnchor(panel) {
+    panel.replaceChildren();
+    const navigatorView = window.PluralBridge && window.PluralBridge.navigator
+        ? window.PluralBridge.navigator
+        : null;
+    const anchor = navigatorView && typeof navigatorView.getSelectedAnchor === "function"
+        ? navigatorView.getSelectedAnchor()
+        : null;
+    if (!anchor) {
+        const empty = document.createElement("p");
+        empty.className = "session-anchor-empty";
+        empty.textContent = "No anchor is selected.";
+        panel.appendChild(empty);
+        return;
+    }
+
+    const title = document.createElement("div");
+    title.className = "session-anchor-title";
+    if (navigatorView && typeof navigatorView.createObjectIcon === "function") {
+        const icon = navigatorView.createObjectIcon(anchor.objectType);
+        if (icon) {
+            title.appendChild(icon);
+        }
+    }
+    const typeName = anchor.objectType === "group"
+        ? "Group"
+        : anchor.objectType === "place"
+            ? "Place"
+            : "System";
+    const name = document.createElement("span");
+    name.textContent = typeName + ": " + (anchor.name || "(unnamed)");
+    title.appendChild(name);
+    const details = document.createElement("details");
+    details.className = "developer-tools-panel session-anchor-details";
+    const summary = document.createElement("summary");
+    summary.className = "developer-tools-summary";
+    summary.textContent = "Details";
+    const id = document.createElement("p");
+    id.className = "session-anchor-id";
+    id.textContent = "ID: " + anchor.objectId;
+    details.appendChild(summary);
+    details.appendChild(id);
+    panel.appendChild(title);
+    panel.appendChild(details);
+}
+
+/**
+ * Builds the shared full-page frame. Session and later full-page screens use it.
+ * The title and toolbar stay visible. The body is the only scroller.
+ * The leading toolbar group is empty so the row matches the Members toolbar when a screen has few actions.
+ * @param {string} titleText Page title.
+ * @returns {{page: HTMLElement, body: HTMLElement}} The frame and its scrolling body.
+ */
+function createAppPage(titleText) {
+    const page = document.createElement("section");
+    page.className = "app-page member-list";
+
+    const header = document.createElement("div");
+    header.className = "member-screen-header app-page-header";
+    const heading = document.createElement("h2");
+    heading.className = "output-heading";
+    heading.textContent = titleText;
+    header.appendChild(heading);
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "member-toolbar app-page-toolbar";
+    toolbar.setAttribute("aria-label", titleText + " toolbar");
+    const leading = document.createElement("div");
+    leading.className = "member-toolbar-group";
+    const trailing = document.createElement("div");
+    trailing.className = "member-toolbar-group member-toolbar-view-group";
+    if (window.PluralBridge.members && typeof window.PluralBridge.members.createThemeToolbarButton === "function") {
+        trailing.appendChild(window.PluralBridge.members.createThemeToolbarButton());
+    }
+    toolbar.appendChild(leading);
+    toolbar.appendChild(trailing);
+
+    const body = document.createElement("div");
+    body.className = "app-page-body";
+    page.appendChild(header);
+    page.appendChild(toolbar);
+    page.appendChild(body);
+    return {
+        page: page,
+        body: body
+    };
+}
+
 function renderMe(payload) {
     clearOutput();
 
-    const wrapper = document.createElement("section");
-    wrapper.className = "member-list";
+    const screen = createAppPage("Session");
+    const wrapper = screen.page;
+    wrapper.classList.add("session-screen");
+    const body = screen.body;
 
-    const heading = document.createElement("h2");
-    heading.className = "output-heading";
-    heading.textContent = "Session";
+    const facts = document.createElement("div");
+    facts.className = "session-facts";
+    const account = payload && payload.currentAccount ? payload.currentAccount : null;
+    const accountName = account && (account.displayName || account.DisplayName)
+        ? (account.displayName || account.DisplayName)
+        : "";
+    facts.appendChild(createSessionFact("Account:", accountName));
+    const switches = document.createElement("div");
+    switches.className = "session-switch-row";
+    switches.appendChild(createSessionFact("Workspace:", sessionWorkspaceLabel()));
+    const writes = createSessionFact("Database writes:", sessionDatabaseWritesLabel());
+    writes.title = "This is the developer write switch. It does not grant permission to edit every object.";
+    switches.appendChild(writes);
+    facts.appendChild(switches);
+    body.appendChild(facts);
 
-    const note = document.createElement("p");
-    note.className = "output-note";
-    note.textContent = "PluralBridge proof context for this session.";
+    const anchorHeading = document.createElement("h3");
+    anchorHeading.className = "me-section-heading";
+    anchorHeading.textContent = "Current anchor";
+    body.appendChild(anchorHeading);
+    const anchorPanel = document.createElement("div");
+    anchorPanel.className = "session-anchor-panel";
+    paintSessionAnchor(anchorPanel);
+    body.appendChild(anchorPanel);
 
-    wrapper.appendChild(heading);
-    wrapper.appendChild(note);
-
-    const details = document.createElement("details");
-    details.className = "member-card";
-    details.open = true;
-
-    const summary = document.createElement("summary");
-    summary.className = "member-summary";
-
-    const identity = document.createElement("span");
-    identity.className = "member-identity";
-
-    const name = document.createElement("span");
-    name.className = "member-name";
-    name.textContent = payload && payload.mode ? payload.mode : "read-only proof";
-
-    const subtitle = document.createElement("span");
-    subtitle.className = "member-pronouns";
-    subtitle.textContent = payload && payload.database ? payload.database : "";
-
-    const chevron = document.createElement("span");
-    chevron.className = "member-chevron";
-    chevron.setAttribute("aria-hidden", "true");
-    chevron.textContent = "v";
-
-    identity.appendChild(name);
-    identity.appendChild(subtitle);
-
-    summary.appendChild(identity);
-    summary.appendChild(chevron);
-    details.appendChild(summary);
-
-    const body = document.createElement("div");
-    body.className = "member-body";
-
-    const fields = document.createElement("div");
-    fields.className = "me-fields";
-
-    fields.appendChild(createMeField("API", payload && payload.api ? payload.api : ""));
-    fields.appendChild(createMeField("Phase", payload && payload.phase ? payload.phase : ""));
-    fields.appendChild(createMeField("Write access", payload && payload.canWrite ? "enabled" : "disabled"));
-
-    if (payload && payload.proofSystem) {
-        fields.appendChild(createMeField("Proof system ID", payload.proofSystem.systemId || ""));
-        fields.appendChild(createMeField("Proof system name", payload.proofSystem.systemName || "(unnamed system)"));
-    }
-
-    body.appendChild(fields);
-
+    const counts = payload && payload.counts ? payload.counts : null;
     const countsHeading = document.createElement("h3");
     countsHeading.className = "me-section-heading";
-    countsHeading.textContent = "Read-only record counts";
+    countsHeading.textContent = "Record counts";
     body.appendChild(countsHeading);
+    const scope = document.createElement("p");
+    scope.className = "session-scope";
+    scope.textContent = "Distinct records for this signed-in account. Repeated tree rows are not counted again.";
+    body.appendChild(scope);
+    const recordGrid = document.createElement("div");
+    recordGrid.className = "session-count-grid session-record-grid";
+    recordGrid.appendChild(createSessionAnchorCount(
+        sessionCount(counts, "systems"),
+        sessionCount(counts, "groups"),
+        sessionCount(counts, "places")
+    ));
+    recordGrid.appendChild(createSessionCountCard("Members", sessionCount(counts, "members"), "session-members-count"));
+    recordGrid.appendChild(createSessionCountCard("Fronting history", sessionCount(counts, "frontHistory"), "session-fronting-count"));
+    recordGrid.appendChild(createSessionCountCard("Custom fields", sessionCount(counts, "customFields"), "session-custom-count"));
+    body.appendChild(recordGrid);
 
-    const countsGrid = document.createElement("div");
-    countsGrid.className = "me-count-grid";
+    const importHeading = document.createElement("h3");
+    importHeading.className = "me-section-heading";
+    importHeading.textContent = "Import records";
+    body.appendChild(importHeading);
+    const importGrid = document.createElement("div");
+    importGrid.className = "session-count-grid session-import-grid";
+    importGrid.appendChild(createSessionCountCard("Source systems", sessionCount(counts, "sourceSystems")));
+    importGrid.appendChild(createSessionCountCard("Import batches", sessionCount(counts, "importBatches")));
+    importGrid.appendChild(createSessionCountCard("Source records", sessionCount(counts, "sourceRecords")));
+    importGrid.appendChild(createSessionCountCard("Source ID mappings", sessionCount(counts, "sourceIdMappings")));
+    body.appendChild(importGrid);
 
-    if (payload && payload.counts) {
-        Object.keys(payload.counts).forEach(function (key) {
-            countsGrid.appendChild(createMeCount(key, payload.counts[key]));
-        });
-    }
-
-    body.appendChild(countsGrid);
+    const identity = document.createElement("div");
+    identity.className = "session-facts";
+    identity.appendChild(createSessionFact("API:", payload && payload.api ? payload.api : ""));
+    identity.appendChild(createSessionFact("Database:", payload && payload.database ? payload.database : ""));
+    body.appendChild(identity);
 
     const jsonBlock = document.createElement("pre");
     jsonBlock.className = "member-json json-output";
@@ -581,9 +836,6 @@ function renderMe(payload) {
     jsonDetails.appendChild(jsonSummary);
     jsonDetails.appendChild(jsonBlock);
     body.appendChild(jsonDetails);
-
-    details.appendChild(body);
-    wrapper.appendChild(details);
 
     output.appendChild(wrapper);
     updateSessionStatus();

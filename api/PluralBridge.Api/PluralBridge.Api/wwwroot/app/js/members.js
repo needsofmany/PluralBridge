@@ -505,6 +505,73 @@ window.PluralBridge.members = (function () {
     }
 
     /**
+     * Builds the theme button used by the member toolbar and other full-page toolbars.
+     * It reads and toggles window.PluralBridge.theme, and repaints when that theme changes.
+     * @returns {HTMLButtonElement} The button. A missing theme reader is treated as dark.
+     */
+    function createThemeToolbarButton() {
+        const themeButton = createToolbarButton("moon", "Dark", {
+            /**
+             * Switches the theme when window.PluralBridge.theme.toggle exists.
+             * @returns {void} Nothing is returned.
+             */
+            onClick: function () {
+                if (window.PluralBridge.theme && typeof window.PluralBridge.theme.toggle === "function") {
+                    window.PluralBridge.theme.toggle();
+                }
+            }
+        });
+        themeButton.classList.add("member-toolbar-theme");
+
+        /**
+         * Paints the theme button for the active light or dark theme.
+         * @returns {void} A missing theme reader is treated as dark.
+         */
+        function paintThemeButton() {
+            const active = window.PluralBridge.theme && typeof window.PluralBridge.theme.get === "function"
+                ? window.PluralBridge.theme.get()
+                : "dark";
+            const isLight = active === "light";
+            const label = themeButton.querySelector(".member-toolbar-label");
+            const icon = themeButton.querySelector(".member-toolbar-icon");
+            const nextIcon = createToolbarIcon(isLight ? "moon" : "sun");
+            const action = isLight ? "Switch to dark theme" : "Switch to light theme";
+            if (icon) {
+                icon.replaceWith(nextIcon);
+            } else {
+                themeButton.insertBefore(nextIcon, label);
+            }
+            if (label) {
+                label.textContent = isLight ? "Dark" : "Light";
+            }
+            themeButton.setAttribute("aria-label", action);
+            themeButton.title = action;
+        }
+
+        paintThemeButton();
+        if (window.PluralBridge.theme && typeof window.PluralBridge.theme.subscribe === "function") {
+            /**
+             * Placeholder unsubscribe used until the theme subscription returns the real one.
+             * @returns {void} Nothing is returned.
+             */
+            let unsubscribe = function () { };
+            /**
+             * Repaints the theme button, and unsubscribes after the button leaves the document.
+             * @returns {void} Nothing is returned.
+             */
+            unsubscribe = window.PluralBridge.theme.subscribe(function () {
+                if (!themeButton.isConnected) {
+                    unsubscribe();
+                    return;
+                }
+                paintThemeButton();
+            });
+        }
+
+        return themeButton;
+    }
+
+    /**
      * Builds the member toolbar, including the tree toggle, Add menu, planned view buttons, and theme button.
      *
      * @param {object} options isSystemPanelOpen and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
@@ -567,68 +634,7 @@ window.PluralBridge.members = (function () {
             title: "Member details view planned"
         }));
 
-        const themeButton = createToolbarButton("moon", "Dark", {
-            /**
-             * Switches the theme when window.PluralBridge.theme.toggle exists.
-             *
-             * @returns {void} Nothing is returned.
-             */
-            onClick: function () {
-                if (window.PluralBridge.theme && typeof window.PluralBridge.theme.toggle === "function") {
-                    window.PluralBridge.theme.toggle();
-                }
-            }
-        });
-        themeButton.classList.add("member-toolbar-theme");
-
-        /**
-         * Paints the theme button for the active light or dark theme.
-         *
-         * @returns {void} A missing theme reader is treated as dark.
-         */
-        function paintThemeButton() {
-            const active = window.PluralBridge.theme && typeof window.PluralBridge.theme.get === "function"
-                ? window.PluralBridge.theme.get()
-                : "dark";
-            const isLight = active === "light";
-            const label = themeButton.querySelector(".member-toolbar-label");
-            const icon = themeButton.querySelector(".member-toolbar-icon");
-            const nextIcon = createToolbarIcon(isLight ? "moon" : "sun");
-            const action = isLight ? "Switch to dark theme" : "Switch to light theme";
-            if (icon) {
-                icon.replaceWith(nextIcon);
-            } else {
-                themeButton.insertBefore(nextIcon, label);
-            }
-            if (label) {
-                label.textContent = isLight ? "Dark" : "Light";
-            }
-            themeButton.setAttribute("aria-label", action);
-            themeButton.title = action;
-        }
-
-        paintThemeButton();
-        if (window.PluralBridge.theme && typeof window.PluralBridge.theme.subscribe === "function") {
-            /**
-             * Placeholder unsubscribe used until the theme subscription returns the real one.
-             *
-             * @returns {void} Nothing is returned.
-             */
-            let unsubscribe = function () {};
-            /**
-             * Repaints the theme button, and unsubscribes after the button leaves the document.
-             *
-             * @returns {void} Nothing is returned.
-             */
-            unsubscribe = window.PluralBridge.theme.subscribe(function () {
-                if (!themeButton.isConnected) {
-                    unsubscribe();
-                    return;
-                }
-                paintThemeButton();
-            });
-        }
-        viewGroup.appendChild(themeButton);
+        viewGroup.appendChild(createThemeToolbarButton());
 
         toolbar.appendChild(primaryGroup);
         toolbar.appendChild(viewGroup);
@@ -4378,6 +4384,7 @@ window.PluralBridge.members = (function () {
 
     return {
         createMemberToolbar: createMemberToolbar,
+        createThemeToolbarButton: createThemeToolbarButton,
         releaseAddMenuHandlers: releaseAddMenuHandlers,
         setTreeToggleVisible: setTreeToggleVisible,
         createMemberAddForm: createMemberAddForm,

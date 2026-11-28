@@ -154,7 +154,7 @@ A path that does not match this encoding keeps `section`, `treeLine`, and `pathK
 
 `VisibilityTypeId`, `VisibilityTypeCode`, and `VisibilityTypeName` are the result columns. The left join reads `dbo.pb_visibility_types.VisibilityTypeId`, `VisibilityCode`, and `DisplayName`, and aliases the last two to `VisibilityTypeCode` and `VisibilityTypeName`. `pb_visibility_types.Description` is not returned. A null id, code, and name together mean visibility is not set. The member remains in the result. The lookup values are `1 ONLY_YOU` / Only you, `2 TRUSTED_FRIENDS` / Trusted friends, `3 ALL_FRIENDS` / All friends, and `4 SELECTED_PEOPLE` / Selected people. `IsPrivate` and `PreventTrusted` remain imported evidence and are not the visibility returned here.
 
-`IsFronting` is the imported fronting snapshot for this read. It is `1` when `dbo.pb_front_history` has a row for the same member and the member's system with `EndTimeMs` null and `IsLive = 1`; otherwise it is `0`. The predicate is an `EXISTS`, so more than one open interval cannot duplicate the member. This is not a live connection to Simply Plural, and the read does not change front-history rows.
+`IsFronting` is the imported fronting snapshot for this read. It is `1` when `dbo.pb_front_history` has a row for the same member with `EndTimeMs` null and `IsLive = 1`; otherwise it is `0`. The member's current `SystemId` is not part of that match. The predicate is an `EXISTS`, so more than one open interval cannot duplicate the member. This is not a live connection to Simply Plural, and the read does not change front-history rows.
 
 The reader rejects a different column list, a different column order, a null fronting flag, or more than one result set. An empty authorized anchor is `200` and `[]`.
 

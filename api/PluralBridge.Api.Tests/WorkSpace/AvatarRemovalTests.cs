@@ -132,15 +132,18 @@ public sealed class AvatarRemovalTests
 
 	/// <summary>
 	/// The card, the disabled-write preview, and the save route describe removal without running the browser.
+	/// A ready preview and a pending removal open the card. Chooser cancel and a rejected file do not.
 	/// </summary>
 	[Fact]
 	public void Scripts_DescribeRemovalCancelReplacementAndTheDisabledPreview()
 	{
 		var card = File.ReadAllText(SourcePath("js", "member-card.js"));
+		var styles = File.ReadAllText(SourcePath("css", "members.css"));
 		var members = File.ReadAllText(SourcePath("js", "members.js"));
 		var save = File.ReadAllText(ApiSource("AnchorMemberProfileSave.cs"));
 		var controller = File.ReadAllText(ApiSource("MeController.cs"));
 		var remove = FunctionBody(card, "function removeAvatar()");
+		var reveal = FunctionBody(card, "function revealPendingAvatarActions()");
 		var write = FunctionBody(card, "function writeTracked(control, value)");
 		var choose = FunctionBody(card, "avatarFile.addEventListener(\"change\", function ()");
 		var request = FunctionBody(card, "function profilePreviewSaveRequest(memberId, request)");
@@ -148,15 +151,48 @@ public sealed class AvatarRemovalTests
 		var preview = FunctionBody(members, "async function saveMemberProfilePreview(accountId, memberId, fields)");
 		var profileSave = FunctionBody(members, "async function saveMemberProfile(accountId, memberId, anchor, fields)");
 		var deleteAvatar = FunctionBody(save, "internal static async Task RemoveAvatarAsync(");
+		var acceptedAt = choose.IndexOf("pendingAvatar = {", StringComparison.Ordinal);
+		var rejectedAt = choose.IndexOf("function (error)", StringComparison.Ordinal);
+		var cancelledAt = choose.IndexOf("if (!file)", StringComparison.Ordinal);
 
-		Assert.Contains("aria-label\", \"Remove avatar\"", card, StringComparison.Ordinal);
-		Assert.Contains("avatarRemove.hidden = true", card, StringComparison.Ordinal);
+		var menu = FunctionBody(card, "function setAvatarMenuOpen(open)");
+		var dismiss = FunctionBody(card, "function dismissAvatarMenu(event)");
+		var upload = FunctionBody(card, "avatarUpload.addEventListener(\"click\", function (event)");
+
+		Assert.Contains("aria-label\", \"Edit\"", card, StringComparison.Ordinal);
+		Assert.Contains("aria-haspopup\", \"menu\"", card, StringComparison.Ordinal);
+		Assert.Contains("Upload a photo\\u2026", card, StringComparison.Ordinal);
+		Assert.Contains("Remove photo", card, StringComparison.Ordinal);
+		Assert.Contains("avatarRemoveItem.disabled = !canRemove", card, StringComparison.Ordinal);
+		Assert.DoesNotContain("\\u00d7", card, StringComparison.Ordinal);
+		Assert.Contains("setAvatarMenuOpen(false)", dismiss, StringComparison.Ordinal);
+		Assert.DoesNotContain("removeAvatar()", dismiss, StringComparison.Ordinal);
+		Assert.DoesNotContain("revealPendingAvatarActions()", dismiss, StringComparison.Ordinal);
+		Assert.DoesNotContain("revealPendingAvatarActions()", menu, StringComparison.Ordinal);
+		Assert.Contains("setAvatarMenuOpen(false)", upload, StringComparison.Ordinal);
+		Assert.Contains("avatarFile.click()", upload, StringComparison.Ordinal);
+		Assert.DoesNotContain("revealPendingAvatarActions()", upload, StringComparison.Ordinal);
 		Assert.Contains("pendingAvatar = { remove: true }", remove, StringComparison.Ordinal);
 		Assert.Contains("draftValues.avatarObjectUrl = null", remove, StringComparison.Ordinal);
 		Assert.Contains("notifyEdited(avatarWrap)", remove, StringComparison.Ordinal);
+		Assert.Contains("revealPendingAvatarActions()", remove, StringComparison.Ordinal);
+		Assert.Contains("cardDetails.open = true", reveal, StringComparison.Ordinal);
+		Assert.DoesNotContain("expanded", reveal, StringComparison.Ordinal);
 		Assert.Contains("draftValues.avatarObjectUrl = value || null", write, StringComparison.Ordinal);
-		Assert.Contains("pendingAvatar = {", choose, StringComparison.Ordinal);
 		Assert.Contains("base64: normalized.base64", choose, StringComparison.Ordinal);
+		Assert.True(cancelledAt >= 0 && acceptedAt > cancelledAt && rejectedAt > acceptedAt);
+		Assert.Contains("revealPendingAvatarActions()", choose[acceptedAt..rejectedAt], StringComparison.Ordinal);
+		Assert.DoesNotContain("revealPendingAvatarActions()", choose[rejectedAt..], StringComparison.Ordinal);
+		Assert.DoesNotContain("revealPendingAvatarActions()", choose[..acceptedAt], StringComparison.Ordinal);
+		Assert.Contains("border-radius: 999px;", styles, StringComparison.Ordinal);
+		Assert.Contains(".member-avatar-menu-item:focus-visible", styles, StringComparison.Ordinal);
+		Assert.Contains(".member-avatar-menu[hidden]", styles, StringComparison.Ordinal);
+		Assert.Contains("min-height: 1.65rem;", styles, StringComparison.Ordinal);
+		Assert.Contains("min-width: 9.25rem;", styles, StringComparison.Ordinal);
+		Assert.Contains("(pointer: coarse)", styles, StringComparison.Ordinal);
+		Assert.Contains("min-height: 2.75rem;", styles, StringComparison.Ordinal);
+		Assert.Contains("color: var(--pb-text-strong);", styles, StringComparison.Ordinal);
+		Assert.DoesNotContain("#b42318", styles, StringComparison.Ordinal);
 		Assert.Contains("payload.avatarContentType = null", request, StringComparison.Ordinal);
 		Assert.Contains("payload.avatarImageBase64 = null", request, StringComparison.Ordinal);
 		Assert.Contains("surfaceIsModified(avatarWrap)", apply, StringComparison.Ordinal);

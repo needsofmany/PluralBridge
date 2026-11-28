@@ -8,8 +8,6 @@ using PluralBridge.Api.Workspace;
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
-using System.Text;
 
 namespace PluralBridge.Api.Controllers;
 
@@ -17,7 +15,7 @@ namespace PluralBridge.Api.Controllers;
 /// Authenticated account endpoints for the legacy access proof, the plural map, and member cards on a selected anchor.
 /// </summary>
 /// <remarks>
-/// GET /api/me is the legacy proof. It returns the access context, a fixed proof system, and table counts, and it does not read or write the plural map.
+/// GET /api/me returns the access context, the unchanged proof-system field, and distinct counts for the signed-in account. It does not read or write the plural map.
 /// The newer routes resolve the signed-in account and then read the plural map, anchor member profiles, avatar bytes, or persist a profile Save or an immediate Fronting change.
 /// </remarks>
 /// <param name="configuration">Application configuration. The database connection is read from the PluralBridge connection string.</param>
@@ -108,7 +106,7 @@ public sealed class MeController(
 			{
 				counts = await ReadCountsAsync(
 					connection,
-					membershipAccess);
+					currentAccount.AccountId);
 				proofSystem = await ReadProofSystemAsync(connection);
 
 				dataAccessStopwatch.Stop();
@@ -1287,30 +1285,31 @@ public sealed class MeController(
 	}
 
 	/// <summary>
-	/// Counts the legacy proof tables for the supplied memberships.
+	/// Counts distinct records the signed-in account is authorized to reach.
 	/// </summary>
 	/// <param name="connection">Open connection. The count commands run on it without a transaction.</param>
-	/// <param name="memberships">System memberships from the access context. An empty list returns zero counts and does not query.</param>
-	/// <returns>The proof count names and their totals when the task completes. A scalar that is not a long, int, or decimal becomes zero.</returns>
+	/// <param name="accountId">Signed-in account. Every count is limited to this account.</param>
+	/// <returns>The count names and their totals when the task completes. A scalar that is not a long, int, or decimal becomes zero.</returns>
 	/// <remarks>
-	/// Systems, members, privacy buckets, and front history are counted by <c>SystemId</c>.
-	/// Custom fields belong to <c>pb_accounts</c> through <c>AccountId</c>, so that count uses the membership account ids.
-	/// These totals belong to the legacy proof response. The plural map and member routes do not call this method.
+	/// Systems, groups, and places are distinct active object-membership ids for this account.
+	/// Members are the distinct ids on those systems or on those groups and places.
+	/// Front history counts distinct intervals whose system is one of those systems, plus intervals with no system whose member is in that member set.
+	/// Custom fields use this account id. Import batches are the batches that map one of those systems.
+	/// Source records, source systems, and source id mappings are then counted inside those batches.
+	/// A mapping whose target is only a system id is not the whole mapping count.
+	/// Privacy buckets stay in the response and use the same system ids. This method does not read the plural map.
 	/// </remarks>
 	private static async Task<Dictionary<string, long>> ReadCountsAsync(
 		SqlConnection connection,
-		IReadOnlyList<AccessContextHelper.SystemMembership> memberships)
+		Guid accountId)
 	{
-		var systemIds = memberships
-			.Select(membership => membership.SystemId)
-			.Distinct()
-			.ToArray();
-
 		Dictionary<string, long> counts = new()
 		{
 			[nameof(CountKeys.sourceSystems)] = 0,
 			[nameof(CountKeys.importBatches)] = 0,
 			[nameof(CountKeys.systems)] = 0,
+			[nameof(CountKeys.groups)] = 0,
+			[nameof(CountKeys.places)] = 0,
 			[nameof(CountKeys.members)] = 0,
 			[nameof(CountKeys.privacyBuckets)] = 0,
 			[nameof(CountKeys.customFields)] = 0,
@@ -1319,64 +1318,52 @@ public sealed class MeController(
 			[nameof(CountKeys.sourceIdMappings)] = 0
 		};
 
-		// No memberships means there is no system list to count. The names are still returned.
-		if (systemIds.Length == 0)
-		{
-			return counts;
-		}
+		const string authorizedIds = """
+			SELECT TRY_CONVERT(uniqueidentifier, om.ObjectId)
+			FROM dbo.pb_object_memberships AS om
+			INNER JOIN dbo.pb_system_membership_statuses AS s
+			    ON s.MembershipStatusId = om.MembershipStatusId
+			WHERE om.AccountId = @AccountId
+			  AND om.ObjectType = {0}
+			  AND s.StatusName = N'Active'
+			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) IS NOT NULL
+			""";
 
-		var idListBuilder = new StringBuilder();
-
-		for (var index = 0; index < systemIds.Length; index++)
-		{
-			if (index > 0)
-			{
-				idListBuilder.Append(", ");
-			}
-
-			idListBuilder.Append("@SystemId").Append(index);
-		}
-
-		var systemIdInClause = idListBuilder.ToString();
-		var accountIds = memberships
-			.Select(membership => membership.AccountId)
-			.Distinct()
-			.ToArray();
-		var accountIdListBuilder = new StringBuilder();
-
-		for (var index = 0; index < accountIds.Length; index++)
-		{
-			if (index > 0)
-			{
-				accountIdListBuilder.Append(", ");
-			}
-
-			accountIdListBuilder.Append("@AccountId").Append(index);
-		}
-
-		var accountIdInClause = accountIdListBuilder.ToString();
-		var sourceIdMapFilter = $"TRY_CONVERT(uniqueidentifier, sim.PluralBridgeId) IN ({systemIdInClause})";
-		var sourceBatchFilter = $"SELECT DISTINCT sim.ImportBatchId FROM dbo.pb_source_id_map AS sim WHERE {sourceIdMapFilter}";
+		var systems = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@SystemType");
+		var groups = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@GroupType");
+		var places = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@PlaceType");
+		var members = $"""
+			SELECT m.MemberId
+			FROM dbo.pb_members AS m
+			WHERE m.SystemId IN ({systems})
+			UNION
+			SELECT gm.MemberId
+			FROM dbo.pb_group_members AS gm
+			WHERE gm.GroupId IN ({groups})
+			UNION
+			SELECT pm.MemberId
+			FROM dbo.pb_place_members AS pm
+			WHERE pm.PlaceId IN ({places})
+			""";
+		var batches = $"""
+			SELECT DISTINCT sim.ImportBatchId
+			FROM dbo.pb_source_id_map AS sim
+			WHERE sim.ImportBatchId IS NOT NULL
+			  AND TRY_CONVERT(uniqueidentifier, sim.PluralBridgeId) IN ({systems})
+			""";
 
 		/// <summary>
-		/// Runs one proof count for the membership system and account ids.
+		/// Runs one account-scoped count.
 		/// </summary>
-		/// <param name="sql">A single SELECT that returns one numeric count. It may refer to the @SystemId and @AccountId parameters added here.</param>
+		/// <param name="sql">A single SELECT that returns one numeric count. It uses the account and object-type parameters added here.</param>
 		/// <returns>The count when the task completes. Zero when the scalar is null or not a long, int, or decimal.</returns>
 		async Task<long> ReadCountAsync(string sql)
 		{
 			await using var command = new SqlCommand(sql, connection);
-
-			for (var index = 0; index < systemIds.Length; index++)
-			{
-				command.Parameters.AddWithValue($"@SystemId{index}", systemIds[index]);
-			}
-
-			for (var index = 0; index < accountIds.Length; index++)
-			{
-				command.Parameters.AddWithValue($"@AccountId{index}", accountIds[index]);
-			}
-
+			command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+			command.Parameters.Add("@SystemType", SqlDbType.NVarChar, 64).Value = "system";
+			command.Parameters.Add("@GroupType", SqlDbType.NVarChar, 64).Value = "group";
+			command.Parameters.Add("@PlaceType", SqlDbType.NVarChar, 64).Value = "place";
 			var value = await command.ExecuteScalarAsync();
 
 			return value switch
@@ -1389,32 +1376,45 @@ public sealed class MeController(
 		}
 
 		counts[nameof(CountKeys.systems)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_systems WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({systems}) AS anchorId(ObjectId);");
+		counts[nameof(CountKeys.groups)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({groups}) AS anchorId(ObjectId);");
+		counts[nameof(CountKeys.places)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({places}) AS anchorId(ObjectId);");
 		counts[nameof(CountKeys.members)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_members WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({members}) AS authorizedMembers;");
 		counts[nameof(CountKeys.privacyBuckets)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_privacy_buckets WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT PrivacyBucketId) AS bigint) FROM dbo.pb_privacy_buckets WHERE SystemId IN ({systems});");
 		counts[nameof(CountKeys.customFields)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId IN ({accountIdInClause});");
+			await ReadCountAsync("SELECT CAST(COUNT_BIG(DISTINCT CustomFieldId) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId = @AccountId;");
 		counts[nameof(CountKeys.frontHistory)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_front_history WHERE SystemId IN ({systemIdInClause});");
-		counts[nameof(CountKeys.sourceIdMappings)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_source_id_map AS sim WHERE {sourceIdMapFilter};");
+			await ReadCountAsync(
+				$"""
+				SELECT CAST(COUNT_BIG(DISTINCT fh.FrontHistoryId) AS bigint)
+				FROM dbo.pb_front_history AS fh
+				WHERE fh.SystemId IN ({systems})
+				   OR (
+				       fh.SystemId IS NULL
+				       AND fh.MemberId IN ({members})
+				   );
+				""");
 		counts[nameof(CountKeys.importBatches)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({sourceBatchFilter}) AS batches;");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({batches}) AS batches;");
 		counts[nameof(CountKeys.sourceRecords)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_source_records AS sr WHERE sr.ImportBatchId IN ({sourceBatchFilter});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT sr.SourceRecordId) AS bigint) FROM dbo.pb_source_records AS sr WHERE sr.ImportBatchId IN ({batches});");
+		counts[nameof(CountKeys.sourceIdMappings)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT sim.SourceIdMapId) AS bigint) FROM dbo.pb_source_id_map AS sim WHERE sim.ImportBatchId IN ({batches});");
 		counts[nameof(CountKeys.sourceSystems)] =
 			await ReadCountAsync(
 				$"""
-				SELECT CAST(COUNT_BIG(*) AS bigint)
+				SELECT CAST(COUNT_BIG(DISTINCT ss.SourceSystemCode) AS bigint)
 				FROM dbo.pb_source_systems AS ss
 				WHERE ss.SourceSystemCode IN
 				(
-				    SELECT DISTINCT sim.SourceSystemCode
+				    SELECT sim.SourceSystemCode
 				    FROM dbo.pb_source_id_map AS sim
-				    WHERE {sourceIdMapFilter}
-				      AND sim.SourceSystemCode IS NOT NULL
+				    WHERE sim.SourceSystemCode IS NOT NULL
+				      AND sim.ImportBatchId IN ({batches})
 				);
 				""");
 

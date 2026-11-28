@@ -173,6 +173,36 @@
     overflow-x: hidden;
 }
 
+#appOutput.output-box:has(.app-page) {
+    display: flex;
+    height: calc(100dvh - 5.75rem);
+    max-height: calc(100dvh - 5.75rem);
+    overflow: hidden;
+}
+
+.app-page {
+    height: 100%;
+    min-height: 0;
+}
+
+.app-page-toolbar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.app-page-toolbar .member-toolbar-group {
+    display: flex;
+    width: auto;
+}
+
+.app-page-toolbar .member-toolbar-theme {
+    width: 6.5rem;
+}
+
+.session-anchor-details .developer-tools-summary {
+    min-height: 2.75rem;
+}
+
 .member-change-dialog {
     width: calc(100vw - 1.5rem);
     max-width: calc(100vw - 1.5rem);

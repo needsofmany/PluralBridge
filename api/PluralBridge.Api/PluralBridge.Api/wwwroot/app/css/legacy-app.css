@@ -284,6 +284,191 @@ button[aria-pressed="true"] {
 	font-weight: 700;
 }
 
+.session-screen {
+	max-width: 100%;
+}
+
+.session-facts {
+	display: grid;
+	gap: 0.2rem;
+}
+
+.session-switch-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 2.5rem;
+}
+
+.session-fact {
+	margin: 0.15rem 0;
+}
+
+.session-fact-label {
+	margin-right: 0.4rem;
+	font-weight: 700;
+}
+
+.session-fact-value {
+	overflow-wrap: anywhere;
+}
+
+.session-scope {
+	margin: 0 0 0.75rem;
+	color: var(--pb-text-muted);
+}
+
+.session-anchor-panel,
+.session-count-card {
+	min-width: 0;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--pb-accent-22);
+	border-radius: 0.75rem;
+	background: var(--pb-surface-muted);
+}
+
+.session-anchor-title,
+.session-anchor-line,
+.session-count-row,
+.session-count-toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.session-count-toggle,
+.session-count-toggle:hover,
+.session-count-toggle:focus-visible,
+.session-count-toggle[aria-expanded="true"] {
+	width: 100%;
+	padding: 0.15rem 0.2rem;
+	border: 0;
+	border-radius: 0.4rem;
+	background: transparent;
+	color: var(--pb-text-strong);
+	font: inherit;
+	font-weight: 700;
+	text-align: left;
+	cursor: pointer;
+	outline: none;
+}
+
+.session-count-toggle:hover,
+.session-count-toggle:focus-visible {
+	background: var(--pb-accent-16);
+	color: var(--pb-text-strong);
+}
+
+.session-count-toggle:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.session-count-toggle .member-tree-chevron {
+	pointer-events: none;
+}
+
+.session-count-label,
+.session-anchor-line span {
+	min-width: 0;
+}
+
+.session-count-toggle .session-count-label,
+.session-count-row .session-count-label {
+	flex: 1 1 auto;
+}
+
+.session-count-value {
+	flex: 0 0 auto;
+	font-weight: 800;
+}
+
+.session-anchor-count.is-open .session-anchor-lines {
+	display: grid;
+	gap: 0.4rem;
+	margin-top: 0.75rem;
+}
+
+.session-anchor-lines[hidden],
+.session-anchor-count:not(.is-open) .session-anchor-lines {
+	display: none !important;
+}
+
+.session-anchor-line .session-count-value {
+	margin-left: auto;
+}
+
+.session-anchor-details {
+	margin: 0.4rem 0 0;
+	padding: 0.35rem 0.65rem;
+}
+
+.session-anchor-details .developer-tools-summary {
+	display: flex;
+	align-items: center;
+	min-height: 2.25rem;
+}
+
+.session-anchor-id,
+.session-anchor-empty {
+	margin: 0.4rem 0 0;
+	overflow-wrap: anywhere;
+}
+
+.session-anchor-empty {
+	margin: 0;
+}
+
+.session-record-grid {
+	display: grid;
+	grid-template-columns: minmax(12rem, 1.15fr) minmax(9rem, 1fr) minmax(9rem, 1fr);
+	grid-template-areas:
+		"anchors members fronting"
+		"anchors custom custom";
+	gap: 0.75rem;
+	align-items: start;
+	margin-bottom: 0.25rem;
+}
+
+.session-anchor-count {
+	grid-area: anchors;
+}
+
+.session-members-count {
+	grid-area: members;
+}
+
+.session-fronting-count {
+	grid-area: fronting;
+}
+
+.session-custom-count {
+	grid-area: custom;
+	max-width: calc(50% - 0.375rem);
+}
+
+.session-import-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+@media (max-width: 720px) {
+	.session-record-grid,
+	.session-import-grid {
+		grid-template-columns: 1fr;
+		grid-template-areas:
+			"anchors"
+			"members"
+			"fronting"
+			"custom";
+	}
+
+	.session-custom-count {
+		max-width: none;
+	}
+}
+
 .member-summary {
 	grid-template-columns: minmax(0, 1fr) auto;
 }
