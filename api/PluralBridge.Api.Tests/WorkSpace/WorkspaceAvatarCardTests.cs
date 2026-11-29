@@ -279,40 +279,34 @@ public sealed class WorkspaceAvatarCardTests
 	}
 
 	/// <summary>
-	/// The production script gives each requested card the existing bar and does not add a shared bar under the list.
+	/// Avatar requests still follow each card page. The per-avatar bar is gone. The list progress bar remains.
 	/// This reads the source. It does not execute the script.
 	/// </summary>
 	[Fact]
-	public void Navigator_UsesOneExistingBarPerLoadingAvatar()
+	public void Navigator_RequestsAvatarsWithoutAPerAvatarBar()
 	{
 		var script = File.ReadAllText(SourcePath("js", "navigator.js"));
 		var cards = File.ReadAllText(SourcePath("js", "member-card.js"));
 		var style = File.ReadAllText(SourcePath("css", "navigator.css"));
 		var request = FunctionBody(script, "function requestFirstBatchAvatars(row, request, serial, skip, pageCards)");
 		var cardsIn = FunctionBody(script, "function avatarCardsIn(root)");
-		var apply = FunctionBody(script, "function applyFirstBatchAvatars(images, profileRequest");
-		var card = FunctionBody(cards, "cardDetails.setWorkspaceAvatarLoading = function (loading)");
-		var settle = FunctionBody(cards, "function clearAvatarLoadWhenSettled(preview)");
 		var applyCard = FunctionBody(cards, "cardDetails.applyWorkspaceAvatar = function (objectUrl)");
 		var detail = FunctionBody(script, "function startMemberDetailRequest(row, skip, request, signal, progress)");
 
-		var showed = request.IndexOf("setCardsAvatarLoading(loadingCards, true)", StringComparison.Ordinal);
-		var fetch = request.IndexOf("readWorkspaceMemberAvatars(", StringComparison.Ordinal);
-		Assert.True(showed >= 0 && showed < fetch);
-		Assert.Contains("setCardsAvatarLoading(loadingCards, false)", request, StringComparison.Ordinal);
+		Assert.Contains("readWorkspaceMemberAvatars(", request, StringComparison.Ordinal);
+		Assert.DoesNotContain("setCardsAvatarLoading", request, StringComparison.Ordinal);
 		Assert.DoesNotContain("showPagedMemberProgress", request, StringComparison.Ordinal);
 		Assert.Contains("querySelectorAll(\".member-card\")", cardsIn, StringComparison.Ordinal);
 		Assert.DoesNotContain("[0]", cardsIn, StringComparison.Ordinal);
 		Assert.Equal(1, detail.Split("requestFirstBatchAvatars(", StringSplitOptions.None).Length - 1);
 		Assert.Contains("requestFirstBatchAvatars(row, request, serial, skip, paintedCards);", detail, StringComparison.Ordinal);
 		Assert.Contains("skip === 0", detail, StringComparison.Ordinal);
-		Assert.Contains("setWorkspaceAvatarLoading(false)", apply, StringComparison.Ordinal);
-		Assert.Contains("navigator-load-progress member-avatar-load", card, StringComparison.Ordinal);
-		Assert.Contains("addEventListener(\"load\", settled)", settle, StringComparison.Ordinal);
-		Assert.Contains("addEventListener(\"error\", settled)", settle, StringComparison.Ordinal);
-		Assert.Contains("hideAvatarLoad()", applyCard, StringComparison.Ordinal);
+		Assert.Contains("applyExternal(", applyCard, StringComparison.Ordinal);
+		Assert.DoesNotContain("setWorkspaceAvatarLoading", cards, StringComparison.Ordinal);
+		Assert.DoesNotContain("member-avatar-load", cards, StringComparison.Ordinal);
 		Assert.Contains("animation: navigator-load-progress", style, StringComparison.Ordinal);
-		Assert.Contains(".member-avatar-load", style, StringComparison.Ordinal);
+		Assert.Contains(".navigator-load-progress", style, StringComparison.Ordinal);
+		Assert.DoesNotContain(".member-avatar-load", style, StringComparison.Ordinal);
 		Assert.DoesNotContain("scrollTop", request, StringComparison.Ordinal);
 	}
 
@@ -328,7 +322,7 @@ public sealed class WorkspaceAvatarCardTests
 		var client = File.ReadAllText(SourcePath("js", "api-client.js"));
 		var detail = FunctionBody(script, "function startMemberDetailRequest(row, skip, request, signal, progress)");
 		var avatars = FunctionBody(script, "function requestFirstBatchAvatars(row, request, serial, skip, pageCards)");
-		var apply = FunctionBody(script, "function applyFirstBatchAvatars(images, profileRequest, loadingCards)");
+		var apply = FunctionBody(script, "function applyFirstBatchAvatars(images, profileRequest)");
 		var signal = FunctionBody(script, "function openMemberAvatarSignal()");
 		var begin = FunctionBody(script, "function beginRequest()");
 		var card = FunctionBody(cards, "cardDetails.applyWorkspaceAvatar = function (objectUrl)");

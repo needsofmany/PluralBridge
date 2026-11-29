@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using PluralBridge.Api.Logging;
+
 namespace PluralBridge.Api.Account;
 
 public sealed partial class AccountService
@@ -17,14 +19,17 @@ public sealed partial class AccountService
 		LoginContinuationRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.UsernameOrEmail))
 		{
+			AccountWorkflowLog.SignInStarted(correlationId);
 			return await DeclineContinuationAsync(correlationId, cancellationToken);
 		}
 
 		var normalizedIdentifier = AccountText.NormalizeEmail(request.UsernameOrEmail);
 		var kind = await _registrationGate.ReadContinuationAsync(normalizedIdentifier, cancellationToken);
+		AccountWorkflowLog.ContinuationSelected(correlationId, kind);
 		if (kind == LoginContinuationKind.Password)
 		{
 			return AccountServiceResult<LoginContinuationResponse>.Success(
@@ -74,6 +79,7 @@ public sealed partial class AccountService
 		VerifyRegistrationRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.Email) || !AccountText.HasText(request.Code))
 		{
@@ -189,6 +195,7 @@ public sealed partial class AccountService
 		ResendRegistrationCodeRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.UsernameOrEmail))
 		{

@@ -6,11 +6,15 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using PluralBridge.Api;
 using PluralBridge.Api.Account;
+using PluralBridge.Api.Controllers;
 using PluralBridge.Api.Workspace;
 using Serilog;
 using Serilog.Events;
+using System.Diagnostics;
 using System.Security.Claims;
 
+try
+{
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
@@ -20,8 +24,8 @@ builder.Host.UseSerilog((context, services, loggerConfiguration) =>
 		.MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
 		.MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
 		.Enrich.FromLogContext()
-		.WriteTo.Console()
-		.WriteTo.Debug()
+		.WriteTo.Console(new PluralBridge.Api.Logging.PluralBridgeConsoleFormatter())
+		.WriteTo.Debug(new PluralBridge.Api.Logging.PluralBridgeConsoleFormatter())
 		.WriteTo.File(
 			path: "logs/pb-api-.log",
 			rollingInterval: RollingInterval.Day,
@@ -123,7 +127,12 @@ builder.Services.AddSingleton<PluralBridge.Api.Workspace.IAvatarBatchGraphSessio
 builder.Services.AddSingleton<PluralBridge.Api.Workspace.WorkspaceAvatarBatchService>();
 builder.Services.AddHostedService<WorkspaceContextCleanupService>();
 
+RequestTraceContext.DetailedRequestTracing =
+	builder.Configuration.GetValue("Diagnostics:DetailedRequestTracing", false);
+
 var app = builder.Build();
+HostProcessDiagnostics.Register(app.Lifetime);
+app.UseMiddleware<PluralBridge.Api.Logging.ApiRequestCompletionMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -428,7 +437,17 @@ app.MapPost(Globals.browserLoginRoute, async (
 // add logout endpoint
 app.MapPost(Globals.browserLogoutRoute, async (HttpContext context) =>
 {
+	Guid? accountId = null;
+	var accountValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+	if (Guid.TryParse(accountValue, out var parsedAccountId))
+	{
+		accountId = parsedAccountId;
+	}
+
+	var signOutWatch = Stopwatch.StartNew();
 	await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+	signOutWatch.Stop();
+	PluralBridge.Api.Account.AccountWorkflowLog.WriteSignOut(context.TraceIdentifier, accountId, signOutWatch.Elapsed);
 
 	return Results.Redirect(Globals.browserLoginRoute);
 }).RequireAuthorization();
@@ -460,3 +479,14 @@ app.MapGet("/debug/browser-paths", () =>
 app.MapControllers().RequireAuthorization();
 
 app.Run();
+}
+catch (Exception exception)
+{
+	// The host failure is recorded and then rethrown. Stopping handlers do not flush.
+	HostProcessDiagnostics.LogHostFailure(Log.Logger, exception);
+	throw;
+}
+finally
+{
+	Log.CloseAndFlush();
+}

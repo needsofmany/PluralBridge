@@ -288,6 +288,10 @@ namespace PluralBridge.Api.Controllers
 			var currentAccount = await ResolveCurrentAccountAsync(connection, user);
 
 			accountStopwatch.Stop();
+			if (currentAccount is not null)
+			{
+				requestTrace?.RememberAccount(currentAccount.AccountId);
+			}
 
 			requestTrace?.LogStage(
 				logger!,
@@ -322,7 +326,7 @@ namespace PluralBridge.Api.Controllers
 					"completed",
 					membershipStopwatch.Elapsed);
 			}
-			catch
+			catch (Exception failure)
 			{
 				membershipStopwatch.Stop();
 
@@ -330,7 +334,8 @@ namespace PluralBridge.Api.Controllers
 					logger!,
 					"membership_resolution",
 					"failed",
-					membershipStopwatch.Elapsed);
+					membershipStopwatch.Elapsed,
+					failure);
 
 				throw;
 			}

@@ -569,19 +569,32 @@
 }
 
 
-	.application-nav-item:hover:not(:disabled),
-	.application-nav-item:focus-visible {
-		background: var(--pb-fill-subtle);
-		outline: none;
-	}
+/* Keep the existing navigation keyboard-focus behavior. */
+.application-nav-item:focus-visible {
+	background: var(--pb-fill-subtle);
+	outline: none;
+}
 
+.application-nav-item[aria-pressed="true"] {
+	color: var(--pb-button-text);
+	background: var(--pb-button-bg);
+	font-weight: 400;
+	outline: none;
+}
 
-	.application-nav-item[aria-pressed="true"] {
-		color: var(--pb-button-text);
-		background: var(--pb-button-bg);
-		font-weight: 400;
-		outline: none;
-	}
+/* Pair normal navigation text with the subtle hover background. */
+.application-nav-item:hover:not(:disabled) {
+	color: var(--pb-text);
+	background: var(--pb-fill-subtle);
+	outline: none;
+}
+
+/* Pair selected text with the theme's button-hover background. */
+.application-nav-item[aria-pressed="true"]:hover:not(:disabled) {
+	color: var(--pb-button-text);
+	background: var(--pb-button-hover-bg);
+	outline: none;
+}
 
 
 .application-nav-signout {

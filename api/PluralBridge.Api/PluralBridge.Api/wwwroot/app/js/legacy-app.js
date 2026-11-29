@@ -7,6 +7,7 @@ let membersUiStorageLoaded = false;
 let membersUiStorageLoading = false;
 
 const output = document.getElementById("appOutput");
+let contractRenderGeneration = 0;
 const contractButtons = document.querySelectorAll("[data-contract]");
 const sessionButtons = document.querySelectorAll("[data-session-action]");
 const loginForm = document.getElementById("loginForm");
@@ -2924,12 +2925,76 @@ function clearPluralMapDisplay() {
     }
 }
 
+/**
+ * Finds the Members screen currently shown in the output.
+ * The Session screen is not a Members screen.
+ * @returns {HTMLElement|null} The visible Members list, or null.
+ */
+function mountedMembersView() {
+    if (!output) {
+        return null;
+    }
+
+    const view = output.querySelector(":scope > .member-list");
+    if (!view || view.classList.contains("session-screen") || !view.querySelector(".member-workspace")) {
+        return null;
+    }
+
+    return view;
+}
+
+/**
+ * Revokes avatar object URLs on the current output and releases the navigator context.
+ * A second call releases nothing when the context id is already gone.
+ * @returns {void}
+ */
+function releaseCurrentMembersView() {
+    revokeSurfaceBlobUrls(output);
+    clearPluralMapDisplay();
+}
+
+/**
+ * Revokes blob image URLs still attached to a Members or Session surface.
+ * @param {ParentNode|null} root The surface. A missing root does nothing.
+ * @returns {void}
+ */
+function revokeSurfaceBlobUrls(root) {
+    if (!root || typeof root.querySelectorAll !== "function" || typeof URL.revokeObjectURL !== "function") {
+        return;
+    }
+
+    root.querySelectorAll("img").forEach(function (image) {
+        const source = image.getAttribute("src") || "";
+        if (source.indexOf("blob:") === 0) {
+            URL.revokeObjectURL(source);
+        }
+    });
+}
+
+/**
+ * Removes the visible output after its blob URLs are revoked.
+ * @returns {void}
+ */
+function discardMembersSurfaces() {
+    revokeSurfaceBlobUrls(output);
+    if (output) {
+        output.replaceChildren();
+    }
+}
+
 function showMembersWorkspace() {
     const membersUiState = getMembersUiState();
     membersUiState.pluralMapNavigator = true;
     setContractButtonState("members");
     setSessionButtonState(null);
-    clearPluralMapDisplay();
+
+    // Members is already showing. A second click does not mount or load again.
+    if (mountedMembersView()) {
+        updateSessionStatus();
+        return;
+    }
+
+    releaseCurrentMembersView();
     clearOutput();
 
     const screen = createMembersScreenFrame();
@@ -3065,6 +3130,7 @@ function showMembersWorkspace() {
 
 async function renderContract(key) {
   const endpointBuilder = endpointBuilders[key];
+  const generation = ++contractRenderGeneration;
 
   setContractButtonState(key);
   setSessionButtonState(null);
@@ -3074,7 +3140,8 @@ async function renderContract(key) {
       return;
   }
 
-  clearPluralMapDisplay();
+  // Leaving Members releases its context. Session and every other contract start from an empty output.
+  releaseCurrentMembersView();
 
   if (!endpointBuilder) {
     renderPayload({
@@ -3099,6 +3166,10 @@ async function renderContract(key) {
   try {
       const endpoint = await endpointBuilder();
       const payload = await fetchJson(endpoint);
+
+      if (generation !== contractRenderGeneration) {
+          return;
+      }
 
       if (key === "me") {
           renderMe(payload);
@@ -3126,6 +3197,10 @@ async function renderContract(key) {
           renderPayload(payload);
       }
   } catch (error) {
+    if (generation !== contractRenderGeneration) {
+      return;
+    }
+
     renderPayload({
       phase: "Phase 2B",
       canWrite: false,
@@ -3148,23 +3223,29 @@ function renderFrozenSessionAction(action) {
 }
 
 async function logout() {
+  // A Session or Members response still in flight must not paint after this click.
+  contractRenderGeneration += 1;
+
   const membersApi = window.PluralBridge && window.PluralBridge.members
     ? window.PluralBridge.members
     : null;
   if (membersApi && typeof membersApi.closeAddMemberDialog === "function") {
     membersApi.closeAddMemberDialog();
   }
+  if (membersApi && typeof membersApi.releaseHeldAccountMemory === "function") {
+    membersApi.releaseHeldAccountMemory();
+  }
+
   const navigatorView = window.PluralBridge && window.PluralBridge.navigator
     ? window.PluralBridge.navigator
     : null;
-  if (navigatorView && typeof navigatorView.releaseWorkspaceContext === "function") {
-    try {
-      await navigatorView.releaseWorkspaceContext();
-    } catch (releaseError) {
-      // Sign-out continues when context release fails.
-    }
-  }
+  // Revoke while the card images are still in the document. Clear then aborts reads and releases the context.
+  revokeSurfaceBlobUrls(output);
   clearPluralMapDisplay();
+  if (navigatorView && typeof navigatorView.forgetSignedInNavigation === "function") {
+    navigatorView.forgetSignedInNavigation();
+  }
+  discardMembersSurfaces();
 
   try {
     const response = await fetch("/logout", {
@@ -3203,7 +3284,7 @@ document.addEventListener("click", function (event) {
         : null;
 
     if (placeholderButton) {
-        clearPluralMapDisplay();
+        releaseCurrentMembersView();
 
         const placeholderRoute = placeholderButton.dataset.shellPlaceholder || "";
         const accountScreens =

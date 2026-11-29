@@ -51,19 +51,21 @@ internal static class AccountInfrastructure
 		string? safeDetailJson,
 		CancellationToken cancellationToken)
 	{
+		var command = new AccountAuditCommand(
+			eventName,
+			outcome,
+			reasonCode,
+			actorAccountId,
+			targetAccountId,
+			null,
+			null,
+			correlationId,
+			"api",
+			safeSubject,
+			safeDetailJson);
+		AccountWorkflowLog.FromAudit(command);
 		return auditWriter.WriteAsync(
-			new AccountAuditCommand(
-				eventName,
-				outcome,
-				reasonCode,
-				actorAccountId,
-				targetAccountId,
-				null,
-				null,
-				correlationId,
-				"api",
-				safeSubject,
-				safeDetailJson),
+			command,
 			cancellationToken);
 	}
 }

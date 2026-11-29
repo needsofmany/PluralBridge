@@ -4382,6 +4382,41 @@ window.PluralBridge.members = (function () {
         }, 0);
     }
 
+    /**
+     * Revokes one browser object URL.
+     * @param {string} url Candidate URL. A route or an empty string is left alone.
+     * @returns {void}
+     */
+    function revokePreviewObjectUrl(url) {
+        if (url && String(url).indexOf("blob:") === 0 && typeof URL.revokeObjectURL === "function") {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    /**
+     * Drops every in-memory add and profile preview and revokes their avatar object URLs.
+     * Sign-out uses this so the next account cannot read the previous account's drafts. A second call finds empty maps.
+     * @returns {void}
+     */
+    function releaseHeldAccountMemory() {
+        Object.keys(memberPreviewsByAccount).forEach(function (accountId) {
+            (memberPreviewsByAccount[accountId] || []).forEach(function (record) {
+                revokePreviewObjectUrl(record && record.avatarObjectUrl);
+            });
+            delete memberPreviewsByAccount[accountId];
+        });
+        Object.keys(memberProfilePreviewsByAccount).forEach(function (accountId) {
+            const previews = memberProfilePreviewsByAccount[accountId] || {};
+            Object.keys(previews).forEach(function (memberId) {
+                revokePreviewObjectUrl(previews[memberId] && previews[memberId].avatarObjectUrl);
+            });
+            delete memberProfilePreviewsByAccount[accountId];
+        });
+        Object.keys(customRelationshipTypesByAccount).forEach(function (accountId) {
+            delete customRelationshipTypesByAccount[accountId];
+        });
+    }
+
     return {
         createMemberToolbar: createMemberToolbar,
         createThemeToolbarButton: createThemeToolbarButton,
@@ -4393,6 +4428,7 @@ window.PluralBridge.members = (function () {
         policyChoices: policyChoices,
         createEditPencil: createEditPencil,
         closeAddMemberDialog: closeAddMemberDialog,
+        releaseHeldAccountMemory: releaseHeldAccountMemory,
         previewAddMember: previewAddMember,
         readMemberProfilePreview: readMemberProfilePreview,
         saveMemberProfilePreview: saveMemberProfilePreview,
