@@ -81,6 +81,130 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("var(--pb-members-frame-gradient)", pageStyles, StringComparison.Ordinal);
 	}
 
+	/// <summary>
+	/// Opening Session releases the Members navigator, and returning to Members mounts again.
+	/// A second click while Members is already visible does not mount. This reads the production source and does not execute the browser.
+	/// </summary>
+	[Fact]
+	public void SessionNavigation_ReleasesMembersAndTheReturnMountsAgain()
+	{
+		var session = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var pageStyles = File.ReadAllText(AppSource("css", "members.css"));
+		var renderMe = ScriptBody(session, "function renderMe(payload)");
+		var showMembers = ScriptBody(session, "function showMembersWorkspace()");
+		var renderContract = ScriptBody(session, "async function renderContract(key)");
+		var beforeFetch = renderContract[..renderContract.IndexOf("const endpoint = await endpointBuilder()", StringComparison.Ordinal)];
+
+		Assert.DoesNotContain("parkMountedMembersView", session, StringComparison.Ordinal);
+		Assert.DoesNotContain("restoreParkedMembersView", session, StringComparison.Ordinal);
+		Assert.DoesNotContain("retained-members-view", session, StringComparison.Ordinal);
+		Assert.DoesNotContain("retained-members-view", pageStyles, StringComparison.Ordinal);
+		Assert.DoesNotContain("members-view-retained", pageStyles, StringComparison.Ordinal);
+		Assert.DoesNotContain("parkMountedMembersView()", renderMe, StringComparison.Ordinal);
+		Assert.Contains("clearOutput()", renderMe, StringComparison.Ordinal);
+
+		var alreadyVisible = showMembers.IndexOf("if (mountedMembersView())", StringComparison.Ordinal);
+		var releaseCall = showMembers.IndexOf("releaseCurrentMembersView()", StringComparison.Ordinal);
+		var mountCall = showMembers.IndexOf("navigatorView.mount(", StringComparison.Ordinal);
+		Assert.True(alreadyVisible >= 0);
+		Assert.True(releaseCall > alreadyVisible);
+		Assert.True(mountCall > releaseCall);
+		Assert.Contains("clearPluralMapDisplay()", ScriptBody(session, "function releaseCurrentMembersView()"), StringComparison.Ordinal);
+
+		Assert.Contains("if (key === \"members\")", beforeFetch, StringComparison.Ordinal);
+		Assert.Contains("showMembersWorkspace()", beforeFetch, StringComparison.Ordinal);
+		Assert.Contains("releaseCurrentMembersView()", beforeFetch, StringComparison.Ordinal);
+		Assert.DoesNotContain("if (key !== \"me\")", beforeFetch, StringComparison.Ordinal);
+
+		var successGuard = renderContract.IndexOf("if (generation !== contractRenderGeneration)", StringComparison.Ordinal);
+		var renderMeCall = renderContract.IndexOf("renderMe(payload)", StringComparison.Ordinal);
+		Assert.True(successGuard >= 0 && successGuard < renderMeCall);
+		var catchStart = renderContract.LastIndexOf("} catch (error)", StringComparison.Ordinal);
+		var catchBody = renderContract[catchStart..];
+		var catchGuard = catchBody.IndexOf("generation !== contractRenderGeneration", StringComparison.Ordinal);
+		Assert.True(catchGuard >= 0);
+		Assert.True(catchGuard < catchBody.IndexOf("renderPayload(", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// Sign-out drops retained Members state before the logout request, and no Members toolbar control reloads the workspace.
+	/// This reads the production source. It does not execute the browser, so it cannot observe network calls or object-URL revocation.
+	/// </summary>
+	[Fact]
+	public void SignOut_DropsRetainedMembersBeforeTheLogoutRequest()
+	{
+		var session = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var navigator = File.ReadAllText(AppSource("js", "navigator.js"));
+		var members = File.ReadAllText(AppSource("js", "members.js"));
+		var logout = ScriptBody(session, "async function logout()");
+		var refresh = ScriptBody(navigator, "function refresh()");
+		var clear = ScriptBody(navigator, "function clear()");
+		var forget = ScriptBody(navigator, "function forgetSignedInNavigation()");
+		var releaseMemory = ScriptBody(members, "function releaseHeldAccountMemory()");
+		var toolbar = ScriptBody(members, "function createMemberToolbar(options)");
+		var showMembers = ScriptBody(session, "function showMembersWorkspace()");
+
+		var generation = logout.IndexOf("contractRenderGeneration += 1", StringComparison.Ordinal);
+		var revoke = logout.IndexOf("revokeSurfaceBlobUrls(output)", StringComparison.Ordinal);
+		var clearDisplay = logout.IndexOf("clearPluralMapDisplay()", StringComparison.Ordinal);
+		var forgetCall = logout.IndexOf("forgetSignedInNavigation()", StringComparison.Ordinal);
+		var discard = logout.IndexOf("discardMembersSurfaces()", StringComparison.Ordinal);
+		var logoutPost = logout.IndexOf("fetch(\"/logout\"", StringComparison.Ordinal);
+		Assert.True(generation >= 0);
+		Assert.True(revoke > generation);
+		Assert.True(clearDisplay > revoke);
+		Assert.True(forgetCall > clearDisplay);
+		Assert.True(discard > forgetCall);
+		Assert.True(logoutPost > discard);
+		Assert.Contains("releaseHeldAccountMemory()", logout, StringComparison.Ordinal);
+		Assert.Contains("window.location.href = \"/login\"", logout, StringComparison.Ordinal);
+		Assert.DoesNotContain("showMembersWorkspace()", logout, StringComparison.Ordinal);
+
+		Assert.Contains("beginRequest()", clear, StringComparison.Ordinal);
+		Assert.Contains("releaseContext(previousContextId)", clear, StringComparison.Ordinal);
+		Assert.Contains("selectedAnchor = null", forget, StringComparison.Ordinal);
+		Assert.Contains("expandedAccountId = null", forget, StringComparison.Ordinal);
+		Assert.Contains("expandedPathKeys = {}", forget, StringComparison.Ordinal);
+		Assert.Contains("revokePreviewObjectUrl(", releaseMemory, StringComparison.Ordinal);
+		Assert.Contains("URL.revokeObjectURL(url)", ScriptBody(members, "function revokePreviewObjectUrl(url)"), StringComparison.Ordinal);
+		Assert.Contains("delete memberPreviewsByAccount[accountId]", releaseMemory, StringComparison.Ordinal);
+		Assert.Contains("delete memberProfilePreviewsByAccount[accountId]", releaseMemory, StringComparison.Ordinal);
+
+		Assert.Contains("startLoad(", refresh, StringComparison.Ordinal);
+		Assert.Contains("function loadIsCurrent(request)", navigator, StringComparison.Ordinal);
+		Assert.DoesNotContain(">Refresh<", toolbar, StringComparison.Ordinal);
+		Assert.DoesNotContain("navigatorView.refresh", session, StringComparison.Ordinal);
+		Assert.True(showMembers.IndexOf("if (mountedMembersView())", StringComparison.Ordinal) < showMembers.IndexOf("navigatorView.mount(", StringComparison.Ordinal));
+		Assert.DoesNotContain("retained-members-view", session, StringComparison.Ordinal);
+		Assert.Contains("membersUiStorageKeyPrefix + accountId.toLowerCase()", session, StringComparison.Ordinal);
+		Assert.Contains("renderFrozenSessionAction(\"login\")", session, StringComparison.Ordinal);
+	}
+
+	private static string ScriptBody(string source, string signature)
+	{
+		var start = source.IndexOf(signature, StringComparison.Ordinal);
+		Assert.True(start >= 0, signature);
+		var open = source.IndexOf('{', start);
+		var depth = 0;
+		for (var index = open; index < source.Length; index++)
+		{
+			if (source[index] == '{')
+			{
+				depth++;
+			}
+			else if (source[index] == '}')
+			{
+				depth--;
+				if (depth == 0)
+				{
+					return source[start..(index + 1)];
+				}
+			}
+		}
+
+		throw new InvalidOperationException("The function body was not closed.");
+	}
+
 	private static string MethodBody(string source, string signature)
 	{
 		var start = source.IndexOf(signature, StringComparison.Ordinal);

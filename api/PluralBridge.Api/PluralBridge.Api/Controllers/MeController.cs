@@ -4,6 +4,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 using PluralBridge.Api.Workspace;
 using System.Data;
 using System.Diagnostics;
@@ -41,11 +42,7 @@ public sealed class MeController(
 	[HttpGet]
 	public async Task<IActionResult> Get()
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -174,11 +171,7 @@ public sealed class MeController(
 	[HttpGet("plural-map")]
 	public async Task<IActionResult> GetPluralMap(CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -301,16 +294,13 @@ public sealed class MeController(
 		AnchorMemberProfileSaveRequest? request,
 		CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 		var endpoint = AnchorMemberProfilesEndpoint + "/" + memberId.ToString("D");
 
 		// Reject the body before opening a connection. Placement and avatar are validated even when the profile text is accepted.
 		if (!AnchorMemberProfileSave.TryPrepare(request, out var prepared, out var validationError) || prepared is null)
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, null, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -320,6 +310,7 @@ public sealed class MeController(
 
 		if (!AnchorMemberProfileSave.TryPreparePlacement(request!, out var placement, out var placementError))
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, null, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -329,6 +320,7 @@ public sealed class MeController(
 
 		if (!AnchorMemberProfileSave.TryPrepareAvatar(request, out var avatar, out var removeAvatar, out var avatarError))
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, placement, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -358,6 +350,15 @@ public sealed class MeController(
 			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
 			if (account is null)
 			{
+				MutationLog.Write(MutationLog.Profile(
+					"rejected",
+					null,
+					memberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					null));
 				requestTrace.LogStage(
 					logger,
 					nameof(LogStageParts.error_path),
@@ -379,6 +380,7 @@ public sealed class MeController(
 
 			// Profile fields, placement settings, and avatar bytes commit
 			// together. ExecuteAsync authorizes before any of those writes.
+			var saveWatch = Stopwatch.StartNew();
 			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 			try
 			{
@@ -429,6 +431,16 @@ public sealed class MeController(
 				}
 
 				await transaction.CommitAsync(cancellationToken);
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.Profile(
+					"committed",
+					account.AccountId,
+					profile.MemberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					saveWatch.Elapsed));
 				if (removeAvatar)
 				{
 					contexts.ReleaseRetainedAvatar(account.AccountId, profile.MemberId);
@@ -470,14 +482,33 @@ public sealed class MeController(
 					}
 				});
 			}
-			catch
+			catch (Exception failure)
 			{
+				var rollbackConfirmed = false;
+				Exception? rollbackFailure = null;
 				try
 				{
 					await transaction.RollbackAsync(cancellationToken);
+					rollbackConfirmed = true;
 				}
-				catch (Exception rollbackError) when (rollbackError is not OperationCanceledException)
+				catch (Exception rollbackError)
 				{
+					rollbackFailure = rollbackError;
+				}
+
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.Profile(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					account.AccountId,
+					memberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					saveWatch.Elapsed));
+				if (rollbackFailure is OperationCanceledException)
+				{
+					throw rollbackFailure;
 				}
 
 				throw;
@@ -600,11 +631,7 @@ public sealed class MeController(
 		var actionStartedAtUtc = DateTime.UtcNow.ToString(
 			"yyyy-MM-ddTHH:mm:ss.fffffff'Z'",
 			CultureInfo.InvariantCulture);
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 		var timing = new AnchorMemberProfileSave.AvatarReadTiming();
 		long? connectionOpenMilliseconds = null;
 		long? accountResolutionMilliseconds = null;
@@ -914,6 +941,16 @@ public sealed class MeController(
 			|| !Guid.TryParse(request.AnchorObjectId, out var anchorObjectId)
 			|| anchorObjectId == Guid.Empty)
 		{
+			Guid.TryParse(request?.AnchorObjectId, out var rejectedAnchorId);
+			MutationLog.Write(MutationLog.Fronting(
+				"rejected",
+				null,
+				memberId,
+				request?.AnchorObjectType ?? "unknown",
+				rejectedAnchorId,
+				request?.Fronting ?? false,
+				false,
+				null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -937,6 +974,15 @@ public sealed class MeController(
 			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
 			if (account is null)
 			{
+				MutationLog.Write(MutationLog.Fronting(
+					"rejected",
+					null,
+					memberId,
+					request.AnchorObjectType!,
+					anchorObjectId,
+					request.Fronting!.Value,
+					false,
+					null));
 				return Unauthorized(new
 				{
 					api = Globals.apiName,
@@ -948,11 +994,7 @@ public sealed class MeController(
 				});
 			}
 
-			var requestTrace = RequestTraceContext.Create(
-				HttpContext.TraceIdentifier,
-				HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-					? correlationId.ToString()
-					: null);
+			var requestTrace = RequestTraceContext.Create(HttpContext);
 			var traceId = requestTrace.TraceId;
 			if (traceId.Length > 100)
 			{
@@ -961,10 +1003,11 @@ public sealed class MeController(
 
 			// Fronting commits alone. Profile Save does not call this transaction.
 			await AnchorMemberProfileSave.CreateGraphTablesAsync(connection, cancellationToken);
+			var frontWatch = Stopwatch.StartNew();
 			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 			try
 			{
-				var fronting = await AnchorMemberProfileSave.ApplyFrontingAsync(
+				var applied = await AnchorMemberProfileSave.ApplyFrontingAsync(
 					connection,
 					transaction,
 					account.AccountId,
@@ -976,6 +1019,16 @@ public sealed class MeController(
 					traceId,
 					cancellationToken);
 				await transaction.CommitAsync(cancellationToken);
+				frontWatch.Stop();
+				MutationLog.Write(MutationLog.Fronting(
+					applied.IntervalChanged ? "committed" : "unchanged",
+					account.AccountId,
+					memberId,
+					request.AnchorObjectType,
+					anchorObjectId,
+					request.Fronting.Value,
+					applied.IntervalChanged,
+					frontWatch.Elapsed));
 				return Ok(new
 				{
 					api = Globals.apiName,
@@ -983,17 +1036,36 @@ public sealed class MeController(
 					endpoint,
 					canWrite = true,
 					memberId,
-					fronting
+					fronting = applied.StoredFronting
 				});
 			}
-			catch
+			catch (Exception failure)
 			{
+				var rollbackConfirmed = false;
+				Exception? rollbackFailure = null;
 				try
 				{
 					await transaction.RollbackAsync(cancellationToken);
+					rollbackConfirmed = true;
 				}
-				catch (Exception rollbackError) when (rollbackError is not OperationCanceledException)
+				catch (Exception rollbackError)
 				{
+					rollbackFailure = rollbackError;
+				}
+
+				frontWatch.Stop();
+				MutationLog.Write(MutationLog.Fronting(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					account.AccountId,
+					memberId,
+					request.AnchorObjectType,
+					anchorObjectId,
+					request.Fronting.Value,
+					false,
+					frontWatch.Elapsed));
+				if (rollbackFailure is OperationCanceledException)
+				{
+					throw rollbackFailure;
 				}
 
 				throw;
@@ -1034,11 +1106,7 @@ public sealed class MeController(
 		[FromQuery] string? branch,
 		CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		// Type and name are required before the account or procedure is touched.
 		if (string.IsNullOrWhiteSpace(objectType) || string.IsNullOrWhiteSpace(anchorName))

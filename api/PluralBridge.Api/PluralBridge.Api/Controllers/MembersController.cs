@@ -4,6 +4,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 using System.Diagnostics;
 
 namespace PluralBridge.Api.Controllers;
@@ -30,11 +31,7 @@ public sealed class MembersController(
 	[HttpGet]
 	public async Task<IActionResult> Get(Guid systemId)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		var connectionString = configuration.GetConnectionString(Globals.connectionString);
 
@@ -177,11 +174,7 @@ public sealed class MembersController(
 		Guid systemId,
 		Guid memberId)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -336,11 +329,7 @@ public sealed class MembersController(
 		Guid systemId,
 		AddMemberRequest? request)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -361,6 +350,15 @@ public sealed class MembersController(
 
 			if (request is null || string.IsNullOrWhiteSpace(request.DisplayName))
 			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					null,
+					null,
+					systemId,
+					"system",
+					"DisplayName",
+					null));
 				return BadRequest(new
 				{
 					api = Globals.apiName,
@@ -411,6 +409,15 @@ public sealed class MembersController(
 					nameof(LogStageParts.error_path),
 					nameof(LogStageParts.reached));
 
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					accessContext.CurrentAccount?.AccountId,
+					null,
+					systemId,
+					"system",
+					MutationLog.MemberTextFields,
+					null));
 				return Forbid();
 			}
 
@@ -422,6 +429,8 @@ public sealed class MembersController(
 				nameof(LogStageParts.started));
 
 			Member member;
+			var memberCommitted = false;
+			Guid? writtenMemberId = null;
 
 			try
 			{
@@ -429,6 +438,17 @@ public sealed class MembersController(
 					connection,
 					currentSystem.SystemId,
 					request);
+				writtenMemberId = member.MemberId;
+				MutationLog.Write(MutationLog.MemberChange(
+					"committed",
+					"add",
+					accessContext.CurrentAccount.AccountId,
+					member.MemberId,
+					currentSystem.SystemId,
+					"system",
+					MutationLog.MemberTextFields,
+					dataAccessStopwatch.Elapsed));
+				memberCommitted = true;
 
 				await MemberWriteAuditWriter.WriteAsync(
 					connection,
@@ -447,9 +467,32 @@ public sealed class MembersController(
 					nameof(LogStageParts.completed),
 					dataAccessStopwatch.Elapsed);
 			}
-			catch
+			catch (Exception failure)
 			{
 				dataAccessStopwatch.Stop();
+				if (memberCommitted)
+				{
+					MutationLog.Write(MutationLog.MemberAuditFailure(
+						"add",
+						accessContext.CurrentAccount.AccountId,
+						writtenMemberId,
+						currentSystem.SystemId,
+						"system",
+						failure,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						MutationLog.ClassifyAutocommitFailure(failure),
+						"add",
+						accessContext.CurrentAccount.AccountId,
+						null,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
 
 				requestTrace.LogStage(
 					logger,
@@ -573,11 +616,7 @@ public sealed class MembersController(
 		Guid memberId,
 		EditMemberRequest? request)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -598,6 +637,15 @@ public sealed class MembersController(
 
 			if (request is null || string.IsNullOrWhiteSpace(request.DisplayName))
 			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"edit",
+					null,
+					memberId,
+					systemId,
+					"system",
+					"DisplayName",
+					null));
 				return BadRequest(new
 				{
 					api = Globals.apiName,
@@ -650,6 +698,15 @@ public sealed class MembersController(
 					nameof(LogStageParts.error_path),
 					nameof(LogStageParts.reached));
 
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"edit",
+					accessContext.CurrentAccount?.AccountId,
+					memberId,
+					systemId,
+					"system",
+					MutationLog.MemberTextFields,
+					null));
 				return Forbid();
 			}
 
@@ -661,6 +718,7 @@ public sealed class MembersController(
 				nameof(LogStageParts.started));
 
 			Member? member;
+			var memberCommitted = false;
 
 			try
 			{
@@ -669,6 +727,32 @@ public sealed class MembersController(
 					currentSystem.SystemId,
 					memberId,
 					request);
+
+				if (member is null)
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						"rejected",
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						"committed",
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						member.MemberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+					memberCommitted = true;
+				}
 
 				if (member is null)
 				{
@@ -709,9 +793,32 @@ public sealed class MembersController(
 					nameof(LogStageParts.completed),
 					dataAccessStopwatch.Elapsed);
 			}
-			catch
+			catch (Exception failure)
 			{
 				dataAccessStopwatch.Stop();
+				if (memberCommitted)
+				{
+					MutationLog.Write(MutationLog.MemberAuditFailure(
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						failure,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						MutationLog.ClassifyAutocommitFailure(failure),
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
 
 				requestTrace.LogStage(
 					logger,

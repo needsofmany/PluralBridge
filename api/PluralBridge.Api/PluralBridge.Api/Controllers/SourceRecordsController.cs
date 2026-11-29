@@ -30,11 +30,7 @@ public sealed class SourceRecordsController(
 	[HttpGet]
 	public async Task<IActionResult> Get(Guid systemId)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{

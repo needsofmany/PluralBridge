@@ -1226,7 +1226,7 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
-     * The cards currently on the detail pane. Each card owns its loading bar. This does not choose a page.
+     * The cards currently on the detail pane. This does not choose a page.
      * @param {ParentNode|null} root Detail pane. A missing pane returns an empty list.
      * @returns {Array<HTMLElement>} Every member card in that pane, in document order.
      */
@@ -1236,20 +1236,6 @@ window.PluralBridge.navigator = (function () {
         }
 
         return Array.prototype.slice.call(root.querySelectorAll(".member-card"));
-    }
-
-    /**
-     * Shows or hides the avatar bar on each supplied card. Cards without the method are skipped.
-     * @param {Array<HTMLElement>} cards The cards this avatar request started. A later page's cards are a different list.
-     * @param {boolean} loading True when those cards are waiting. False removes the bars this request showed.
-     * @returns {void}
-     */
-    function setCardsAvatarLoading(cards, loading) {
-        cards.forEach(function (card) {
-            if (card && typeof card.setWorkspaceAvatarLoading === "function") {
-                card.setWorkspaceAvatarLoading(loading);
-            }
-        });
     }
 
     /**
@@ -1292,7 +1278,6 @@ window.PluralBridge.navigator = (function () {
             markAvatarProfile(request, "avatarRequestStart");
         }
 
-        setCardsAvatarLoading(loadingCards, true);
         apiClient.readWorkspaceMemberAvatars(
             capturedContext,
             pathKey,
@@ -1320,7 +1305,6 @@ window.PluralBridge.navigator = (function () {
              */
             .then(function (images) {
                 if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, pathKey) || contextId !== capturedContext) {
-                    setCardsAvatarLoading(loadingCards, false);
                     if (request.treeProfile && request.treeProfile.avatarBrowser) {
                         request.treeProfile.avatarBrowser.phase = "incomplete";
                     }
@@ -1329,7 +1313,6 @@ window.PluralBridge.navigator = (function () {
                 }
 
                 if (!Array.isArray(images)) {
-                    setCardsAvatarLoading(loadingCards, false);
                     if (request.treeProfile && request.treeProfile.avatarBrowser) {
                         request.treeProfile.avatarBrowser.phase = "incomplete";
                     }
@@ -1341,7 +1324,7 @@ window.PluralBridge.navigator = (function () {
                     return;
                 }
 
-                applyFirstBatchAvatars(images, request, loadingCards);
+                applyFirstBatchAvatars(images, request);
             })
             /**
              * Leaves the cards usable. Abort and a later failure do not start another avatar read.
@@ -1349,7 +1332,6 @@ window.PluralBridge.navigator = (function () {
              * @returns {void}
              */
             .catch(function (error) {
-                setCardsAvatarLoading(loadingCards, false);
                 if (request.treeProfile && request.treeProfile.avatarBrowser) {
                     request.treeProfile.avatarBrowser.phase = "incomplete";
                 }
@@ -1382,10 +1364,9 @@ window.PluralBridge.navigator = (function () {
      * A null image leaves the placeholder. The card decides whether a pending avatar edit keeps its preview.
      * @param {Array<object>} images Rows with memberId, contentType, and imageBase64.
      * @param {object} [profileRequest] The member request carrying the workspace-open profile. Omitted applies the images without timings.
-     * @param {Array<HTMLElement>} [loadingCards] Cards whose bars this request showed. A card the response does not name loses its bar.
      * @returns {void}
      */
-    function applyFirstBatchAvatars(images, profileRequest, loadingCards) {
+    function applyFirstBatchAvatars(images, profileRequest) {
         const notes = [];
         const handled = [];
         images.forEach(function (image) {
@@ -1441,13 +1422,6 @@ window.PluralBridge.navigator = (function () {
             if (!preview && profileRequest && profileRequest.treeProfile && profileRequest.treeProfile.avatarBrowser) {
                 profileRequest.treeProfile.avatarBrowser.placeholders += 1;
             }
-        });
-        (loadingCards || []).forEach(function (card) {
-            if (handled.indexOf(card) >= 0 || typeof card.setWorkspaceAvatarLoading !== "function") {
-                return;
-            }
-
-            card.setWorkspaceAvatarLoading(false);
         });
         markAvatarProfile(profileRequest, "avatarApplyComplete");
         settleAppliedAvatars(profileRequest, notes);
@@ -2655,6 +2629,20 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
+     * Drops the signed-in account's navigator selection and expansion.
+     * Clear still keeps the last anchor for Session. Sign-out calls this after clear so that anchor does not remain.
+     * A second call leaves the same empty values.
+     * @returns {void}
+     */
+    function forgetSignedInNavigation() {
+        selectedAnchor = null;
+        expandedAccountId = null;
+        expandedPathKeys = {};
+        heldExpansion = null;
+        heldAccountId = null;
+    }
+
+    /**
      * Releases the context held by this view while the session is still authenticated.
      * @returns {Promise<void>} Resolves after the release attempt, including when it fails.
      */
@@ -3541,6 +3529,7 @@ window.PluralBridge.navigator = (function () {
         refresh: refresh,
         applyWorkspacePath: applyWorkspacePath,
         releaseWorkspaceContext: releaseWorkspaceContext,
+        forgetSignedInNavigation: forgetSignedInNavigation,
         getAccountId: getAccountId,
         getMapSnapshot: getMapSnapshot,
         getSelectedAnchor: getSelectedAnchor,

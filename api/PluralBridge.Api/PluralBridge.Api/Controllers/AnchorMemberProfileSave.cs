@@ -1069,9 +1069,9 @@ internal static class AnchorMemberProfileSave
 	/// <param name="branch">Selected occurrence chain. Null or an unreadable chain raises 51021.</param>
 	/// <param name="requestTraceId">Audit trace. Null or whitespace is stored as null.</param>
 	/// <param name="cancellationToken">Cancels either command. Cancellation does not commit.</param>
-	/// <returns>True when an open live interval exists after the write. False when none remains.</returns>
+	/// <returns>The stored fronting bit, and whether this batch inserted or closed an interval.</returns>
 	/// <exception cref="Microsoft.Data.SqlClient.SqlException">Membership, member, branch, storage, or duplicate-open-interval failures.</exception>
-	internal static async Task<bool> ApplyFrontingAsync(
+	internal static async Task<FrontingApplyResult> ApplyFrontingAsync(
 		SqlConnection connection,
 		SqlTransaction transaction,
 		Guid accountId,
@@ -1253,17 +1253,23 @@ internal static class AnchorMemberProfileSave
 			    CONVERT(nvarchar(36), @AnchorObjectId)
 			);
 
-			SELECT CASE
-			    WHEN EXISTS
-			    (
-			        SELECT 1
-			        FROM dbo.pb_front_history
-			        WHERE MemberId = @MemberId
-			          AND EndTimeMs IS NULL
-			          AND IsLive = 1
-			    ) THEN CAST(1 AS bit)
-			    ELSE CAST(0 AS bit)
-			END;
+			SELECT
+			    CAST(CASE
+			        WHEN EXISTS
+			        (
+			            SELECT 1
+			            FROM dbo.pb_front_history
+			            WHERE MemberId = @MemberId
+			              AND EndTimeMs IS NULL
+			              AND IsLive = 1
+			        ) THEN 1
+			        ELSE 0
+			    END AS bit),
+			    CAST(CASE
+			        WHEN @Fronting = 1 AND @OpenCount = 0 THEN 1
+			        WHEN @Fronting = 0 AND @OpenCount = 1 THEN 1
+			        ELSE 0
+			    END AS bit);
 			""";
 
 		await using var command = new SqlCommand(writeSql, connection, transaction);
@@ -1273,7 +1279,24 @@ internal static class AnchorMemberProfileSave
 		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
 		command.Parameters.Add("@Fronting", SqlDbType.Bit).Value = fronting;
 		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
-		var result = await command.ExecuteScalarAsync(cancellationToken);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		if (!await reader.ReadAsync(cancellationToken))
+		{
+			return new FrontingApplyResult(false, false);
+		}
+
+		return new FrontingApplyResult(ReadFlag(reader.GetValue(0)), ReadFlag(reader.GetValue(1)));
+	}
+
+	/// <summary>
+	/// Stored fronting after the batch, and whether that batch opened or closed an interval.
+	/// </summary>
+	/// <param name="StoredFronting">True when an open live interval exists after the write.</param>
+	/// <param name="IntervalChanged">True when the open count required an insert or a close.</param>
+	internal readonly record struct FrontingApplyResult(bool StoredFronting, bool IntervalChanged);
+
+	private static bool ReadFlag(object result)
+	{
 		return result is bool value ? value : result is int number ? number != 0 : result is byte flag && flag != 0;
 	}
 

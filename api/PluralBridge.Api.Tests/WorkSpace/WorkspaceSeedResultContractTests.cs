@@ -94,7 +94,7 @@ public sealed class WorkspaceSeedResultContractTests
 	{
 		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
 		var save = MethodBody(source, "internal static async Task<SavedProfile> ExecuteAsync(");
-		var fronting = MethodBody(source, "internal static async Task<bool> ApplyFrontingAsync(");
+		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
 		var avatar = MethodBody(source, "internal static async Task<(byte[] Bytes, string ContentType)?> ReadAvatarAsync(");
 
 		Assert.Equal(1, CountOf(source, "internal const string SeedResultCaptureSql"));

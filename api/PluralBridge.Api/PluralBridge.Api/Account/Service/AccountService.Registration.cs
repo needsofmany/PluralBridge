@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 using System.Text.Json;
 
 namespace PluralBridge.Api.Account;
@@ -16,6 +17,7 @@ public sealed partial class AccountService
 		RegisterAccountRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		// Every externally visible account operation gets its own correlation id.
 		// This is the bridge between Swagger/API results, logs, audit rows, and email delivery telemetry.
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);

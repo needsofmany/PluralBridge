@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Account;
 
@@ -15,6 +16,7 @@ public sealed partial class AccountService
 		ForgotPasswordRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Password reset uses the same enumeration-resistant public response as username recovery.
@@ -134,6 +136,7 @@ public sealed partial class AccountService
 		ResetPasswordRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Validate shape before any account/code lookup. Public errors remain generic.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Account;
 
@@ -12,6 +13,7 @@ public sealed partial class AccountService
 		UpdateAccountContactRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Contact changes are two-step: issue a verification code here, apply the email later
@@ -190,6 +192,7 @@ public sealed partial class AccountService
 	VerifyAccountContactRequest request,
 	CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Contact verification requires both an authenticated account and the pending email/code pair.
