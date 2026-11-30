@@ -186,14 +186,20 @@ button[aria-pressed="true"] {
   cursor: pointer;
 }
 
+/* Card names use the application font at the navigation size and regular weight. */
 .member-name {
-  font-weight: 800;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .member-pronouns {
   color: var(--pb-accent);
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .member-body {

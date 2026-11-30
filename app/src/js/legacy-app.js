@@ -2393,7 +2393,7 @@ function createMembersScreenFrame() {
     wrapper.className = "member-list";
 
     const heading = document.createElement("h2");
-    heading.className = "output-heading";
+    heading.className = "output-heading member-page-title";
     heading.textContent = "Members";
 
     const note = document.createElement("p");

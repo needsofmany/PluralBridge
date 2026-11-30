@@ -274,7 +274,7 @@
 
 
 /*
- * The person icon and the signed-in name share one row inside the header band.
+ * The bridge image and the signed-in name share one row inside the header band.
  * The band supplies the divider, so this row does not draw its own.
  */
 .application-nav-account {
@@ -288,8 +288,14 @@
 }
 
 
+/*
+ * The signed-in mark is drawn in the page at 36 by 20. The row centers it beside the name.
+ */
 .application-nav-account-icon {
-	color: var(--pb-text-muted);
+	display: block;
+	width: 36px;
+	height: 20px;
+	flex: 0 0 auto;
 }
 
 

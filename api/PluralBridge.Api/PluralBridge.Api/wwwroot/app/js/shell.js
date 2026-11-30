@@ -7,7 +7,7 @@
  * Each heading carries a decorative icon. An expanded section draws a guide beside its items.
  * The shell owns sidebar layout state for the current page: section expansion and whether the
  * sidebar itself is open. Section defaults are applied on load and are not read from storage.
- * The account row uses the existing person icon beside the signed-in name. That row and the
+ * The account row shows a blue suspension-bridge icon beside the signed-in name. That row and the
  * PluralBridge girder and bridge artwork share one header band. The sidebar begins below it.
  * One sidebar visibility control is shown at a time: collapse beside search while open, and a
  * right-pointing double chevron at the left edge while closed.
@@ -386,6 +386,49 @@ window.PluralBridge.shell = (function () {
             shape("path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" });
         }
 
+        return svg;
+    }
+
+    /**
+     * Draws the account-header bridge. The name beside it is the accessible label.
+     * The mark is drawn in the page so it does not depend on the image route.
+     * @returns {SVGElement} The icon.
+     */
+    function createAccountBridgeIcon() {
+        const svgNamespace = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNamespace, "svg");
+        svg.setAttribute("class", "application-nav-account-icon");
+        svg.setAttribute("viewBox", "0 0 36 20");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+
+        /**
+         * Adds one filled bridge part.
+         * @param {string} d Path data.
+         * @returns {void}
+         */
+        function addFilled(d) {
+            const path = document.createElementNS(svgNamespace, "path");
+            path.setAttribute("d", d);
+            path.setAttribute("fill", "#1e4f96");
+            svg.appendChild(path);
+        }
+
+        addFilled("M7.6 2.6h2.6V14.8H11.4v2.8H6.4V14.8H7.6Z");
+        addFilled("M25.8 2.6h2.6V14.8h1.2v2.8h-5V14.8h1.2Z");
+        addFilled("M0.6 11.5h34.8v1.9H0.6Z");
+        addFilled("M13.3 8.1h0.8V11.5h-0.8Z");
+        addFilled("M17.6 10.2h0.8V11.5h-0.8Z");
+        addFilled("M21.9 8.1h0.8V11.5h-0.8Z");
+
+        const cable = document.createElementNS(svgNamespace, "path");
+        cable.setAttribute("d", "M0.8 12.2C4.4 12.2 6.4 2.7 8.9 2.7 12.4 2.7 14.8 10.5 18 10.5 21.2 10.5 23.6 2.7 27.1 2.7 29.6 2.7 31.6 12.2 35.2 12.2");
+        cable.setAttribute("fill", "none");
+        cable.setAttribute("stroke", "#1e4f96");
+        cable.setAttribute("stroke-width", "1.15");
+        cable.setAttribute("stroke-linecap", "round");
+        cable.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(cable);
         return svg;
     }
 
@@ -846,7 +889,7 @@ window.PluralBridge.shell = (function () {
 
     /**
      * Builds the account row, the disabled search preview, and the sidebar controls.
-     * The account mark is the same decorative person icon used by the Account section.
+     * The account mark is drawn beside the name. The Account section keeps its person icon.
      * This function owns the current-page layout chrome. It does not choose a navigation route.
      * @returns {void}
      */
@@ -876,8 +919,7 @@ window.PluralBridge.shell = (function () {
 
         const account = document.createElement("div");
         account.className = "application-nav-account";
-        const accountIcon = createSectionIcon("account");
-        accountIcon.classList.add("application-nav-account-icon");
+        const accountIcon = createAccountBridgeIcon();
         const accountName = document.createElement("span");
         accountName.className = "application-nav-account-name";
         account.appendChild(accountIcon);

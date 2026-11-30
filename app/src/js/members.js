@@ -301,22 +301,36 @@ window.PluralBridge.members = (function () {
         details.className = "member-toolbar-add-menu";
 
         const summary = document.createElement("summary");
-        summary.className = "member-toolbar-button member-toolbar-add-trigger is-primary";
+        summary.className = "member-toolbar-button member-toolbar-add-trigger";
+        summary.setAttribute("aria-haspopup", "menu");
         summary.setAttribute("aria-expanded", "false");
-        summary.appendChild(createToolbarIcon("add"));
+        summary.setAttribute("aria-label", "Add item");
 
         const label = document.createElement("span");
         label.className = "member-toolbar-label";
-        label.textContent = "Add";
+        label.textContent = "Add item";
         summary.appendChild(label);
 
-        const chevron = document.createElement("span");
-        chevron.className = "member-toolbar-add-chevron";
-        chevron.textContent = "v";
+        const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        chevron.setAttribute("class", "member-toolbar-add-chevron");
+        chevron.setAttribute("viewBox", "0 0 24 24");
+        chevron.setAttribute("aria-hidden", "true");
+        chevron.setAttribute("focusable", "false");
+        const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        chevronPath.setAttribute("d", "M9 5.5 16.5 12 9 18.5");
+        chevronPath.setAttribute("fill", "none");
+        chevronPath.setAttribute("stroke", "currentColor");
+        chevronPath.setAttribute("stroke-width", "1.75");
+        chevronPath.setAttribute("stroke-linecap", "round");
+        chevronPath.setAttribute("stroke-linejoin", "round");
+        chevron.appendChild(chevronPath);
         summary.appendChild(chevron);
 
         const popover = document.createElement("div");
         popover.className = "member-toolbar-add-popover";
+        popover.id = "member-toolbar-add-menu";
+        popover.setAttribute("role", "menu");
+        summary.setAttribute("aria-controls", popover.id);
 
         /**
          * Builds one Add-menu option.
@@ -331,6 +345,7 @@ window.PluralBridge.members = (function () {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "member-toolbar-add-option";
+            button.setAttribute("role", "menuitem");
 
             const icon = dialogOutlineIcon(iconType);
             if (icon) {
@@ -371,6 +386,16 @@ window.PluralBridge.members = (function () {
             }
         }));
         /**
+         * Opens the system add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("System", "system", Boolean(options && typeof options.toggleAddSystem === "function"), function () {
+            if (options && typeof options.toggleAddSystem === "function") {
+                options.toggleAddSystem();
+            }
+        }));
+        /**
          * Opens the group add action when that callback exists.
          *
          * @returns {void} Nothing is returned.
@@ -388,16 +413,6 @@ window.PluralBridge.members = (function () {
         popover.appendChild(createAddOption("Place", "place", Boolean(options && typeof options.toggleAddPlace === "function"), function () {
             if (options && typeof options.toggleAddPlace === "function") {
                 options.toggleAddPlace();
-            }
-        }));
-        /**
-         * Opens the system add action when that callback exists.
-         *
-         * @returns {void} Nothing is returned.
-         */
-        popover.appendChild(createAddOption("System", "system", Boolean(options && typeof options.toggleAddSystem === "function"), function () {
-            if (options && typeof options.toggleAddSystem === "function") {
-                options.toggleAddSystem();
             }
         }));
 
@@ -467,20 +482,40 @@ window.PluralBridge.members = (function () {
         }, { signal: signal });
 
         /**
-         * Closes the menu on Escape and returns focus to its summary.
+         * Moves through the menu from the keyboard. Escape closes it and returns to Add item.
          *
-         * @param {KeyboardEvent} event Escape while the menu is open. Other keys are ignored.
-         * @returns {void} Nothing is returned.
+         * @param {KeyboardEvent} event Key pressed while the menu or its trigger has focus.
+         * @returns {void} Other keys are left to the browser.
          */
         details.addEventListener("keydown", function (event) {
-            if (event.key !== "Escape" || !details.open) {
+            if (event.key === "Escape" && details.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMenu();
+                summary.focus();
                 return;
             }
 
+            if (!details.open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+                return;
+            }
+
+            const items = Array.prototype.filter.call(
+                popover.querySelectorAll(".member-toolbar-add-option"),
+                function (button) {
+                    return !button.disabled;
+                }
+            );
+            if (items.length === 0) {
+                return;
+            }
+
+            const index = items.indexOf(document.activeElement);
+            const next = event.key === "ArrowDown"
+                ? items[index < 0 ? 0 : (index + 1) % items.length]
+                : items[index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length];
             event.preventDefault();
-            event.stopPropagation();
-            closeMenu();
-            summary.focus();
+            next.focus();
         }, { signal: signal });
 
         /**
@@ -573,7 +608,7 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Builds the member toolbar, including the tree toggle, Add menu, planned view buttons, and theme button.
+     * Builds the member toolbar, including the tree toggle, Add menu, planned presentation button, and theme button.
      *
      * @param {object} options isSystemPanelOpen and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
      * @returns {HTMLDivElement} The toolbar.
@@ -620,11 +655,6 @@ window.PluralBridge.members = (function () {
         );
         presentationButton.classList.add("member-toolbar-presentation");
         viewGroup.appendChild(presentationButton);
-
-        viewGroup.appendChild(createToolbarButton("details", "Details", {
-            disabled: true,
-            title: "Member details view planned"
-        }));
 
         viewGroup.appendChild(createThemeToolbarButton());
 
@@ -2712,7 +2742,7 @@ window.PluralBridge.members = (function () {
      * @param {HTMLElement} host Tree container.
      * @param {Array<object>} rows Map rows.
      * @param {object} expansion Open and closed state.
-     * @param {object} options leadingRows, selectedPathKey, canSelect, onSelect, onChange, memberTitle, and emptyText.
+     * @param {object} options leadingRows, selectedPathKey, canSelect, onSelect, onChange, memberTitle, emptyText, and inlineMembers. inlineMembers draws member rows in map order.
      * @returns {void} Nothing is returned.
      */
     function renderDialogTree(host, rows, expansion, options) {
@@ -2884,6 +2914,18 @@ window.PluralBridge.members = (function () {
             if (!structureShown) {
                 return;
             }
+            if (options && options.inlineMembers === true) {
+                /**
+                 * Draws each child in map order. The Add Member picker does not add a separate Members row.
+                 *
+                 * @param {object} child Child row.
+                 * @returns {void} Nothing is returned.
+                 */
+                list.forEach(function (child) {
+                    appendRow(child, level + 1);
+                });
+                return;
+            }
             /**
              * Draws one open structural child.
              *
@@ -2970,6 +3012,15 @@ window.PluralBridge.members = (function () {
         addMemberDialogController = controller;
         const signal = controller.signal;
         const expansion = createTreeExpansion(snapshot.rows);
+        /**
+         * Member rows are drawn in the open branch, so the separate member list is not a closed section.
+         *
+         * @param {string} key Parent path key.
+         * @returns {void} Nothing is returned.
+         */
+        Object.keys(expansion.membersOpen).forEach(function (key) {
+            expansion.membersOpen[key] = true;
+        });
 
         const accountRow = accountDestinationRow(openedAccountId);
         let selectedRow = containingAnchor(snapshot);
@@ -3057,12 +3108,23 @@ window.PluralBridge.members = (function () {
 
         const typeLine = document.createElement("p");
         typeLine.className = "member-add-dialog-type";
-        typeLine.appendChild(document.createTextNode(memberOnly ? "Type : " : "Parent: "));
+        typeLine.appendChild(document.createTextNode(memberOnly ? "Type: " : "Parent: "));
         const typeValue = document.createElement("span");
         typeLine.appendChild(typeValue);
 
         const destinationName = document.createElement("div");
         destinationName.className = "member-add-dialog-destination-name";
+        let destinationIcon = null;
+        let destinationText = null;
+        if (memberOnly) {
+            destinationIcon = document.createElement("span");
+            destinationIcon.className = "member-add-dialog-destination-icon";
+            destinationIcon.setAttribute("aria-hidden", "true");
+            destinationText = document.createElement("span");
+            destinationText.className = "member-add-dialog-destination-text";
+            destinationName.appendChild(destinationIcon);
+            destinationName.appendChild(destinationText);
+        }
 
         const media = document.createElement("div");
         media.className = "member-add-dialog-media";
@@ -3074,16 +3136,26 @@ window.PluralBridge.members = (function () {
         colorInput.className = "member-add-dialog-color";
         colorInput.value = "#3aa655";
         colorInput.setAttribute("aria-label", "Select your color");
-        const colorCopy = document.createElement("span");
-        colorCopy.className = "member-add-dialog-color-label";
-        colorCopy.textContent = "Select your color";
+        if (memberOnly) {
+            colorInput.id = "member-add-overlay-color";
+            const colorLabel = document.createElement("label");
+            colorLabel.className = "member-add-dialog-label member-add-dialog-color-caption";
+            colorLabel.setAttribute("for", colorInput.id);
+            colorLabel.textContent = "Member color";
+            colorField.appendChild(colorLabel);
+        }
         const colorPencil = document.createElement("button");
         colorPencil.type = "button";
         colorPencil.className = "member-add-dialog-pencil";
         colorPencil.setAttribute("aria-label", "Edit color");
         colorPencil.appendChild(dialogPencil());
         colorField.appendChild(colorInput);
-        colorField.appendChild(colorCopy);
+        if (!memberOnly) {
+            const colorCopy = document.createElement("span");
+            colorCopy.className = "member-add-dialog-color-label";
+            colorCopy.textContent = "Select your color";
+            colorField.appendChild(colorCopy);
+        }
         colorField.appendChild(colorPencil);
 
         const avatarField = document.createElement("div");
@@ -3189,7 +3261,7 @@ window.PluralBridge.members = (function () {
 
         const descriptionInput = document.createElement("textarea");
         descriptionInput.id = "member-add-overlay-description";
-        descriptionInput.rows = 6;
+        descriptionInput.rows = memberOnly ? 4 : 6;
         descriptionInput.placeholder = "Enter description";
 
         const status = createStatusMessage();
@@ -3285,13 +3357,27 @@ window.PluralBridge.members = (function () {
             const destination = currentDestination();
             if (!destination) {
                 typeValue.textContent = "None";
-                destinationName.textContent = "Select a destination";
+                if (memberOnly) {
+                    destinationIcon.replaceChildren();
+                    destinationText.textContent = "Select a destination";
+                } else {
+                    destinationName.textContent = "Select a destination";
+                }
                 destinationName.classList.add("is-empty");
                 return;
             }
 
             typeValue.textContent = destinationTypeLabel(destination.objectType);
-            destinationName.textContent = destinationDisplayName(destination);
+            if (memberOnly) {
+                destinationIcon.replaceChildren();
+                const icon = dialogOutlineIcon(destination.objectType);
+                if (icon) {
+                    destinationIcon.appendChild(icon);
+                }
+                destinationText.textContent = destinationDisplayName(destination);
+            } else {
+                destinationName.textContent = destinationDisplayName(destination);
+            }
             destinationName.classList.remove("is-empty");
         }
 
@@ -3366,6 +3452,7 @@ window.PluralBridge.members = (function () {
                     syncExpandAll();
                     paintTree();
                 },
+                inlineMembers: true,
                 emptyText: "The signed-in account map is not available."
             });
             syncExpandAll();
@@ -3383,8 +3470,10 @@ window.PluralBridge.members = (function () {
         layout.appendChild(main);
         const identity = document.createElement("div");
         identity.className = "member-add-dialog-identity";
-        identity.appendChild(destinationName);
-        identity.appendChild(media);
+        if (!memberOnly) {
+            identity.appendChild(destinationName);
+            identity.appendChild(media);
+        }
 
         const policyRow = document.createElement("div");
         policyRow.className = "member-add-dialog-policy";
@@ -3470,11 +3559,19 @@ window.PluralBridge.members = (function () {
         }
 
         main.appendChild(policyRow);
-        main.appendChild(typeLine);
-        main.appendChild(identity);
+        if (memberOnly) {
+            main.appendChild(media);
+            main.appendChild(typeLine);
+            main.appendChild(destinationName);
+        } else {
+            main.appendChild(typeLine);
+            main.appendChild(identity);
+        }
         const nameField = labeledField("member-add-overlay-name", "Name", nameInput, { mode: "add" });
         nameField.classList.add("member-add-dialog-name-field");
-        main.appendChild(nameField);
+        if (!memberOnly) {
+            main.appendChild(nameField);
+        }
         const pronounsField = labeledField("member-add-overlay-pronouns", "Pronouns", pronounsInput, { mode: "add" });
         pronounsField.classList.add("member-add-dialog-member-only");
         if (isGroup) {
@@ -3482,12 +3579,26 @@ window.PluralBridge.members = (function () {
             frontingButton.hidden = true;
             avatarField.hidden = true;
         }
-        main.appendChild(pronounsField);
         const descriptionField = labeledField("member-add-overlay-description", "Description", descriptionInput, { mode: "add" });
         descriptionField.classList.add("member-add-dialog-description-field");
-        main.appendChild(descriptionField);
-        main.appendChild(status);
-        form.appendChild(actions);
+        if (memberOnly) {
+            const lower = document.createElement("div");
+            lower.className = "member-add-dialog-lower";
+            const fields = document.createElement("div");
+            fields.className = "member-add-dialog-fields";
+            fields.appendChild(nameField);
+            fields.appendChild(pronounsField);
+            lower.appendChild(fields);
+            lower.appendChild(descriptionField);
+            form.appendChild(lower);
+            form.appendChild(actions);
+            form.appendChild(status);
+        } else {
+            main.appendChild(pronounsField);
+            main.appendChild(descriptionField);
+            main.appendChild(status);
+            form.appendChild(actions);
+        }
         dialog.appendChild(form);
 
         paintFronting();
