@@ -262,6 +262,7 @@ window.PluralBridge.members = (function () {
 
     /**
      * Updates the tree toggle to the current panel visibility.
+     * The label and icon carry that condition. This command is not a pressed toggle.
      *
      * @param {HTMLButtonElement} button Tree button. A missing button does nothing.
      * @param {boolean} isVisible True when the panel is open.
@@ -275,7 +276,7 @@ window.PluralBridge.members = (function () {
         const labelText = treeToggleLabel(isVisible);
         const label = button.querySelector(".member-toolbar-label");
 
-        button.setAttribute("aria-pressed", String(isVisible));
+        button.removeAttribute("aria-pressed");
         button.setAttribute("aria-label", labelText);
         button.title = labelText;
 
@@ -590,7 +591,6 @@ window.PluralBridge.members = (function () {
 
         const treeVisible = options && options.isSystemPanelOpen === true;
         const treeButton = createToolbarButton("tree", treeToggleLabel(treeVisible), {
-            pressed: treeVisible,
             title: treeToggleLabel(treeVisible),
             ariaLabel: treeToggleLabel(treeVisible),
             /**
@@ -605,14 +605,6 @@ window.PluralBridge.members = (function () {
             }
         });
         treeButton.classList.add("member-toolbar-tree-toggle");
-        /**
-         * Rewrites the tree-toggle label after its pressed state changes.
-         *
-         * @returns {void} Nothing is returned.
-         */
-        treeButton.addEventListener("click", function () {
-            setTreeToggleVisible(treeButton, treeButton.getAttribute("aria-pressed") === "true");
-        });
         primaryGroup.appendChild(treeButton);
 
         primaryGroup.appendChild(createAddMenu(options));

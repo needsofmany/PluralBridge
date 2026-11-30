@@ -55,6 +55,16 @@
 	outline-offset: 2px;
 }
 
+/* The later selected rule keeps the resting highlight. Hover shifts that same fill by 12 percent. */
+.member-systems-panel .member-systems-tree .member-system-node-button.is-active:hover {
+	background: color-mix(in srgb, var(--pb-accent-22) 88%, white);
+	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-systems-panel .member-systems-tree .member-system-node-button.is-active:hover {
+	background: color-mix(in srgb, var(--pb-accent-22) 88%, black);
+}
+
 /* Heading color and size are specific to the navigator. The divider stops 8px before the expand button. */
 .member-systems-panel .member-systems-header {
 	gap: 0;
