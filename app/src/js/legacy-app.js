@@ -5,6 +5,7 @@ const membersUiStorageKeyPrefix = "pb.membersUiState.";
 let membersUiStorageKey = null;
 let membersUiStorageLoaded = false;
 let membersUiStorageLoading = false;
+let membersTreeDismissController = null;
 
 const output = document.getElementById("appOutput");
 let contractRenderGeneration = 0;
@@ -138,22 +139,7 @@ function applyPersistedMembersUiState(state, persistedState) {
         return;
     }
 
-    const persistedVersion =
-        typeof persistedState.version === "number"
-            ? persistedState.version
-            : 0;
-
-    if (persistedVersion >= 3) {
-        if (typeof persistedState.systemPanelPinned === "boolean") {
-            state.systemPanelPinned = persistedState.systemPanelPinned;
-        }
-
-        if (typeof persistedState.systemPanelOpen === "boolean") {
-            state.systemPanelOpen = persistedState.systemPanelOpen;
-        } else if (state.systemPanelPinned) {
-            state.systemPanelOpen = true;
-        }
-    }
+    /* Pin and open stay at the startup default. A stored closed or unpinned flag does not replace it. */
 
     if (typeof persistedState.preferredSystemId === "string") {
         state.preferredSystemId = persistedState.preferredSystemId;
@@ -1988,6 +1974,153 @@ function requestMembersSystemTree(state, onComplete) {
         });
 }
 
+/**
+ * Reports whether the tree panel should move without a slide.
+ * Reduced motion skips the slide. Phone widths keep the immediate show and hide.
+ * @returns {boolean} True when the panel should jump to its target.
+ */
+function treePanelMotionIsImmediate() {
+    if (!window.matchMedia) {
+        return false;
+    }
+
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        || window.matchMedia("(max-width: 720px)").matches;
+}
+
+/**
+ * Drops a slide that has not finished. A newer click must not run the old completion.
+ * @param {HTMLElement} panel The members tree panel.
+ * @returns {void}
+ */
+function cancelTreePanelMotion(panel) {
+    if (panel.treeMotionListener) {
+        panel.removeEventListener("transitionend", panel.treeMotionListener);
+        panel.treeMotionListener = null;
+    }
+
+    panel.treeMotionToken = (panel.treeMotionToken || 0) + 1;
+}
+
+/**
+ * Sets the pinned or overlay classes. The two modes are not both left on.
+ * @param {HTMLElement} panel The members tree panel.
+ * @param {boolean} pinned True when the panel reserves a column.
+ * @returns {void}
+ */
+function applyTreePanelMode(panel, pinned) {
+    panel.classList.toggle("is-pinned", pinned);
+    panel.classList.toggle("is-overlay", !pinned);
+}
+
+/**
+ * Applies pinned and open state to the tree panel and the toolbar label.
+ * The label follows the target. A desktop slide finishes by removing a closed panel from the row.
+ * @param {HTMLElement} panel The members tree panel.
+ * @param {object} state Members UI state. systemPanelPinned and systemPanelOpen are read.
+ * @returns {void}
+ */
+function syncMembersTreePanel(panel, state) {
+    if (!panel || !state) {
+        return;
+    }
+
+    const pinned = state.systemPanelPinned === true;
+    const visible = pinned || state.systemPanelOpen === true;
+    const pinButton = panel.querySelector(".member-systems-pin-button");
+    if (pinButton) {
+        pinButton.setAttribute("aria-pressed", String(pinned));
+        pinButton.setAttribute("aria-label", pinned ? "Unpin panel" : "Pin panel");
+        pinButton.title = pinned ? "Unpin panel" : "Pin panel";
+        const pinIcon = pinButton.querySelector(".member-systems-pin-icon");
+        if (pinIcon) {
+            pinIcon.classList.toggle("is-unpinned", !pinned);
+        }
+    }
+
+    const systemsButton = document.querySelector(".member-toolbar .member-toolbar-tree-toggle");
+    const membersApi = window.PluralBridge && window.PluralBridge.members
+        ? window.PluralBridge.members
+        : null;
+    if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
+        membersApi.setTreeToggleVisible(systemsButton, visible);
+    }
+
+    cancelTreePanelMotion(panel);
+    const token = panel.treeMotionToken;
+    panel.treeMotionTargetVisible = visible;
+    panel.treeMotionPinned = pinned;
+    const showing = panel.hidden !== true;
+
+    if (treePanelMotionIsImmediate()) {
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, pinned);
+        panel.hidden = !visible;
+        return;
+    }
+
+    if (visible && showing && !panel.classList.contains("is-collapsed")) {
+        applyTreePanelMode(panel, pinned);
+        return;
+    }
+
+    if (!visible && !showing) {
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, pinned);
+        return;
+    }
+
+    if (visible) {
+        applyTreePanelMode(panel, pinned);
+        panel.hidden = false;
+        panel.classList.add("is-collapsed");
+        panel.getBoundingClientRect();
+        panel.classList.remove("is-collapsed");
+        return;
+    }
+
+    panel.classList.add("is-collapsed");
+
+    /**
+     * Removes a closed panel after its own slide. An older token or a different property does nothing.
+     * @param {TransitionEvent} event The transition that ended.
+     * @returns {void}
+     */
+    function finishTreePanelClose(event) {
+        const expected = panel.classList.contains("is-overlay") ? "transform" : "width";
+        if (!event || event.target !== panel || event.propertyName !== expected || panel.treeMotionToken !== token) {
+            return;
+        }
+
+        panel.removeEventListener("transitionend", finishTreePanelClose);
+        if (panel.treeMotionListener === finishTreePanelClose) {
+            panel.treeMotionListener = null;
+        }
+
+        if (panel.treeMotionTargetVisible) {
+            return;
+        }
+
+        panel.hidden = true;
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, panel.treeMotionPinned === true);
+    }
+
+    panel.treeMotionListener = finishTreePanelClose;
+    panel.addEventListener("transitionend", finishTreePanelClose);
+}
+
+/**
+ * Drops the listeners that close an unpinned tree overlay.
+ * @returns {void}
+ */
+function releaseMembersTreeDismiss() {
+    if (membersTreeDismissController) {
+        membersTreeDismissController.abort();
+        membersTreeDismissController = null;
+    }
+}
+
 function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGroup) {
     const panel = document.createElement("aside");
     panel.className = "member-systems-panel";
@@ -2046,21 +2179,7 @@ function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGr
             state.systemPanelOpen = true;
         }
         if (state.pluralMapNavigator) {
-            const visible = state.systemPanelPinned || state.systemPanelOpen;
-            panel.hidden = !visible;
-            panel.classList.toggle("is-pinned", state.systemPanelPinned);
-            panel.classList.toggle("is-overlay", !state.systemPanelPinned);
-            pinButton.setAttribute("aria-pressed", String(state.systemPanelPinned));
-            pinButton.setAttribute("aria-label", state.systemPanelPinned ? "Unpin panel" : "Pin panel");
-            pinButton.title = state.systemPanelPinned ? "Unpin panel" : "Pin panel";
-            pinButton.replaceChildren(createPinIcon(state.systemPanelPinned));
-            const systemsButton = document.querySelector(".member-toolbar .member-toolbar-tree-toggle");
-            const membersApi = window.PluralBridge && window.PluralBridge.members
-                ? window.PluralBridge.members
-                : null;
-            if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
-                membersApi.setTreeToggleVisible(systemsButton, visible);
-            }
+            syncMembersTreePanel(panel, state);
             return;
         }
 
@@ -2949,6 +3068,7 @@ function mountedMembersView() {
  * @returns {void}
  */
 function releaseCurrentMembersView() {
+    releaseMembersTreeDismiss();
     revokeSurfaceBlobUrls(output);
     clearPluralMapDisplay();
 }
@@ -3009,7 +3129,6 @@ function showMembersWorkspace() {
     const tree = panel.querySelector(".member-systems-tree");
     screen.membersWorkspace.insertBefore(panel, screen.memberContent);
 
-    let systemsButton = null;
     let toolbar = null;
     if (
         window.PluralBridge &&
@@ -3034,31 +3153,7 @@ function showMembersWorkspace() {
                 membersUiState.systemPanelOpen = true;
             }
 
-            const visible = Boolean(
-                membersUiState.systemPanelPinned || membersUiState.systemPanelOpen
-            );
-            panel.hidden = !visible;
-            panel.classList.toggle("is-pinned", membersUiState.systemPanelPinned === true);
-            panel.classList.toggle("is-overlay", membersUiState.systemPanelPinned !== true);
-
-            const pinButton = panel.querySelector(".member-systems-pin-button");
-            if (pinButton) {
-                const pinned = membersUiState.systemPanelPinned === true;
-                pinButton.setAttribute("aria-pressed", String(pinned));
-                pinButton.setAttribute("aria-label", pinned ? "Unpin panel" : "Pin panel");
-                pinButton.title = pinned ? "Unpin panel" : "Pin panel";
-                const pinIcon = pinButton.querySelector(".member-systems-pin-icon");
-                if (pinIcon) {
-                    pinIcon.classList.toggle("is-unpinned", !pinned);
-                }
-            }
-
-            const membersApi = window.PluralBridge && window.PluralBridge.members
-                ? window.PluralBridge.members
-                : null;
-            if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
-                membersApi.setTreeToggleVisible(systemsButton, visible);
-            }
+            syncMembersTreePanel(panel, membersUiState);
 
             if (!treeWasVisible && navigatorView && typeof navigatorView.restoreHeldExpansion === "function") {
                 navigatorView.restoreHeldExpansion();
@@ -3094,7 +3189,6 @@ function showMembersWorkspace() {
             },
             isSystemPanelOpen: membersUiState.systemPanelPinned || membersUiState.systemPanelOpen
         });
-        systemsButton = toolbar.querySelector(".member-toolbar-tree-toggle");
     }
 
     screen.memberAddContainer.hidden = true;
@@ -3107,6 +3201,50 @@ function showMembersWorkspace() {
     screen.wrapper.appendChild(screen.membersWorkspace);
     output.appendChild(screen.wrapper);
     updateSessionStatus();
+
+    releaseMembersTreeDismiss();
+    membersTreeDismissController = new AbortController();
+    const dismissSignal = membersTreeDismissController.signal;
+
+    /**
+     * Closes the tree when it is an unpinned overlay. A pinned panel stays in the row.
+     * @returns {void}
+     */
+    function closeUnpinnedTree() {
+        if (membersUiState.systemPanelPinned === true || membersUiState.systemPanelOpen !== true) {
+            return;
+        }
+
+        membersUiState.systemPanelOpen = false;
+        writeMembersUiStateToStorage(membersUiState);
+        syncMembersTreePanel(panel, membersUiState);
+    }
+
+    panel.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function" || !target.closest(".member-system-node-button")) {
+            return;
+        }
+
+        closeUnpinnedTree();
+    }, { signal: dismissSignal });
+
+    document.addEventListener("pointerdown", function (event) {
+        if (membersUiState.systemPanelPinned === true || panel.hidden) {
+            return;
+        }
+
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") {
+            return;
+        }
+
+        if (target.closest(".member-systems-panel") || target.closest(".member-toolbar-tree-toggle")) {
+            return;
+        }
+
+        closeUnpinnedTree();
+    }, { capture: true, signal: dismissSignal });
 
     const navigatorView = window.PluralBridge && window.PluralBridge.navigator
         ? window.PluralBridge.navigator

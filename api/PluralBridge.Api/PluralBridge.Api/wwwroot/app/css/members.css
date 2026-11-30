@@ -239,6 +239,11 @@
 	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
+/* The panel rule sets display. That author value overrides the user-agent hidden rule, so a closed panel stayed in the row. */
+.member-systems-panel[hidden] {
+	display: none;
+}
+
 .member-systems-panel > .member-systems-header {
 	flex: 0 0 auto;
 }
@@ -267,6 +272,32 @@
 
 .member-systems-panel.is-pinned {
 	position: relative;
+}
+
+/* Desktop only. A pinned panel slides its column. An overlay slides across the cards and does not take their width. */
+@media (min-width: 721px) {
+	.member-systems-panel {
+		transition: width 180ms ease, flex-basis 180ms ease, margin 180ms ease, padding 180ms ease, border-width 180ms ease, transform 180ms ease;
+	}
+
+	.member-systems-panel.is-pinned.is-collapsed {
+		flex: 0 0 0;
+		width: 0;
+		max-width: 0;
+		margin: 0;
+		padding: 0;
+		border-width: 0;
+	}
+
+	.member-systems-panel.is-overlay.is-collapsed {
+		transform: translateX(-100%);
+	}
+}
+
+@media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+	.member-systems-panel {
+		transition: none;
+	}
 }
 
 .member-systems-header {
@@ -645,17 +676,40 @@
 	white-space: nowrap;
 }
 
-/* Disabled toolbar buttons keep the resting background, so hover does not show the shared button outline. */
-	.member-toolbar-button:disabled {
-		opacity: 0.45;
-		cursor: not-allowed;
-	}
+/* Disabled toolbar buttons keep the resting background. The shared button rule would otherwise outline them. */
+.member-toolbar-button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
 
-		.member-toolbar-button:disabled:hover,
-		.member-toolbar-button:disabled:focus-visible {
-			background: var(--pb-button-bg);
-			outline: none;
-		}
+.member-toolbar-button:disabled:hover,
+.member-toolbar-button:disabled:focus-visible {
+	background: var(--pb-button-bg);
+	outline: none;
+}
+
+/* Toolbar commands are not selected toggles. Hover shifts the resting button color by 12 percent. The focus ring is keyboard-only. */
+.member-toolbar .member-toolbar-button:hover:not(:disabled),
+.member-toolbar .member-toolbar-button:active:not(:disabled) {
+	color: var(--pb-button-text);
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
+	outline: none;
+}
+
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:hover:not(:disabled),
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
+}
+
+.member-toolbar .member-toolbar-button:focus {
+	outline: none;
+}
+
+.member-toolbar .member-toolbar-button:focus-visible,
+.member-toolbar .member-toolbar-button:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
 
 .member-toolbar-icon {
 	display: inline-grid;
@@ -1057,13 +1111,7 @@
 	}
 
 	.member-profile-field-edit-button:not(:disabled):hover,
-	.member-profile-field-edit-button:not(:disabled):focus-visible {
-		background: rgba(246, 196, 69, 0.28);
-		transform: none;
-	}
-
 	.member-profile-field-edit-button:not(:disabled):active {
-		background: rgba(246, 196, 69, 0.45);
 		transform: none;
 	}
 
@@ -1713,14 +1761,9 @@
 }
 
 .member-avatar-pencil:hover,
-.member-color-pencil:hover {
-	background: rgba(246, 196, 69, 0.55);
-	transform: none;
-}
-
+.member-color-pencil:hover,
 .member-avatar-pencil:active,
 .member-color-pencil:active {
-	background: rgba(246, 196, 69, 0.72);
 	transform: none;
 }
 
@@ -1779,11 +1822,15 @@
 	cursor: pointer;
 }
 
-.member-avatar-menu-item:hover,
-.member-avatar-menu-item:focus,
-.member-avatar-menu-item:focus-visible {
-	background: var(--pb-accent-28);
+.member-avatar-menu-item:hover:not(:disabled):not([aria-disabled="true"]),
+.member-avatar-menu-item:active:not(:disabled):not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, white);
 	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-avatar-menu-item:hover:not(:disabled):not([aria-disabled="true"]),
+:root[data-theme="light"] .member-avatar-menu-item:active:not(:disabled):not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, black);
 }
 
 .member-avatar-menu-item:disabled,
@@ -1921,11 +1968,20 @@
 	user-select: none;
 }
 
-.member-sharing-option.is-current,
-.member-sharing-option:focus,
-.member-sharing-option:hover {
+.member-sharing-option.is-current {
 	background: var(--pb-accent-28);
 	color: var(--pb-text-strong);
+}
+
+.member-sharing-option:hover:not([aria-disabled="true"]),
+.member-sharing-option:active:not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, white);
+	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-sharing-option:hover:not([aria-disabled="true"]),
+:root[data-theme="light"] .member-sharing-option:active:not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, black);
 }
 
 .member-sharing-option:focus {
@@ -2138,13 +2194,105 @@
 	outline-offset: 2px;
 }
 
-/* Resting summary controls are pinned back to the card-control colors. The shared button rule would otherwise change a pressed or focused control. */
-.member-summary-controls .member-card-sharing:not(:hover):not(:focus-visible),
-.member-summary-controls .member-card-fronting:not(:hover):not(:focus-visible):not([aria-pressed="true"]),
-.member-summary-controls .member-policy-button:not(:hover):not(:focus-visible):not([aria-expanded="true"]) {
-	background: var(--pb-card-control-bg);
+/* Resting summary controls keep their own colors. Pressed, expanded, and mouse focus do not keep the shared button outline. */
+.member-summary-controls .member-card-sharing:not(:focus-visible),
+.member-summary-controls .member-card-fronting:not(:focus-visible),
+.member-summary-controls .member-policy-button:not(:focus-visible) {
+	outline: none;
+}
+
+/* Card commands shift their own resting color by 12 percent. Filled actions use the button color. The summary does not. */
+
+.member-card .member-card-sharing:hover:not(:disabled),
+.member-card .member-card-sharing:active:not(:disabled),
+.member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]),
+.member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]),
+.member-card .member-policy-button:hover:not(:disabled),
+.member-card .member-policy-button:active:not(:disabled),
+.member-card .member-avatar-pencil:hover:not(:disabled),
+.member-card .member-avatar-pencil:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, white);
 	color: var(--pb-text-strong);
 	outline: none;
+}
+
+.member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled),
+.member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled),
+.member-card .member-profile-save-button:hover:not(:disabled),
+.member-card .member-profile-save-button:active:not(:disabled),
+.member-card .member-profile-cancel-button:hover:not(:disabled),
+.member-card .member-profile-cancel-button:active:not(:disabled),
+.member-card .member-profile-field-edit-button:hover:not(:disabled),
+.member-card .member-profile-field-edit-button:active:not(:disabled),
+.member-card .member-color-pencil:hover:not(:disabled),
+.member-card .member-color-pencil:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
+	color: var(--pb-button-text);
+	outline: none;
+}
+
+:root[data-theme="light"] .member-card .member-card-sharing:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-sharing:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]),
+:root[data-theme="light"] .member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]),
+:root[data-theme="light"] .member-card .member-policy-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-policy-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-avatar-pencil:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-avatar-pencil:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, black);
+}
+
+:root[data-theme="light"] .member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-save-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-save-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-cancel-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-cancel-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
+}
+
+.member-card .member-profile-save-button:disabled:hover,
+.member-card .member-profile-save-button:disabled:active,
+.member-card .member-profile-cancel-button:disabled:hover,
+.member-card .member-profile-cancel-button:disabled:active {
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	outline: none;
+}
+
+.member-card .member-card-sharing:focus,
+.member-card .member-card-fronting:focus,
+.member-card .member-policy-button:focus,
+.member-card .member-avatar-pencil:focus,
+.member-card .member-color-pencil:focus,
+.member-card .member-avatar-menu-item:focus,
+.member-card .member-profile-save-button:focus,
+.member-card .member-profile-cancel-button:focus,
+.member-card .member-profile-field-edit-button:focus {
+	outline: none;
+}
+
+.member-card .member-card-sharing:focus-visible,
+.member-card .member-card-fronting:focus-visible,
+.member-card .member-policy-button:focus-visible,
+.member-card .member-avatar-pencil:focus-visible,
+.member-card .member-color-pencil:focus-visible,
+.member-card .member-avatar-menu-item:focus-visible,
+.member-card .member-profile-save-button:focus-visible,
+.member-card .member-profile-cancel-button:focus-visible,
+.member-card .member-profile-field-edit-button:focus-visible,
+.member-card .member-card-sharing:hover:focus-visible,
+.member-card .member-card-fronting:hover:focus-visible,
+.member-card .member-policy-button:hover:focus-visible,
+.member-card .member-avatar-pencil:hover:focus-visible,
+.member-card .member-profile-save-button:hover:focus-visible,
+.member-card .member-profile-cancel-button:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
 }
 
 /* A quiet or hidden hint stays in the row. visibility hides the text without collapsing the reserved line. */

@@ -180,6 +180,66 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("renderFrozenSessionAction(\"login\")", session, StringComparison.Ordinal);
 	}
 
+	/// <summary>
+	/// The tree label follows panel visibility, and a hidden panel leaves the row.
+	/// This reads the source. It does not execute the browser.
+	/// </summary>
+	[Fact]
+	public void MembersTree_LabelFollowsVisibilityAndHiddenLeavesTheRow()
+	{
+		var session = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var members = File.ReadAllText(AppSource("js", "members.js"));
+		var style = File.ReadAllText(AppSource("css", "members.css"));
+		var sync = ScriptBody(session, "function syncMembersTreePanel(panel, state)");
+		var motion = ScriptBody(session, "function treePanelMotionIsImmediate()");
+		var workspace = ScriptBody(session, "function showMembersWorkspace()");
+		var close = ScriptBody(session, "function closeUnpinnedTree()");
+		var toolbar = ScriptBody(members, "function createMemberToolbar(options)");
+		var hiddenRule = style.IndexOf(".member-systems-panel[hidden]", StringComparison.Ordinal);
+		var overlayRule = style.IndexOf(".member-systems-panel.is-overlay", StringComparison.Ordinal);
+
+		Assert.Contains("systemPanelPinned: true", session, StringComparison.Ordinal);
+		Assert.Contains("systemPanelOpen: true", session, StringComparison.Ordinal);
+		Assert.DoesNotContain("state.systemPanelPinned = persistedState.systemPanelPinned", session, StringComparison.Ordinal);
+		Assert.DoesNotContain("state.systemPanelOpen = persistedState.systemPanelOpen", session, StringComparison.Ordinal);
+		Assert.Contains("state.preferredSystemId = persistedState.preferredSystemId", session, StringComparison.Ordinal);
+		Assert.Contains("panel.hidden = !visible", sync, StringComparison.Ordinal);
+		Assert.Contains("treeMotionToken", sync, StringComparison.Ordinal);
+		Assert.Contains("prefers-reduced-motion: reduce", motion, StringComparison.Ordinal);
+		Assert.Contains("max-width: 720px", motion, StringComparison.Ordinal);
+		Assert.Contains("is-collapsed", sync, StringComparison.Ordinal);
+		Assert.Contains("setTreeToggleVisible(systemsButton, visible)", sync, StringComparison.Ordinal);
+		Assert.Contains("membersUiState.systemPanelPinned = false", workspace, StringComparison.Ordinal);
+		Assert.Contains("membersUiState.systemPanelOpen = false", workspace, StringComparison.Ordinal);
+		Assert.Contains("membersUiState.systemPanelOpen = true", workspace, StringComparison.Ordinal);
+		Assert.Contains("syncMembersTreePanel(panel, membersUiState)", workspace, StringComparison.Ordinal);
+		Assert.Contains("releaseMembersTreeDismiss()", ScriptBody(session, "function releaseCurrentMembersView()"), StringComparison.Ordinal);
+		Assert.Contains("membersUiState.systemPanelPinned === true", close, StringComparison.Ordinal);
+		Assert.Contains("membersUiState.systemPanelOpen = false", close, StringComparison.Ordinal);
+		Assert.Contains("closest(\".member-system-node-button\")", workspace, StringComparison.Ordinal);
+		Assert.Contains("closest(\".member-toolbar-tree-toggle\")", workspace, StringComparison.Ordinal);
+		Assert.DoesNotContain("treeButton.getAttribute(\"aria-pressed\")", toolbar, StringComparison.Ordinal);
+		Assert.DoesNotContain("pressed: treeVisible", toolbar, StringComparison.Ordinal);
+		Assert.Contains("color-mix(in srgb, var(--pb-button-bg) 88%, white)", style, StringComparison.Ordinal);
+		Assert.Contains("color-mix(in srgb, var(--pb-button-bg) 88%, black)", style, StringComparison.Ordinal);
+		Assert.Contains(".member-toolbar .member-toolbar-button:focus-visible", style, StringComparison.Ordinal);
+		Assert.True(hiddenRule >= 0);
+		Assert.Contains("display: none", style.Substring(hiddenRule, 80), StringComparison.Ordinal);
+		Assert.True(overlayRule >= 0);
+		Assert.Contains("position: absolute", style.Substring(overlayRule, 120), StringComparison.Ordinal);
+		Assert.Contains(".member-systems-panel.is-overlay.is-collapsed", style, StringComparison.Ordinal);
+		Assert.Contains("translateX(-100%)", style, StringComparison.Ordinal);
+		Assert.Contains("prefers-reduced-motion: reduce", style, StringComparison.Ordinal);
+		Assert.Contains(".pb-control-modified", File.ReadAllText(AppSource("css", "base.css")), StringComparison.Ordinal);
+		Assert.Contains("color-mix(in srgb, var(--pb-card-control-bg) 88%, white)", style, StringComparison.Ordinal);
+		Assert.DoesNotContain(".member-card > .member-summary:hover", style, StringComparison.Ordinal);
+		Assert.Contains(".member-card .member-card-fronting[aria-pressed=\"true\"]:hover:not(:disabled)", style, StringComparison.Ordinal);
+		var navigatorStyle = File.ReadAllText(AppSource("css", "navigator.css"));
+		Assert.Contains(".member-systems-panel .member-systems-tree .member-system-node-button.is-active:hover", navigatorStyle, StringComparison.Ordinal);
+		Assert.Contains("color-mix(in srgb, var(--pb-accent-22) 88%, white)", navigatorStyle, StringComparison.Ordinal);
+		Assert.Contains("color-mix(in srgb, var(--pb-accent-22) 88%, black)", navigatorStyle, StringComparison.Ordinal);
+	}
+
 	private static string ScriptBody(string source, string signature)
 	{
 		var start = source.IndexOf(signature, StringComparison.Ordinal);
