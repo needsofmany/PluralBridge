@@ -138,10 +138,14 @@
 	height: 100%;
 }
 
+/* The anchor above the card list uses the same regular navigation type. */
 .member-map-detail .output-heading {
 	flex: 0 0 auto;
 	margin: 0;
-	font-size: 1.15rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-detail-body {

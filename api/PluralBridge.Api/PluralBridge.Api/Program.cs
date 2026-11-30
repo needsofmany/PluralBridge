@@ -193,7 +193,9 @@ var allowedBrowserImageFiles = new HashSet<string>(StringComparer.OrdinalIgnoreC
 	"pluralbridge-about-logo-smaller.png",
 	"pluralbridge-about-logo-small.png",
 	"pluralbridge-nameplate.png",
-	"members-workspace-background.jpg"
+	"members-workspace-background.jpg",
+	"mono-bridge.png",
+	"account-bridge.svg"
 };
 
 // require login for the browser button app files

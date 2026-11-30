@@ -526,6 +526,15 @@
 	line-height: 1.1;
 }
 
+/* Members title only. 1.25rem is 20px at the root size. Weight 600 replaces the heading's bold default. Light text is the near-black theme color, and dark text is the theme's light color. */
+.output-heading.member-page-title {
+	font-family: inherit;
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--pb-text);
+}
+
 .member-list > .output-note {
 	flex: 0 0 auto;
 	margin: 0;
@@ -652,7 +661,10 @@
 	min-height: 0;
 	padding: 0.32rem 0.55rem;
 	border-radius: 0.55rem;
-	font-size: 0.82rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.05;
 }
 
@@ -720,35 +732,92 @@
 	font-weight: 900;
 }
 
+/* Toolbar text matches a left-navigation item. The label keeps the button's type instead of a smaller size. */
 .member-toolbar-label {
-	font-size: 0.78rem;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+	letter-spacing: inherit;
 }
 
-/* The Add trigger is a summary. The marker is removed so it can look like the other toolbar buttons. */
+/* The Add trigger is a summary. The marker is removed. On a wide page it rests as text, not a filled button. */
 .member-toolbar-add-trigger {
 	list-style: none;
 	cursor: pointer;
 	user-select: none;
 }
 
+.member-toolbar-add-trigger::marker {
+	content: "";
+}
+
 .member-toolbar-add-trigger::-webkit-details-marker {
 	display: none;
 }
 
-.member-toolbar-add-trigger.is-primary {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
-}
-
+/* Same right-pointing path as the application navigation chevron. Opening the menu turns it down. */
 .member-toolbar-add-chevron {
-	font-size: 0.72rem;
-	font-weight: 900;
-	line-height: 1;
+	width: 0.85rem;
+	height: 0.85rem;
+	flex: 0 0 auto;
+	transform: rotate(0deg);
+	transform-origin: 50% 50%;
+	transition: transform 150ms ease;
 }
 
-.member-toolbar-add-menu[open] > .member-toolbar-add-trigger {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
+.member-toolbar-add-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron {
+	transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.member-toolbar-add-chevron {
+		transition: none;
+	}
+}
+
+@media (min-width: 721px) {
+	/* Match a left-navigation item: the root UI stack at 0.8125rem and weight 400. The shared toolbar label size does not apply. */
+	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger,
+	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger {
+		color: var(--pb-text);
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		outline: none;
+	}
+
+	.member-toolbar-add-trigger .member-toolbar-label {
+		font-size: inherit;
+		font-weight: inherit;
+		letter-spacing: inherit;
+	}
+
+	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover,
+	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:hover,
+	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:active,
+	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:active {
+		color: var(--pb-text);
+		background: color-mix(in srgb, white 12%, transparent);
+		outline: none;
+	}
+
+	:root[data-theme="light"] .member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover,
+	:root[data-theme="light"] .member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:hover,
+	:root[data-theme="light"] .member-toolbar .member-toolbar-button.member-toolbar-add-trigger:active,
+	:root[data-theme="light"] .member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:active {
+		background: color-mix(in srgb, black 12%, transparent);
+	}
+
+	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:focus-visible,
+	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover:focus-visible,
+	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:focus-visible {
+		outline: 2px solid var(--pb-focus);
+		outline-offset: 2px;
+	}
 }
 
 .member-toolbar-add-popover {
@@ -772,12 +841,14 @@
 	justify-content: flex-start;
 	gap: 0.45rem;
 	padding: 0.38rem 0.52rem;
-	border: 1px solid var(--pb-accent-20);
+	border: 0;
 	border-radius: 0.45rem;
-	color: var(--pb-text-muted);
-	background: var(--pb-fill-subtle);
-	font-size: 0.79rem;
-	font-weight: 700;
+	color: var(--pb-text);
+	background: transparent;
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	cursor: pointer;
 	user-select: none;
 }
@@ -795,16 +866,36 @@
 	background: var(--pb-accent-28);
 }
 
-.member-toolbar-add-option:disabled {
+.member-toolbar-add-option:disabled,
+.member-toolbar-add-option:disabled:hover,
+.member-toolbar-add-option:disabled:active {
 	opacity: 0.45;
+	color: var(--pb-text-muted);
+	background: transparent;
 	cursor: not-allowed;
+	outline: none;
 }
 
 .member-toolbar-add-option:not(:disabled):hover,
-.member-toolbar-add-option:not(:disabled):focus-visible {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
+.member-toolbar-add-option:not(:disabled):active {
+	color: var(--pb-text);
+	background: color-mix(in srgb, var(--pb-surface-raised) 88%, white);
 	outline: none;
+}
+
+:root[data-theme="light"] .member-toolbar-add-option:not(:disabled):hover,
+:root[data-theme="light"] .member-toolbar-add-option:not(:disabled):active {
+	background: color-mix(in srgb, var(--pb-surface-raised) 88%, black);
+}
+
+.member-toolbar-add-option:focus {
+	outline: none;
+}
+
+.member-toolbar-add-option:focus-visible,
+.member-toolbar-add-option:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
 }
 
 /* Add/edit form panels */
@@ -970,6 +1061,18 @@
 		text-align: left;
 	}
 
+/* The name and pronouns share the avatar's box. Their own gap stays, and the leftover space is split above the name and below the pronouns. */
+.member-card .member-summary-main .member-identity {
+	align-self: start;
+	align-content: center;
+	height: 2.35rem;
+	margin-top: 4px;
+}
+
+.member-card-preview .member-summary-main .member-identity {
+	height: 4.25rem;
+}
+
 .member-summary > .member-chevron {
 	flex: 0 0 auto;
 	margin-left: auto;
@@ -1005,6 +1108,12 @@
 	line-height: 1.15;
 }
 
+/* The card name keeps the navigation face, regular weight, and color, and is two points above that size. */
+.member-card .member-name {
+	margin-top: 0;
+	font-size: calc(0.8125rem + 2pt);
+}
+
 .member-card,
 .member-card > .member-summary,
 .member-card > .member-body {
@@ -1030,6 +1139,10 @@
 
 	.member-profile-panel .me-section-heading {
 		margin: 0 0 0.15rem;
+		font-family: inherit;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		letter-spacing: 0;
 	}
 
 .member-profile-fields {
@@ -1063,14 +1176,20 @@
 
 .member-profile-field-label {
 	color: var(--pb-text-muted);
-	font-size: 0.82rem;
-	font-weight: 800;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.15;
 }
 
 .member-profile-field-value {
 	min-width: 0;
 	color: var(--pb-input-text);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.15;
 	overflow-wrap: anywhere;
 }
@@ -1139,6 +1258,10 @@
 	color: var(--pb-input-text);
 	background: var(--pb-surface-overlay);
 	font: inherit;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.45;
 	cursor: text;
 	user-select: text;
@@ -1188,6 +1311,10 @@
 	justify-content: center;
 	gap: 0.35rem;
 	padding: 0.38rem 0.65rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.1;
 }
 
@@ -1206,6 +1333,10 @@
 	align-items: center;
 	justify-content: center;
 	padding: 0.38rem 0.65rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.1;
 	white-space: nowrap;
 }
@@ -1225,7 +1356,10 @@
 	.member-profile-json-details summary {
 		cursor: pointer;
 		color: var(--pb-text-muted);
-		font-weight: 800;
+		font-family: inherit;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		letter-spacing: 0;
 		line-height: 1.05;
 		padding: 0.02rem 0;
 	}
@@ -1244,6 +1378,11 @@
 	border-radius: 0.9rem;
 	background: var(--pb-dialog-bg);
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	box-shadow: 0 1.5rem 4rem var(--pb-scrim);
 	overflow: auto;
 }
@@ -1262,8 +1401,12 @@
 
 .member-add-dialog-title {
 	margin: 0;
-	font-size: 1.45rem;
-	line-height: 1.15;
+	font-family: inherit;
+	font-size: 1.15rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+	line-height: 1.2;
 }
 
 .member-add-dialog-heading .member-add-dialog-close {
@@ -1299,7 +1442,10 @@
 .member-add-dialog-side-label,
 .member-add-dialog-type {
 	margin: 0;
-	font-weight: 800;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-add-dialog .member-add-dialog-expand-all {
@@ -1457,7 +1603,10 @@
 	border: 2px solid var(--pb-accent);
 	border-radius: 0.45rem;
 	outline: none;
-	font-weight: 800;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	line-height: 1.7rem;
 	overflow: hidden;
 }
@@ -1465,7 +1614,8 @@
 .member-add-dialog-destination-name.is-empty {
 	border-color: var(--pb-accent-28);
 	color: var(--pb-text-faint);
-	font-weight: 800;
+	font-weight: 400;
+	font-synthesis: none;
 }
 
 .member-add-dialog-media {
@@ -1485,6 +1635,13 @@
 .member-add-dialog-label {
 	grid-column: 1 / -1;
 	font-weight: 800;
+}
+
+.member-add-dialog .member-add-dialog-label {
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-add-dialog-color-field {
@@ -1639,15 +1796,261 @@
 	margin: 0;
 }
 
+/* Add Member is a 660px dialog with 15px padding. The 240px tree scrolls inside a fixed box.
+   Visible to and Permissions are 170px and start 14px to the right of the tree. The lower fields use 257px and 352px columns. */
+.member-add-dialog[data-add-mode="member"] {
+	width: 660px;
+	max-width: calc(100vw - 2rem);
+	padding: 15px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-title {
+	line-height: 22px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-heading {
+	margin-bottom: 15px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-layout {
+	grid-template-columns: 240px minmax(0, 1fr);
+	column-gap: 14px;
+	align-items: start;
+	justify-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-side {
+	gap: 14px;
+	width: 240px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-side-label,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy-field > .member-add-dialog-label {
+	line-height: 18px;
+	min-height: 18px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-tree {
+	flex: 0 0 240px;
+	width: 240px;
+	height: 240px;
+	min-height: 240px;
+	max-height: 240px;
+	overflow: auto;
+	padding: 0.25rem;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-main {
+	gap: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy {
+	grid-template-columns: 170px 170px;
+	column-gap: 10px;
+	justify-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy-field {
+	grid-template-rows: 18px 40px 18px;
+	row-gap: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-policy-button,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:hover,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:focus,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:focus-visible,
+.member-add-dialog[data-add-mode="member"] .member-policy-button[aria-expanded="true"] {
+	width: 170px;
+	height: 40px;
+	min-height: 40px;
+}
+
+.member-add-dialog[data-add-mode="member"] button,
+.member-add-dialog[data-add-mode="member"] input,
+.member-add-dialog[data-add-mode="member"] textarea,
+.member-add-dialog[data-add-mode="member"] .member-form-status {
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-media {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 47px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field {
+	display: grid;
+	grid-template-columns: 100px 120px auto;
+	align-items: center;
+	column-gap: 0;
+	width: auto;
+	min-width: 0;
+	margin-top: 9px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-caption {
+	grid-column: auto;
+	width: 100px;
+	white-space: nowrap;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field .member-add-dialog-pencil {
+	margin-left: 4px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+	flex: 0 0 auto;
+	width: 120px;
+	min-width: 120px;
+	height: 27px;
+	padding: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color::-webkit-color-swatch {
+	border: 0;
+	border-radius: 0.2rem;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar-field {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	grid-template-columns: none;
+	width: auto;
+	height: auto;
+	min-height: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar {
+	width: 68px;
+	height: 68px;
+	min-width: 68px;
+	min-height: 68px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar-field .member-add-dialog-pencil {
+	position: static;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name.is-empty,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name:focus,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name:focus-visible {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.4rem;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	max-height: none;
+	margin-top: 6px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	font-weight: 400;
+	font-synthesis: none;
+	line-height: 20px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-icon {
+	display: inline-flex;
+	flex: 0 0 auto;
+	color: var(--pb-text-muted);
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-type {
+	margin-top: 5px;
+	line-height: 20px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower {
+	display: grid;
+	grid-template-columns: 257px 352px;
+	column-gap: 20px;
+	align-items: start;
+	justify-content: start;
+	margin-top: 25px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-fields {
+	display: grid;
+	gap: 14px;
+	width: 257px;
+	align-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-name-field,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-member-only,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-label {
+	line-height: 14px;
+	min-height: 14px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-name-field,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-member-only {
+	gap: 2px 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower input[type="text"] {
+	height: 40px;
+	min-height: 40px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+	display: grid;
+	grid-template-rows: 14px 111px;
+	gap: 2px 0;
+	width: 352px;
+	height: auto;
+	min-height: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea {
+	width: 352px;
+	height: 111px;
+	min-height: 111px;
+	line-height: 1.35;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-actions {
+	gap: 10px;
+	margin-top: 12px;
+	padding: 0;
+	justify-content: flex-start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-save,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-cancel {
+	height: 42px;
+	min-height: 42px;
+}
+
 /* Below 720px the dialog becomes one column and the tree is shortened. */
 @media (max-width: 720px) {
-	.member-add-dialog {
+	.member-add-dialog,
+	.member-add-dialog[data-add-mode="member"] {
 		width: calc(100vw - 1rem);
 		max-width: calc(100vw - 1rem);
 		padding: 0.85rem;
 	}
 
 	.member-add-dialog-layout,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-layout,
 	.member-add-dialog-side {
 		grid-template-columns: 1fr;
 		min-height: 0;
@@ -1655,6 +2058,63 @@
 
 	.member-add-dialog-tree {
 		max-height: 16rem;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-tree {
+		width: 100%;
+		height: 240px;
+		min-height: 240px;
+		max-height: 240px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-side {
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy {
+		grid-template-columns: 1fr;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-policy-button,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:hover,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:focus,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:focus-visible,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button[aria-expanded="true"] {
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-fields,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+		grid-template-columns: 1fr;
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		height: auto;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea {
+		min-height: 111px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+		height: 27px;
+		min-height: 27px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] textarea {
+		min-height: 6.5rem;
 	}
 
 	.member-add-dialog-actions {
@@ -1815,8 +2275,10 @@
 	background: transparent;
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-size: 0.8rem;
-	font-weight: 600;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.2;
 	text-align: left;
 	cursor: pointer;
@@ -1891,24 +2353,28 @@
 	align-items: center;
 	gap: 0.35rem;
 	color: var(--pb-text-faint);
-	font-size: 0.92rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-sharing-control {
 	position: relative;
 }
 
+/* Visible to uses the same 11.5rem by 2.75rem box as Permissions and Fronting. */
 .member-card-preview .member-card-sharing,
 .member-card-preview .member-card-sharing:hover,
 .member-card-preview .member-card-sharing:focus,
 .member-card-preview .member-card-sharing:focus-visible,
 .member-card-preview .member-card-sharing[aria-expanded="true"] {
 	display: inline-flex;
-	flex: 0 0 15.5rem;
+	flex: 0 0 11.5rem;
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	width: 15.5rem;
+	width: 11.5rem;
 	height: 2.75rem;
 	gap: 0.4rem;
 	padding: 0 0.7rem;
@@ -1917,7 +2383,10 @@
 	background: var(--pb-card-control-bg);
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-weight: 700;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	white-space: nowrap;
 }
 
@@ -1964,6 +2433,10 @@
 	padding: 0 0.7rem;
 	border-radius: 0.45rem;
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	cursor: pointer;
 	user-select: none;
 }
@@ -2033,6 +2506,10 @@
 	border-radius: 0.7rem;
 	background: var(--pb-card-control-bg);
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	white-space: nowrap;
 }
 
@@ -2181,9 +2658,36 @@
 	background: var(--pb-card-control-bg);
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-weight: 700;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	white-space: nowrap;
 	outline: none;
+}
+
+/* Add-dialog dropdowns use the same regular face as the rest of this panel. */
+.member-add-dialog .member-policy-button,
+.member-add-dialog .member-policy-button:hover,
+.member-add-dialog .member-policy-button:focus,
+.member-add-dialog .member-policy-button:focus-visible,
+.member-add-dialog .member-policy-button[aria-expanded="true"] {
+	width: 100%;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.member-add-dialog .member-sharing-option,
+.member-add-dialog .member-policy-value,
+.member-add-dialog .member-policy-custom {
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-policy-button:focus-visible,
@@ -2359,7 +2863,10 @@
 	grid-column: 1 / -1;
 	margin: 0;
 	color: var(--pb-text-faint);
+	font-family: inherit;
 	font-size: 0.78rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-card-preview .member-color-swatch {
@@ -2493,7 +3000,10 @@
 	min-height: 1.7rem;
 	border-width: 1px;
 	border-style: solid;
-	font-weight: 700;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	outline: none;
 	outline-offset: 0;
 	cursor: pointer;
@@ -2505,7 +3015,8 @@
 .member-add-dialog .member-system-node-button.is-not-destination:hover,
 .member-add-dialog .member-system-node-button.is-not-destination:focus {
 	cursor: default;
-	font-weight: 700;
+	font-weight: 400;
+	font-synthesis: none;
 }
 
 .member-add-dialog .member-system-node-button:focus-visible {
@@ -2554,8 +3065,7 @@
 }
 
 @media (max-width: 900px) {
-	.member-relationship-layout,
-	.member-add-dialog-policy {
+	.member-relationship-layout {
 		grid-template-columns: 1fr;
 	}
 
