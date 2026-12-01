@@ -13,6 +13,21 @@ window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.navigator = (function () {
     const pluralMapEndpoint = "/api/me/plural-map";
     const workspaceTreeEndpoint = "/api/me/workspace-tree";
+
+    /**
+     * Writes one navigator request URL when log-urls is enabled.
+     * The path passed to fetch is unchanged.
+     * @param {string} operation Function that built the URL.
+     * @param {string} constructed Combined request path.
+     * @param {string} method HTTP method sent with the request.
+     * @returns {void}
+     */
+    function logUrl(operation, constructed, method) {
+        const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+        if (diagnostics && typeof diagnostics.logUrl === "function") {
+            diagnostics.logUrl(operation, constructed, method);
+        }
+    }
     const memberDetailBatchSize = 20;
     const emptyMemberId = "00000000-0000-0000-0000-000000000000";
     const anchorTypes = {
@@ -2523,6 +2538,7 @@ window.PluralBridge.navigator = (function () {
             return Promise.resolve();
         }
 
+        logUrl("releaseContext", workspaceTreeEndpoint + "/" + encodeURIComponent(id), "DELETE");
         return fetch(workspaceTreeEndpoint + "/" + encodeURIComponent(id), {
             method: "DELETE",
             credentials: "same-origin"
@@ -3409,6 +3425,7 @@ window.PluralBridge.navigator = (function () {
             };
         }
 
+        logUrl("startLoad", request.workspaceMode ? workspaceTreeEndpoint : pluralMapEndpoint, "GET");
         fetch(request.workspaceMode ? workspaceTreeEndpoint : pluralMapEndpoint, {
             headers: headers,
             credentials: "same-origin",

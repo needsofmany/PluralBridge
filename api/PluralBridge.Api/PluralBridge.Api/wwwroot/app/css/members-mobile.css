@@ -195,8 +195,9 @@
     width: 6.5rem;
 }
 
+/* The Session anchor disclosure stays at the text height on a narrow screen. */
 .session-anchor-details .developer-tools-summary {
-    min-height: 2.75rem;
+    min-height: 0;
 }
 
 .member-change-dialog {

@@ -1,3 +1,36 @@
+window.PluralBridge = window.PluralBridge || {};
+window.PluralBridge.diagnostics = window.PluralBridge.diagnostics || {};
+// Off unless enabled for this page with diagnostics["log-urls"] = true. This page does not store the flag.
+window.PluralBridge.diagnostics["log-urls"] = false;
+
+/**
+ * Writes one URL construction line when log-urls is enabled.
+ * Data and blob URLs are omitted. The constructed path is not changed.
+ * @param {string} operation Function or step that built the URL.
+ * @param {string} constructed Path or URL before browser resolution.
+ * @param {string} [method] HTTP method for a request. Omitted for a script or image path.
+ * @returns {void}
+ */
+window.PluralBridge.diagnostics.logUrl = function (operation, constructed, method) {
+    if (window.PluralBridge.diagnostics["log-urls"] !== true) {
+        return;
+    }
+
+    const path = String(constructed);
+    if (path.indexOf("data:") === 0 || path.indexOf("blob:") === 0) {
+        return;
+    }
+
+    let resolved = path;
+    try {
+        resolved = new URL(path, document.baseURI).href;
+    } catch (error) {
+        resolved = path;
+    }
+
+    console.info("[log-urls] " + operation + " " + path + " " + resolved + (method ? " " + method : ""));
+};
+
 (() => {
     const scripts = [
         "js/bootstrap.js",
@@ -14,6 +47,7 @@
     ];
 
     const loadScript = (src) => new Promise((resolve, reject) => {
+        window.PluralBridge.diagnostics.logUrl("loadScript", src);
         const script = document.createElement("script");
         script.src = src;
         script.async = false;
@@ -21,6 +55,10 @@
         script.onerror = () => reject(new Error("Failed to load " + src));
         document.head.appendChild(script);
     });
+
+    if (window.PluralBridge.diagnostics["log-urls"] === true) {
+        console.info("[log-urls] loadScripts page " + window.location.href + " base " + document.baseURI);
+    }
 
     scripts.reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve())
         .catch((error) => {

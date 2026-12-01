@@ -17,6 +17,20 @@ window.PluralBridge = window.PluralBridge || {};
 
 window.PluralBridge.shell = (function () {
 
+    /**
+     * Writes one image path when log-urls is enabled.
+     * The path assigned to the image is unchanged.
+     * @param {string} operation Function that assigned the path.
+     * @param {string} constructed Image path before browser resolution.
+     * @returns {void}
+     */
+    function logUrl(operation, constructed) {
+        const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+        if (diagnostics && typeof diagnostics.logUrl === "function") {
+            diagnostics.logUrl(operation, constructed);
+        }
+    }
+
     const selectors = {
         output: "#appOutput",
         navigationButton: ".application-navigation .application-nav-item",
@@ -796,6 +810,7 @@ window.PluralBridge.shell = (function () {
     function createBrandImage(className, src, alt) {
         const image = document.createElement("img");
         image.className = className;
+        logUrl("createBrandImage", src);
         image.src = src;
         image.alt = alt;
         image.addEventListener("error", function () {
