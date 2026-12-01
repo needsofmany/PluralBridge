@@ -168,6 +168,7 @@ var allowedBrowserCssFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCas
 	"navigator.css",
 	"developer-tools.css",
 	"legacy-app.css",
+	"session-screen.css",
 	"account-screens.css",
 	"members-mobile.css",
 	"shell.css"
@@ -184,6 +185,7 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"member-change-tracking.js",
 	"member-card.js",
 	"legacy-app.js",
+	"session-screen.js",
 	"account-screens.js",
 	"shell.js"
 };

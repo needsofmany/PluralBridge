@@ -45,17 +45,18 @@ public sealed class MeControllerProofCountTests
 	[Fact]
 	public void SessionScreen_UsesLiveValuesAndKeepsRawJson()
 	{
-		var session = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var frame = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var session = File.ReadAllText(AppSource("js", "session-screen.js"));
 		var navigator = File.ReadAllText(AppSource("js", "navigator.js"));
-		var styles = File.ReadAllText(AppSource("css", "legacy-app.css"));
+		var styles = File.ReadAllText(AppSource("css", "session-screen.css"));
 
 		Assert.Contains("payload.currentAccount", session, StringComparison.Ordinal);
 		Assert.Contains("sessionWorkspaceLabel", session, StringComparison.Ordinal);
 		Assert.Contains("databaseWritesDisabled === false", session, StringComparison.Ordinal);
-		Assert.Contains("function createAppPage(titleText)", session, StringComparison.Ordinal);
-		Assert.Contains("createThemeToolbarButton", session, StringComparison.Ordinal);
-		Assert.Contains("className = \"app-page member-list\"", session, StringComparison.Ordinal);
-		Assert.Contains("className = \"member-toolbar app-page-toolbar\"", session, StringComparison.Ordinal);
+		Assert.Contains("function createAppPage(titleText)", frame, StringComparison.Ordinal);
+		Assert.Contains("createThemeToolbarButton", frame, StringComparison.Ordinal);
+		Assert.Contains("className = \"app-page member-list\"", frame, StringComparison.Ordinal);
+		Assert.Contains("className = \"member-toolbar app-page-toolbar\"", frame, StringComparison.Ordinal);
 		Assert.Contains("className = \"developer-tools-panel session-anchor-details\"", session, StringComparison.Ordinal);
 		Assert.Contains("getSelectedAnchor", session, StringComparison.Ordinal);
 		Assert.Contains("No anchor is selected.", session, StringComparison.Ordinal);
@@ -102,8 +103,9 @@ public sealed class MeControllerProofCountTests
 	public void SessionNavigation_ReleasesMembersAndTheReturnMountsAgain()
 	{
 		var session = File.ReadAllText(AppSource("js", "legacy-app.js"));
+		var screen = File.ReadAllText(AppSource("js", "session-screen.js"));
 		var pageStyles = File.ReadAllText(AppSource("css", "members.css"));
-		var renderMe = ScriptBody(session, "function renderMe(payload)");
+		var renderMe = ScriptBody(screen, "function render(payload)");
 		var showMembers = ScriptBody(session, "function showMembersWorkspace()");
 		var renderContract = ScriptBody(session, "async function renderContract(key)");
 		var beforeFetch = renderContract[..renderContract.IndexOf("const endpoint = await endpointBuilder()", StringComparison.Ordinal)];
