@@ -255,7 +255,12 @@ public sealed class MeControllerProofCountTests
 		Assert.True(cardIdentityRule >= 0);
 		Assert.Contains("align-content: center;", style.Substring(cardIdentityRule, 220), StringComparison.Ordinal);
 		Assert.Contains("height: 4.25rem;", style.Substring(style.IndexOf(".member-card-preview .member-summary-main .member-identity {", StringComparison.Ordinal), 80), StringComparison.Ordinal);
-		var addDialog = ScriptBody(members, "function presentAddMemberDialog(opener, addMode)");
+		var addObject = File.ReadAllText(AppSource("js", "add-object-dialog.js"));
+		var addDialog = ScriptBody(addObject, "function present(host, opener, addMode)");
+		var forward = ScriptBody(members, "function presentAddMemberDialog(opener, addMode)");
+		var openDialog = ScriptBody(members, "function openAddMemberDialog(options)");
+		Assert.Contains("addObjectDialog.present(addObjectDialogHost(), opener, addMode)", forward, StringComparison.Ordinal);
+		Assert.True(openDialog.IndexOf("destroyAddMemberDialog()", StringComparison.Ordinal) < openDialog.IndexOf("presentAddMemberDialog(opener, mode)", StringComparison.Ordinal));
 		Assert.Contains("descriptionInput.rows = memberOnly ? 4 : 6", addDialog, StringComparison.Ordinal);
 		var colorGuard = addDialog.IndexOf("if (!memberOnly) {", StringComparison.Ordinal);
 		Assert.True(colorGuard >= 0);
