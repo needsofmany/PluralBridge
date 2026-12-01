@@ -1,5 +1,20 @@
 ﻿const apiBaseUrl = "";
 
+/**
+ * Writes one legacy URL when log-urls is enabled.
+ * The path assigned or requested is unchanged.
+ * @param {string} operation Function or step that built the URL.
+ * @param {string} constructed Path or URL before browser resolution.
+ * @param {string} [method] HTTP method for a request. Omitted for an image or navigation assignment.
+ * @returns {void}
+ */
+function logUrl(operation, constructed, method) {
+  const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+  if (diagnostics && typeof diagnostics.logUrl === "function") {
+    diagnostics.logUrl(operation, constructed, method);
+  }
+}
+
 let selectedSystemId = null;
 const membersUiStorageKeyPrefix = "pb.membersUiState.";
 let membersUiStorageKey = null;
@@ -554,11 +569,12 @@ function createSessionCountCard(labelText, value, extraClass) {
 }
 
 /**
- * Builds the expandable Anchors card from the three distinct anchor counts.
+ * Builds the expandable Anchors column from the three distinct anchor counts.
+ * The total is Systems plus Groups plus Places. The breakdown starts open.
  * @param {number} systems System count.
  * @param {number} groups Group count.
  * @param {number} places Place count.
- * @returns {HTMLElement} The card. It starts expanded.
+ * @returns {HTMLElement} The column. It starts expanded.
  */
 function createSessionAnchorCount(systems, groups, places) {
     const card = document.createElement("article");
@@ -577,15 +593,15 @@ function createSessionAnchorCount(systems, groups, places) {
     const chevron = navigatorView && typeof navigatorView.createTreeChevron === "function"
         ? navigatorView.createTreeChevron(true)
         : document.createElement("span");
-    button.appendChild(chevron);
     const label = document.createElement("span");
     label.className = "session-count-label";
+    label.id = listId + "-label";
     label.textContent = "Anchors";
     const number = document.createElement("span");
     number.className = "session-count-value";
+    number.id = listId + "-value";
     number.textContent = String(total);
-    button.appendChild(label);
-    button.appendChild(number);
+    button.setAttribute("aria-labelledby", label.id + " " + number.id);
 
     const list = document.createElement("div");
     list.id = listId;
@@ -605,6 +621,12 @@ function createSessionAnchorCount(systems, groups, places) {
             if (icon) {
                 line.appendChild(icon);
             }
+        }
+        if (!line.firstChild) {
+            const spacer = document.createElement("span");
+            spacer.className = "session-anchor-icon";
+            spacer.setAttribute("aria-hidden", "true");
+            line.appendChild(spacer);
         }
         const text = document.createElement("span");
         text.textContent = labelText;
@@ -640,9 +662,45 @@ function createSessionAnchorCount(systems, groups, places) {
         setAnchorCountsOpen(button.getAttribute("aria-expanded") !== "true");
     });
 
+    card.appendChild(chevron);
+    card.appendChild(label);
+    card.appendChild(number);
     card.appendChild(button);
     card.appendChild(list);
     return card;
+}
+
+/**
+ * Groups a heading with the blocks under its divider.
+ * @param {string} titleText Section title.
+ * @param {HTMLElement[]} blocks Content under the heading.
+ * @returns {HTMLElement} The section.
+ */
+function createSessionSection(titleText, blocks) {
+    const section = document.createElement("section");
+    section.className = "session-section";
+    const heading = document.createElement("h3");
+    heading.className = "session-section-heading";
+    heading.textContent = titleText;
+    section.appendChild(heading);
+    blocks.forEach(function (block) {
+        section.appendChild(block);
+    });
+    return section;
+}
+
+/**
+ * Places count cards in one compact column.
+ * @param {HTMLElement[]} cards Cards in this column, from top to bottom.
+ * @returns {HTMLElement} The column.
+ */
+function createSessionCountGroup(cards) {
+    const group = document.createElement("div");
+    group.className = "session-count-group";
+    cards.forEach(function (card) {
+        group.appendChild(card);
+    });
+    return group;
 }
 
 /**
@@ -744,6 +802,10 @@ function renderMe(payload) {
     const screen = createAppPage("Session");
     const wrapper = screen.page;
     wrapper.classList.add("session-screen");
+    const pageTitle = wrapper.querySelector(".output-heading");
+    if (pageTitle) {
+        pageTitle.classList.add("session-page-title");
+    }
     const body = screen.body;
 
     const facts = document.createElement("div");
@@ -762,24 +824,15 @@ function renderMe(payload) {
     facts.appendChild(switches);
     body.appendChild(facts);
 
-    const anchorHeading = document.createElement("h3");
-    anchorHeading.className = "me-section-heading";
-    anchorHeading.textContent = "Current anchor";
-    body.appendChild(anchorHeading);
     const anchorPanel = document.createElement("div");
     anchorPanel.className = "session-anchor-panel";
     paintSessionAnchor(anchorPanel);
-    body.appendChild(anchorPanel);
+    body.appendChild(createSessionSection("Current anchor", [anchorPanel]));
 
     const counts = payload && payload.counts ? payload.counts : null;
-    const countsHeading = document.createElement("h3");
-    countsHeading.className = "me-section-heading";
-    countsHeading.textContent = "Record counts";
-    body.appendChild(countsHeading);
     const scope = document.createElement("p");
     scope.className = "session-scope";
     scope.textContent = "Distinct records for this signed-in account. Repeated tree rows are not counted again.";
-    body.appendChild(scope);
     const recordGrid = document.createElement("div");
     recordGrid.className = "session-count-grid session-record-grid";
     recordGrid.appendChild(createSessionAnchorCount(
@@ -787,28 +840,33 @@ function renderMe(payload) {
         sessionCount(counts, "groups"),
         sessionCount(counts, "places")
     ));
-    recordGrid.appendChild(createSessionCountCard("Members", sessionCount(counts, "members"), "session-members-count"));
-    recordGrid.appendChild(createSessionCountCard("Fronting history", sessionCount(counts, "frontHistory"), "session-fronting-count"));
-    recordGrid.appendChild(createSessionCountCard("Custom fields", sessionCount(counts, "customFields"), "session-custom-count"));
-    body.appendChild(recordGrid);
+    recordGrid.appendChild(createSessionCountGroup([
+        createSessionCountCard("Members", sessionCount(counts, "members"), "session-members-count"),
+        createSessionCountCard("Custom Fields", sessionCount(counts, "customFields"), "session-custom-count")
+    ]));
+    recordGrid.appendChild(createSessionCountGroup([
+        createSessionCountCard("Fronting history", sessionCount(counts, "frontHistory"), "session-fronting-count")
+    ]));
+    body.appendChild(createSessionSection("Record Counts", [scope, recordGrid]));
 
-    const importHeading = document.createElement("h3");
-    importHeading.className = "me-section-heading";
-    importHeading.textContent = "Import records";
-    body.appendChild(importHeading);
     const importGrid = document.createElement("div");
     importGrid.className = "session-count-grid session-import-grid";
-    importGrid.appendChild(createSessionCountCard("Source systems", sessionCount(counts, "sourceSystems")));
-    importGrid.appendChild(createSessionCountCard("Import batches", sessionCount(counts, "importBatches")));
-    importGrid.appendChild(createSessionCountCard("Source records", sessionCount(counts, "sourceRecords")));
-    importGrid.appendChild(createSessionCountCard("Source ID mappings", sessionCount(counts, "sourceIdMappings")));
-    body.appendChild(importGrid);
+    importGrid.appendChild(createSessionCountGroup([
+        createSessionCountCard("Source systems", sessionCount(counts, "sourceSystems"), "session-source-systems"),
+        createSessionCountCard("Source ID mappings", sessionCount(counts, "sourceIdMappings"), "session-source-mappings")
+    ]));
+    importGrid.appendChild(createSessionCountGroup([
+        createSessionCountCard("Import batches", sessionCount(counts, "importBatches"), "session-import-batches")
+    ]));
+    importGrid.appendChild(createSessionCountGroup([
+        createSessionCountCard("Source records", sessionCount(counts, "sourceRecords"), "session-source-records")
+    ]));
+    body.appendChild(createSessionSection("Import records", [importGrid]));
 
     const identity = document.createElement("div");
-    identity.className = "session-facts";
+    identity.className = "session-facts session-settings";
     identity.appendChild(createSessionFact("API:", payload && payload.api ? payload.api : ""));
     identity.appendChild(createSessionFact("Database:", payload && payload.database ? payload.database : ""));
-    body.appendChild(identity);
 
     const jsonBlock = document.createElement("pre");
     jsonBlock.className = "member-json json-output";
@@ -822,7 +880,7 @@ function renderMe(payload) {
 
     jsonDetails.appendChild(jsonSummary);
     jsonDetails.appendChild(jsonBlock);
-    body.appendChild(jsonDetails);
+    body.appendChild(createSessionSection("Settings", [identity, jsonDetails]));
 
     output.appendChild(wrapper);
     updateSessionStatus();
@@ -2403,6 +2461,7 @@ function createMembersScreenFrame() {
     // layout, where that header is not used.
     const logo = document.createElement("img");
     logo.className = "member-brand-logo";
+    logUrl("createMembersScreenFrame", "/app/images/pluralbridge-about-logo-smaller.png");
     logo.src = "/app/images/pluralbridge-about-logo-smaller.png";
     logo.alt = "PluralBridge logo";
     logo.addEventListener("error", function () {
@@ -2411,6 +2470,7 @@ function createMembersScreenFrame() {
 
     const nameplate = document.createElement("img");
     nameplate.className = "member-brand-nameplate";
+    logUrl("createMembersScreenFrame", "/app/images/pluralbridge-nameplate.png");
     nameplate.src = "/app/images/pluralbridge-nameplate.png";
     nameplate.alt = "The Plural Bridge";
     nameplate.addEventListener("error", function () {
@@ -2439,6 +2499,7 @@ function createMembersScreenFrame() {
 
     const workspacePhoto = document.createElement("img");
     workspacePhoto.className = "member-workspace-photo";
+    logUrl("createMembersScreenFrame", "/app/images/members-workspace-background.jpg");
     workspacePhoto.src = "/app/images/members-workspace-background.jpg";
     workspacePhoto.alt = "";
     workspacePhoto.setAttribute("aria-hidden", "true");
@@ -2960,6 +3021,7 @@ function apiUrl(endpoint) {
 }
 
 async function fetchJson(endpoint) {
+  logUrl("fetchJson", apiUrl(endpoint), "GET");
   const response = await fetch(apiUrl(endpoint), {
     headers: {
       Accept: "application/json"
@@ -3386,16 +3448,19 @@ async function logout() {
   discardMembersSurfaces();
 
   try {
+    logUrl("logout", "/logout", "POST");
     const response = await fetch("/logout", {
       method: "POST",
       credentials: "same-origin"
     });
 
     if (response.redirected) {
+      logUrl("logout", response.url);
       window.location.href = response.url;
       return;
     }
 
+    logUrl("logout", "/login");
     window.location.href = "/login";
   } catch (error) {
     renderPayload({

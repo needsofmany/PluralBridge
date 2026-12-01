@@ -23,6 +23,44 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
+     * Removes a stored anchor name from one logged URL.
+     * A present anchorName is replaced with the objectId GUID. Without an objectId, the logged value is empty. Other path and query components stay in place. The fetch URL is not passed through this function.
+     * @param {string} constructed Request path that may include a query.
+     * @returns {string} The path to log. A path without anchorName is returned unchanged.
+     */
+    function redactLoggedAnchorName(constructed) {
+        const path = String(constructed);
+        const queryIndex = path.indexOf("?");
+        if (queryIndex < 0) {
+            return path;
+        }
+
+        const params = new URLSearchParams(path.slice(queryIndex + 1));
+        if (!params.has("anchorName")) {
+            return path;
+        }
+
+        const objectId = params.get("objectId");
+        params.set("anchorName", objectId ? objectId : "");
+        return path.slice(0, queryIndex + 1) + params.toString();
+    }
+
+    /**
+     * Writes one request URL when log-urls is enabled.
+     * The logged relative and absolute URLs both come from the redacted path. The endpoint and method passed to fetch stay the same.
+     * @param {string} operation Request function that built the URL.
+     * @param {string} constructed Path returned by apiUrl.
+     * @param {string} method HTTP method sent with the request.
+     * @returns {void}
+     */
+    function logUrl(operation, constructed, method) {
+        const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+        if (diagnostics && typeof diagnostics.logUrl === "function") {
+            diagnostics.logUrl(operation, redactLoggedAnchorName(constructed), method);
+        }
+    }
+
+    /**
      * Sends one same-origin JSON request.
      * A non-OK status rejects. A non-empty body is parsed as JSON, so invalid JSON also rejects. An empty body fulfills with null.
      * @param {string} endpoint Path passed through apiUrl.
@@ -35,6 +73,7 @@ window.PluralBridge.apiClient = (function () {
         const requestOptions = options || {};
         const headers = requestOptions.headers || {};
 
+        logUrl("fetchJson", apiUrl(endpoint), requestOptions.method || "GET");
         const response = await fetch(apiUrl(endpoint), {
             method: requestOptions.method || "GET",
             credentials: "same-origin",
@@ -245,6 +284,7 @@ window.PluralBridge.apiClient = (function () {
             throw new Error("Member ID is required for member edit.");
         }
 
+        logUrl("saveAnchorMemberProfile", apiUrl("/api/me/anchor-member-profiles/" + encodeURIComponent(memberId)), "PUT");
         const response = await fetch(apiUrl("/api/me/anchor-member-profiles/" + encodeURIComponent(memberId)), {
             method: "PUT",
             credentials: "same-origin",
@@ -293,6 +333,7 @@ window.PluralBridge.apiClient = (function () {
             throw new Error("Member ID is required for fronting.");
         }
 
+        logUrl("saveMemberFronting", apiUrl("/api/me/members/" + encodeURIComponent(memberId) + "/fronting"), "PUT");
         const response = await fetch(apiUrl("/api/me/members/" + encodeURIComponent(memberId) + "/fronting"), {
             method: "PUT",
             credentials: "same-origin",

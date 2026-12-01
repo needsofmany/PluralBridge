@@ -257,7 +257,7 @@ public sealed class WorkspaceAvatarBatchProfileTests
 		var navigator = File.ReadAllText(SourcePath("js", "navigator.js"));
 		var client = File.ReadAllText(SourcePath("js", "api-client.js"));
 		var request = FunctionBody(navigator, "function requestFirstBatchAvatars(row, request, serial, skip, pageCards)");
-		var apply = FunctionBody(navigator, "function applyFirstBatchAvatars(images, profileRequest, loadingCards)");
+		var apply = FunctionBody(navigator, "function applyFirstBatchAvatars(images, profileRequest)");
 		var settle = FunctionBody(navigator, "function settleAppliedAvatars(profileRequest, notes)");
 		var mark = FunctionBody(navigator, "function markAvatarProfile(request, name)");
 		var reader = FunctionBody(client, "async function readWorkspaceMemberAvatars(contextId, occurrence, signal, profileId, profileMarks, skip)");
@@ -265,7 +265,7 @@ public sealed class WorkspaceAvatarBatchProfileTests
 		var start = request.IndexOf("markAvatarProfile(request, \"avatarRequestStart\")", StringComparison.Ordinal);
 		var call = request.IndexOf("readWorkspaceMemberAvatars(", StringComparison.Ordinal);
 		var stale = request.IndexOf("avatarBrowser.phase = \"incomplete\"", StringComparison.Ordinal);
-		var applyCall = request.IndexOf("applyFirstBatchAvatars(images, request,", StringComparison.Ordinal);
+		var applyCall = request.IndexOf("applyFirstBatchAvatars(images, request)", StringComparison.Ordinal);
 		Assert.True(start >= 0 && start < call);
 		Assert.True(call < stale && stale < applyCall);
 		Assert.Contains("avatarBodyReceived", request, StringComparison.Ordinal);

@@ -290,13 +290,74 @@ button[aria-pressed="true"] {
 	font-weight: 700;
 }
 
+/* Session uses the application face at regular weight. The toolbar stays full width. The information under it stays in a left-aligned 900px column. */
 .session-screen {
+	max-width: 100%;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.session-screen .app-page-body {
+	align-self: flex-start;
+	width: 100%;
+	max-width: 900px;
+	gap: 22px;
+}
+
+.session-screen .session-page-title,
+.session-screen .session-section-heading,
+.session-screen .session-fact-label,
+.session-screen .session-fact-value,
+.session-screen .session-count-label,
+.session-screen .session-count-value,
+.session-screen .session-count-toggle,
+.session-screen .session-anchor-line,
+.session-screen .developer-tools-summary,
+.session-screen .me-json-details summary {
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.session-screen .session-page-title {
+	font-size: 1.25rem;
+	line-height: 1.2;
+}
+
+.session-section {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.session-section-heading {
+	width: 100%;
+	margin: 0;
+	padding-bottom: 0.2rem;
+	border-bottom: 1px solid var(--pb-accent-28);
+	color: var(--pb-text);
+	font-size: 0.8125rem;
+	line-height: 1.2;
+}
+
+.session-facts,
+.session-screen .me-json-details {
+	width: 100%;
 	max-width: 100%;
 }
 
 .session-facts {
 	display: grid;
-	gap: 0.2rem;
+	justify-items: start;
+	gap: 0.15rem;
+	text-align: left;
 }
 
 .session-switch-row {
@@ -306,12 +367,14 @@ button[aria-pressed="true"] {
 }
 
 .session-fact {
-	margin: 0.15rem 0;
+	margin: 0.05rem 0;
+	font-size: 0.8125rem;
+	line-height: 1.3;
 }
 
 .session-fact-label {
 	margin-right: 0.4rem;
-	font-weight: 700;
+	font-weight: 400;
 }
 
 .session-fact-value {
@@ -319,41 +382,43 @@ button[aria-pressed="true"] {
 }
 
 .session-scope {
-	margin: 0 0 0.75rem;
+	margin: 0;
+	max-width: 100%;
 	color: var(--pb-text-muted);
 }
 
 .session-anchor-panel,
 .session-count-card {
 	min-width: 0;
-	padding: 0.85rem 1rem;
-	border: 1px solid var(--pb-accent-22);
-	border-radius: 0.75rem;
-	background: var(--pb-surface-muted);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 }
 
-.session-anchor-title,
-.session-anchor-line,
-.session-count-row,
-.session-count-toggle {
+.session-anchor-title {
 	display: flex;
 	align-items: center;
 	gap: 0.45rem;
+	width: max-content;
+	max-width: 100%;
 }
 
 .session-count-toggle,
 .session-count-toggle:hover,
 .session-count-toggle:focus-visible,
 .session-count-toggle[aria-expanded="true"] {
-	width: 100%;
-	padding: 0.15rem 0.2rem;
+	width: auto;
+	padding: 0;
+	text-align: left;
+	justify-content: start;
+	justify-items: start;
 	border: 0;
 	border-radius: 0.4rem;
 	background: transparent;
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-weight: 700;
-	text-align: left;
+	font-weight: 400;
 	cursor: pointer;
 	outline: none;
 }
@@ -374,24 +439,74 @@ button[aria-pressed="true"] {
 }
 
 .session-count-label,
-.session-anchor-line span {
+.session-count-value,
+.session-anchor-line span,
+.session-fact,
+.session-fact-label,
+.session-fact-value {
 	min-width: 0;
-}
-
-.session-count-toggle .session-count-label,
-.session-count-row .session-count-label {
-	flex: 1 1 auto;
+	text-align: left;
 }
 
 .session-count-value {
-	flex: 0 0 auto;
-	font-weight: 800;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
 }
 
-.session-anchor-count.is-open .session-anchor-lines {
+.session-anchor-icon {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+
+/* One grid owns the anchor rows. The button only covers the total, because a button does not pass column tracks through to its text. */
+.session-anchor-count {
 	display: grid;
-	gap: 0.4rem;
-	margin-top: 0.75rem;
+	grid-template-columns: 20px max-content max-content;
+	column-gap: 0.65rem;
+	row-gap: 24px;
+	align-items: center;
+	justify-content: start;
+	justify-items: start;
+	width: max-content;
+	max-width: 100%;
+}
+
+.session-anchor-count > .member-tree-chevron {
+	grid-column: 1;
+	grid-row: 1;
+}
+
+.session-anchor-count > .session-count-label {
+	grid-column: 2;
+	grid-row: 1;
+}
+
+.session-anchor-count > .session-count-value {
+	grid-column: 3;
+	grid-row: 1;
+}
+
+.session-anchor-count > .member-tree-chevron,
+.session-anchor-count > .session-count-label,
+.session-anchor-count > .session-count-value {
+	position: relative;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.session-anchor-count > .session-count-toggle {
+	grid-column: 1 / -1;
+	grid-row: 1;
+	z-index: 0;
+	width: 100%;
+	height: 100%;
+	min-height: 1.5rem;
+}
+
+.session-anchor-count.is-open .session-anchor-lines,
+.session-anchor-count.is-open .session-anchor-line {
+	display: contents;
 }
 
 .session-anchor-lines[hidden],
@@ -399,19 +514,24 @@ button[aria-pressed="true"] {
 	display: none !important;
 }
 
-.session-anchor-line .session-count-value {
-	margin-left: auto;
+.session-screen .developer-tools-panel.session-anchor-details {
+	margin: 2px 0 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	width: max-content;
+	max-width: 100%;
 }
 
-.session-anchor-details {
-	margin: 0.4rem 0 0;
-	padding: 0.35rem 0.65rem;
-}
-
-.session-anchor-details .developer-tools-summary {
-	display: flex;
-	align-items: center;
-	min-height: 2.25rem;
+.session-screen .session-anchor-details .developer-tools-summary {
+	display: block;
+	width: max-content;
+	max-width: 100%;
+	min-height: 0;
+	padding: 0;
+	font-size: 0.8125rem;
+	line-height: 1.3;
 }
 
 .session-anchor-id,
@@ -424,54 +544,42 @@ button[aria-pressed="true"] {
 	margin: 0;
 }
 
-.session-record-grid {
-	display: grid;
-	grid-template-columns: minmax(12rem, 1.15fr) minmax(9rem, 1fr) minmax(9rem, 1fr);
-	grid-template-areas:
-		"anchors members fronting"
-		"anchors custom custom";
-	gap: 0.75rem;
-	align-items: start;
-	margin-bottom: 0.25rem;
-}
-
-.session-anchor-count {
-	grid-area: anchors;
-}
-
-.session-members-count {
-	grid-area: members;
-}
-
-.session-fronting-count {
-	grid-area: fronting;
-}
-
-.session-custom-count {
-	grid-area: custom;
-	max-width: calc(50% - 0.375rem);
-}
-
+.session-record-grid,
 .session-import-grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: flex-start;
+	column-gap: 32px;
+	row-gap: 24px;
+	width: max-content;
+	max-width: 100%;
+	margin: 0;
+}
+
+.session-count-group {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 0.75rem;
-	margin-bottom: 1rem;
+	grid-template-columns: max-content max-content;
+	column-gap: 0.75rem;
+	row-gap: 24px;
+	align-items: center;
+	justify-content: start;
+	justify-items: start;
+	width: max-content;
+	max-width: 100%;
+}
+
+.session-count-group > .session-count-card,
+.session-count-group .session-count-row {
+	display: contents;
 }
 
 @media (max-width: 720px) {
 	.session-record-grid,
 	.session-import-grid {
-		grid-template-columns: 1fr;
-		grid-template-areas:
-			"anchors"
-			"members"
-			"fronting"
-			"custom";
-	}
-
-	.session-custom-count {
-		max-width: none;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: flex-start;
 	}
 }
 
