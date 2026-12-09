@@ -274,8 +274,14 @@ public sealed class MeControllerProofCountTests
 		var dialogTree = ScriptBody(members, "function renderDialogTree(host, rows, expansion, options)");
 		Assert.Contains("options.inlineMembers === true", dialogTree, StringComparison.Ordinal);
 		Assert.Contains("textContent = \"Members\"", dialogTree, StringComparison.Ordinal);
-		var relationshipTree = ScriptBody(members, "function presentRelationshipDialog(opener)");
+		var relationshipFile = File.ReadAllText(AppSource("js", "relationship-dialog.js"));
+		var relationshipTree = ScriptBody(relationshipFile, "function present(host, opener)");
+		var relationshipForward = ScriptBody(members, "function presentRelationshipDialog(opener)");
+		Assert.Contains("relationshipDialog.present(relationshipDialogHost(), opener)", relationshipForward, StringComparison.Ordinal);
+		Assert.True(openDialog.IndexOf("destroyAddMemberDialog()", StringComparison.Ordinal) < openDialog.IndexOf("presentRelationshipDialog(opener)", StringComparison.Ordinal));
 		Assert.DoesNotContain("inlineMembers: true", relationshipTree, StringComparison.Ordinal);
+		Assert.DoesNotContain("data-add-mode", relationshipFile, StringComparison.Ordinal);
+		Assert.Contains("data-add-mode", addObject, StringComparison.Ordinal);
 		Assert.Contains("textContent = \"Member color\"", addDialog, StringComparison.Ordinal);
 		Assert.Contains("dialogOutlineIcon(destination.objectType)", addDialog, StringComparison.Ordinal);
 		Assert.Contains("lower.className = \"member-add-dialog-lower\"", addDialog, StringComparison.Ordinal);
