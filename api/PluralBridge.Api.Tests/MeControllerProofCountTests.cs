@@ -271,7 +271,10 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("height: 2.75rem;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
 		Assert.DoesNotContain("15.5rem", style.Substring(sharingRule, 640), StringComparison.Ordinal);
 		Assert.Contains("inlineMembers: true", addDialog, StringComparison.Ordinal);
-		var dialogTree = ScriptBody(members, "function renderDialogTree(host, rows, expansion, options)");
+		var treeFile = File.ReadAllText(AppSource("js", "dialog-tree.js"));
+		var dialogTree = ScriptBody(treeFile, "function renderDialogTree(host, rows, expansion, options)");
+		var treeForward = ScriptBody(members, "function renderDialogTree(host, rows, expansion, options)");
+		Assert.Contains("dialogTree.renderDialogTree(host, rows, expansion, options)", treeForward, StringComparison.Ordinal);
 		Assert.Contains("options.inlineMembers === true", dialogTree, StringComparison.Ordinal);
 		Assert.Contains("textContent = \"Members\"", dialogTree, StringComparison.Ordinal);
 		var relationshipFile = File.ReadAllText(AppSource("js", "relationship-dialog.js"));
