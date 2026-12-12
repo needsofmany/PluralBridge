@@ -159,7 +159,7 @@ public sealed class AvatarRemovalTests
 		var dismiss = FunctionBody(card, "function dismissAvatarMenu(event)");
 		var upload = FunctionBody(card, "avatarUpload.addEventListener(\"click\", function (event)");
 
-		Assert.Contains("aria-label\", \"Edit\"", card, StringComparison.Ordinal);
+		Assert.Contains("aria-label\", \"Change image\"", card, StringComparison.Ordinal);
 		Assert.Contains("aria-haspopup\", \"menu\"", card, StringComparison.Ordinal);
 		Assert.Contains("Upload a photo\\u2026", card, StringComparison.Ordinal);
 		Assert.Contains("Remove photo", card, StringComparison.Ordinal);

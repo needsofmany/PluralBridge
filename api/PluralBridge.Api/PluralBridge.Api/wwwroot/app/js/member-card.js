@@ -219,7 +219,9 @@ function createMemberAccordion(member, options) {
         name.textContent = allowProfileEditing
             ? getProfileDisplayText("displayName")
             : (draftValues.displayName || "");
+        name.classList.toggle("is-empty", allowProfileEditing && !draftValues.displayName);
         pronouns.textContent = draftValues.pronouns || "";
+        pronouns.classList.toggle("is-empty", !draftValues.pronouns);
     }
 
     /**
@@ -239,6 +241,10 @@ function createMemberAccordion(member, options) {
             ? getProfileDisplayText(fieldName)
             : (draftValues[fieldName] || "");
         rowInfo.value.dataset.draftValue = draftValues[fieldName] || "";
+        rowInfo.value.classList.toggle("is-empty", allowProfileEditing && !draftValues[fieldName]);
+        if (fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
     }
 
     /**
@@ -400,6 +406,57 @@ function createMemberAccordion(member, options) {
 
         updateSummaryPreview();
         updateSaveButtonState();
+        if (editState.fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
+    }
+
+    /**
+     * Shows the description as collapsed text, expanded text, or hides the reading control while editing.
+     * More and Less do not change the draft. A disconnected preview is left alone.
+     * @returns {void} Nothing is returned.
+     */
+    function renderDescription() {
+        const rowInfo = fieldRows.description;
+        if (!rowInfo) {
+            return;
+        }
+
+        const editing = activeEdit && activeEdit.fieldName === "description";
+        rowInfo.value.classList.remove("is-overflowing", "is-expanded-reading");
+        if (editing || !rowInfo.value.isConnected) {
+            if (rowInfo.moreButton) {
+                rowInfo.moreButton.hidden = true;
+            }
+            return;
+        }
+
+        if (descriptionExpanded) {
+            rowInfo.value.classList.add("is-expanded-reading");
+            if (rowInfo.moreButton) {
+                rowInfo.moreButton.hidden = false;
+                rowInfo.moreButton.textContent = "Less";
+            }
+            return;
+        }
+
+        const overflow = rowInfo.value.scrollHeight > rowInfo.value.clientHeight + 1;
+        rowInfo.value.classList.toggle("is-overflowing", overflow);
+        if (rowInfo.moreButton) {
+            rowInfo.moreButton.hidden = !overflow;
+            rowInfo.moreButton.textContent = "More";
+        }
+    }
+
+    /**
+     * Measures the description after the browser has laid it out.
+     * @returns {void} Nothing is returned.
+     */
+    function scheduleDescriptionMeasure() {
+        renderDescription();
+        window.requestAnimationFrame(function () {
+            renderDescription();
+        });
     }
 
     /**
@@ -421,7 +478,7 @@ function createMemberAccordion(member, options) {
      * Creates the input or textarea for one profile field and wires its editing keys.
      *
      * @param {string} fieldName Draft field the editor writes.
-     * @param {boolean} isLongText True creates a textarea that stays open on blur.
+     * @param {boolean} isLongText True creates a textarea. Leaving it keeps the draft and returns to reading.
      * @returns {HTMLInputElement|HTMLTextAreaElement} The editor, already filled with the current draft.
      */
     function createEditorForField(fieldName, isLongText) {
@@ -458,14 +515,12 @@ function createMemberAccordion(member, options) {
         });
 
         /**
-         * Commits a short field when it loses focus. A description editor stays open.
+         * Commits the draft when focus leaves the editor.
+         * A click inside the textarea, including its scrollbar, does not blur it.
          *
          * @returns {void} Nothing is returned.
          */
         editor.addEventListener("blur", function () {
-            if (isLongText) {
-                return;
-            }
             closeActiveEditor(true);
         });
 
@@ -534,6 +589,9 @@ function createMemberAccordion(member, options) {
             editor: editor,
             editButton: rowInfo.editButton
         };
+        if (fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
 
         /**
          * Focuses and selects the editor after the current turn, once it is in the document.
@@ -581,15 +639,45 @@ function createMemberAccordion(member, options) {
         } else {
             value.classList.add("member-profile-field-value-short");
         }
+        value.classList.toggle("is-empty", allowProfileEditing && !rawValue);
 
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.className = "member-profile-field-edit-button";
         editButton.dataset.memberProfileEdit = fieldName;
-        editButton.title = "Edit " + labelText;
-        editButton.setAttribute("aria-label", "Edit " + labelText);
+        if (isLongText) {
+            editButton.title = "Edit " + labelText;
+            editButton.setAttribute("aria-label", "Edit " + labelText);
+            editButton.appendChild(createMemberActionIcon("edit"));
+        } else {
+            const actionText = fieldName === "pronouns" ? "Change pronouns" : "Change name";
+            editButton.classList.add("member-profile-change-action");
+            editButton.textContent = actionText;
+            editButton.title = actionText;
+            editButton.setAttribute("aria-label", actionText);
+        }
 
-        editButton.appendChild(createMemberActionIcon("edit"));
+        let moreButton = null;
+        if (isLongText) {
+            moreButton = document.createElement("button");
+            moreButton.type = "button";
+            moreButton.className = "member-description-more";
+            moreButton.textContent = "More";
+            moreButton.hidden = true;
+            /**
+             * Expands or collapses the description reading state.
+             * This does not open the editor or mark the field dirty.
+             *
+             * @param {MouseEvent} event Click on More or Less.
+             * @returns {void} Nothing is returned.
+             */
+            moreButton.addEventListener("click", function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                descriptionExpanded = !descriptionExpanded;
+                renderDescription();
+            });
+        }
 
         /**
          * Opens the editor for this field from the pencil.
@@ -614,16 +702,30 @@ function createMemberAccordion(member, options) {
             });
         }
 
-        row.appendChild(label);
+        if (isLongText) {
+            const heading = document.createElement("div");
+            heading.className = "member-description-heading";
+            heading.appendChild(label);
+            if (allowProfileEditing) {
+                heading.appendChild(editButton);
+            }
+            row.appendChild(heading);
+        } else {
+            row.appendChild(label);
+        }
         row.appendChild(value);
-        if (allowProfileEditing) {
+        if (allowProfileEditing && !isLongText) {
             row.appendChild(editButton);
+        }
+        if (moreButton) {
+            row.appendChild(moreButton);
         }
 
         fieldRows[fieldName] = {
             row: row,
             value: value,
             editButton: editButton,
+            moreButton: moreButton,
             isLongText: isLongText
         };
 
@@ -1649,6 +1751,7 @@ function createMemberAccordion(member, options) {
 
     const fieldRows = {};
     let activeEdit = null;
+    let descriptionExpanded = false;
     let isSaving = false;
     let unsavedIndicator = null;
     let detachChanges = null;
@@ -1679,12 +1782,12 @@ function createMemberAccordion(member, options) {
 
     const avatarPencil = document.createElement("button");
     avatarPencil.type = "button";
-    avatarPencil.className = "member-avatar-pencil";
-    avatarPencil.setAttribute("aria-label", "Edit");
-    avatarPencil.title = "Edit";
+    avatarPencil.className = "member-avatar-pencil member-profile-change-action";
+    avatarPencil.textContent = "Change image";
+    avatarPencil.setAttribute("aria-label", "Change image");
+    avatarPencil.title = "Change image";
     avatarPencil.setAttribute("aria-haspopup", "menu");
     avatarPencil.setAttribute("aria-expanded", "false");
-    avatarPencil.appendChild(createMemberActionIcon("edit"));
 
     window.PluralBridge = window.PluralBridge || {};
     window.PluralBridge.memberAvatarMenuSequence = (window.PluralBridge.memberAvatarMenuSequence || 0) + 1;
@@ -1728,9 +1831,6 @@ function createMemberAccordion(member, options) {
     const pronouns = document.createElement("span");
     pronouns.className = "member-pronouns";
     pronouns.textContent = draftValues.pronouns || "";
-
-    const headerControls = document.createElement("span");
-    headerControls.className = "member-summary-controls";
 
     const sharingLabel = document.createElement("span");
     sharingLabel.className = "member-sharing-label";
@@ -1802,14 +1902,17 @@ function createMemberAccordion(member, options) {
     }
     summaryMain.appendChild(avatarWrap);
     summaryMain.appendChild(identity);
-    sharingLabel.appendChild(sharingControl);
-    headerControls.appendChild(sharingLabel);
+    sharingLabel.classList.add("member-header-visibility");
+    sharingLabel.replaceChildren(sharingControl);
+    let permissionLabel = null;
     if (previewHeader && window.PluralBridge.members && typeof window.PluralBridge.members.createPolicyDropdown === "function" && typeof window.PluralBridge.members.policyChoices === "function") {
-        const permissionLabel = document.createElement("span");
-        permissionLabel.className = "member-sharing-label";
-        permissionLabel.appendChild(document.createTextNode("Permissions:"));
+        permissionLabel = document.createElement("span");
+        permissionLabel.className = "member-sharing-label member-header-permissions";
         const permissionMenu = window.PluralBridge.members.createPolicyDropdown({
             label: "Permissions",
+            layout: "section",
+            heading: "Permissions:",
+            note: "What are you allowed to do.",
             choices: window.PluralBridge.members.policyChoices("permission", true),
             /**
              * Reads the permission draft for the permissions menu.
@@ -1862,18 +1965,19 @@ function createMemberAccordion(member, options) {
             event.preventDefault();
             event.stopPropagation();
         });
-        headerControls.appendChild(permissionLabel);
         cardDetails.paintPermission = permissionMenu.refresh;
     }
-    headerControls.appendChild(frontingButton);
-    headerControls.appendChild(chevron);
-
     if (previewHeader) {
         cardDetails.appendChild(colorStrip);
     }
     summary.appendChild(summaryMain);
     if (previewHeader) {
-        summary.appendChild(headerControls);
+        summary.appendChild(sharingLabel);
+        if (permissionLabel) {
+            summary.appendChild(permissionLabel);
+        }
+        summary.appendChild(frontingButton);
+        summary.appendChild(chevron);
     } else {
         summary.appendChild(chevron);
     }
@@ -1895,16 +1999,90 @@ function createMemberAccordion(member, options) {
     profilePanel.className = "member-profile-panel";
     profilePanel.setAttribute("aria-label", "Member profile fields");
 
-    const profileHeading = document.createElement("h3");
-    profileHeading.className = "me-section-heading";
-    profileHeading.textContent = "Profile";
+    const tabSequence = window.PluralBridge.memberSharingSequence;
+    const profileTabId = "member-profile-tab-" + tabSequence;
+    const settingsTabId = "member-settings-tab-" + tabSequence;
+    const profilePaneId = "member-profile-panel-" + tabSequence;
+    const settingsPaneId = "member-settings-panel-" + tabSequence;
+    const tabList = document.createElement("div");
+    tabList.className = "member-card-tabs";
+    tabList.setAttribute("role", "tablist");
+    tabList.setAttribute("aria-label", "Member card sections");
+    const profileTab = document.createElement("button");
+    profileTab.type = "button";
+    profileTab.className = "member-card-tab is-active";
+    profileTab.id = profileTabId;
+    profileTab.setAttribute("role", "tab");
+    profileTab.setAttribute("aria-selected", "true");
+    profileTab.setAttribute("aria-controls", profilePaneId);
+    profileTab.tabIndex = 0;
+    profileTab.textContent = "Profile";
+    const settingsTab = document.createElement("button");
+    settingsTab.type = "button";
+    settingsTab.className = "member-card-tab";
+    settingsTab.id = settingsTabId;
+    settingsTab.setAttribute("role", "tab");
+    settingsTab.setAttribute("aria-selected", "false");
+    settingsTab.setAttribute("aria-controls", settingsPaneId);
+    settingsTab.tabIndex = -1;
+    settingsTab.textContent = "Settings";
+    const cardTabs = [profileTab, settingsTab];
+    /**
+     * Shows one card tab and keeps the profile draft in place.
+     *
+     * @param {HTMLButtonElement} tab Profile or Settings.
+     * @returns {void} Nothing is returned.
+     */
+    function selectCardTab(tab) {
+        cardTabs.forEach(function (item) {
+            const selected = item === tab;
+            item.classList.toggle("is-active", selected);
+            item.setAttribute("aria-selected", selected ? "true" : "false");
+            item.tabIndex = selected ? 0 : -1;
+            const pane = document.getElementById(item.getAttribute("aria-controls"));
+            if (pane) {
+                pane.hidden = !selected;
+            }
+        });
+    }
+    cardTabs.forEach(function (tab) {
+        tab.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            selectCardTab(tab);
+        });
+    });
+    tabList.addEventListener("keydown", function (event) {
+        const index = cardTabs.indexOf(document.activeElement);
+        if (index < 0) {
+            return;
+        }
+        let next = index;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+            next = (index + 1) % cardTabs.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+            next = (index - 1 + cardTabs.length) % cardTabs.length;
+        } else if (event.key === "Home") {
+            next = 0;
+        } else if (event.key === "End") {
+            next = cardTabs.length - 1;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        selectCardTab(cardTabs[next]);
+        cardTabs[next].focus();
+    });
+    tabList.appendChild(profileTab);
+    tabList.appendChild(settingsTab);
 
     const profileFields = document.createElement("div");
     profileFields.className = "member-profile-fields";
 
     profileFields.appendChild(createMemberProfileFieldRow("Name", "displayName", draftValues.displayName, false));
     profileFields.appendChild(createMemberProfileFieldRow("Pronouns", "pronouns", draftValues.pronouns, false));
-    profileFields.appendChild(createMemberProfileFieldRow("Description", "description", draftValues.description, true));
+    const descriptionRow = createMemberProfileFieldRow("Description", "description", draftValues.description, true);
 
     const colorRow = document.createElement("div");
     colorRow.className = "member-profile-color-row";
@@ -1924,19 +2102,19 @@ function createMemberAccordion(member, options) {
     colorSwatch.appendChild(colorInput);
     const colorPencil = document.createElement("button");
     colorPencil.type = "button";
-    colorPencil.className = "member-profile-field-edit-button member-color-pencil";
-    colorPencil.setAttribute("aria-label", "Edit color");
+    colorPencil.className = "member-profile-field-edit-button member-color-pencil member-profile-change-action";
+    colorPencil.textContent = "Change color";
+    colorPencil.setAttribute("aria-label", "Change color");
     colorPencil.title = "Member color is not loaded. Choosing a color stores a preview only.";
-    colorPencil.appendChild(createMemberActionIcon("edit"));
     colorRow.appendChild(colorLabel);
-    colorRow.appendChild(colorSwatch);
-    colorRow.appendChild(colorPencil);
     if (previewHeader) {
         const colorHelp = document.createElement("p");
         colorHelp.className = "member-color-help";
         colorHelp.textContent = "Used to identify this member throughout the app.";
         colorRow.appendChild(colorHelp);
     }
+    colorRow.appendChild(colorSwatch);
+    colorRow.appendChild(colorPencil);
 
     const profileActions = document.createElement("div");
     profileActions.className = "member-profile-action-row";
@@ -1956,20 +2134,34 @@ function createMemberAccordion(member, options) {
     profileStatus.setAttribute("aria-live", "polite");
     profileStatus.textContent = "";
 
-    profilePanel.appendChild(profileHeading);
-    profilePanel.appendChild(profileFields);
-    if (previewHeader) {
-        const colorFooter = document.createElement("div");
-        colorFooter.className = "member-profile-color-footer";
-        colorFooter.appendChild(colorRow);
-        if (allowProfileEditing) {
-            colorFooter.appendChild(profileActions);
-        }
-        profilePanel.appendChild(colorFooter);
-    } else if (allowProfileEditing) {
-        profilePanel.appendChild(profileActions);
+    const profileFooter = document.createElement("div");
+    profileFooter.className = "member-profile-footer";
+    profileFooter.appendChild(profileStatus);
+    if (allowProfileEditing) {
+        profileFooter.appendChild(profileActions);
     }
-    profilePanel.appendChild(profileStatus);
+
+    const tabContent = document.createElement("div");
+    tabContent.className = "member-card-tab-content";
+    const profilePane = document.createElement("div");
+    profilePane.className = "member-card-profile-pane";
+    profilePane.id = profilePaneId;
+    profilePane.setAttribute("role", "tabpanel");
+    profilePane.setAttribute("aria-labelledby", profileTabId);
+    profilePane.appendChild(profileFields);
+    profilePane.appendChild(descriptionRow);
+    profilePane.appendChild(colorRow);
+    const settingsPane = document.createElement("div");
+    settingsPane.className = "member-card-settings-pane";
+    settingsPane.id = settingsPaneId;
+    settingsPane.setAttribute("role", "tabpanel");
+    settingsPane.setAttribute("aria-labelledby", settingsTabId);
+    settingsPane.hidden = true;
+    tabContent.appendChild(profilePane);
+    tabContent.appendChild(settingsPane);
+    profilePanel.appendChild(tabList);
+    profilePanel.appendChild(tabContent);
+    profilePanel.appendChild(profileFooter);
 
     const jsonBlock = document.createElement("pre");
     jsonBlock.className = "member-json json-output";
@@ -2020,6 +2212,9 @@ function createMemberAccordion(member, options) {
 
         if (previewHeader) {
             chevron.classList.toggle("is-expanded", cardDetails.open);
+        }
+        if (cardDetails.open) {
+            scheduleDescriptionMeasure();
         }
     });
 
@@ -2523,16 +2718,26 @@ function createMemberAccordion(member, options) {
             return option;
         });
         sharingButton.replaceChildren();
-        sharingButton.appendChild(sharingOutlineIcon(choice.icon));
+        sharingButton.classList.add("member-header-menu");
+        const heading = document.createElement("span");
+        heading.className = "member-header-menu-heading";
+        const headingText = document.createElement("span");
+        headingText.textContent = "Visible to:";
+        const menuChevron = document.createElement("span");
+        menuChevron.className = "member-sharing-chevron member-header-menu-chevron" + (sharingList.hidden ? "" : " is-open");
+        menuChevron.setAttribute("aria-hidden", "true");
+        menuChevron.appendChild(sharingOutlineIcon("chevron"));
+        heading.appendChild(headingText);
+        heading.appendChild(menuChevron);
+        const note = document.createElement("span");
+        note.className = "member-header-menu-note";
+        note.textContent = "Who can see you.";
         const value = document.createElement("span");
         value.className = "member-sharing-value";
         value.textContent = choice.label;
+        sharingButton.appendChild(heading);
+        sharingButton.appendChild(note);
         sharingButton.appendChild(value);
-        const menuChevron = document.createElement("span");
-        menuChevron.className = "member-sharing-chevron" + (sharingList.hidden ? "" : " is-open");
-        menuChevron.setAttribute("aria-hidden", "true");
-        menuChevron.appendChild(sharingOutlineIcon("chevron"));
-        sharingButton.appendChild(menuChevron);
         if (!draftValues.visibilityKnown) {
             sharingButton.title = "Visibility is not loaded.";
         } else if (draftValues.visibilityInherit === true) {
@@ -2556,14 +2761,23 @@ function createMemberAccordion(member, options) {
         }
 
         const rect = sharingButton.getBoundingClientRect();
+        const maxWidth = Math.max(180, window.innerWidth - 16);
+        sharingList.style.minWidth = "180px";
+        sharingList.style.width = "max-content";
+        sharingList.style.maxWidth = maxWidth + "px";
+        const listWidth = sharingList.offsetWidth;
         const listHeight = sharingList.offsetHeight;
+        let left = rect.left;
+        if (left + listWidth > window.innerWidth - 8) {
+            left = window.innerWidth - listWidth - 8;
+        }
+        left = Math.max(8, left);
         let top = rect.bottom + 4;
         if (top + listHeight > window.innerHeight - 8) {
             top = Math.max(8, rect.top - listHeight - 4);
         }
-        sharingList.style.left = Math.max(8, rect.left) + "px";
+        sharingList.style.left = left + "px";
         sharingList.style.top = top + "px";
-        sharingList.style.width = rect.width + "px";
     }
 
     /**
@@ -3109,6 +3323,8 @@ function createMemberAccordion(member, options) {
         document.addEventListener("pointerdown", dismissAvatarMenu, true);
         window.addEventListener("resize", placeSharingList);
         window.addEventListener("resize", placeAvatarMenu);
+        window.addEventListener("resize", measureDescriptionOnResize);
+        document.addEventListener("pointerdown", completeDescriptionOnPointerDown, true);
         window.addEventListener("scroll", placeSharingList, true);
         window.addEventListener("scroll", placeAvatarMenu, true);
         /**
@@ -3274,6 +3490,8 @@ function createMemberAccordion(member, options) {
                     document.removeEventListener("pointerdown", dismissAvatarMenu, true);
                     window.removeEventListener("resize", placeSharingList);
                     window.removeEventListener("resize", placeAvatarMenu);
+                    window.removeEventListener("resize", measureDescriptionOnResize);
+                    document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
                     window.removeEventListener("scroll", placeSharingList, true);
                     window.removeEventListener("scroll", placeAvatarMenu, true);
                     removalObserver.disconnect();
@@ -3281,6 +3499,47 @@ function createMemberAccordion(member, options) {
             });
             removalObserver.observe(document.body, { childList: true, subtree: true });
         });
+    } else {
+        window.addEventListener("resize", measureDescriptionOnResize);
+        document.addEventListener("pointerdown", completeDescriptionOnPointerDown, true);
+        queueMicrotask(function () {
+            if (!cardDetails.isConnected || !document.body) {
+                return;
+            }
+            const removalObserver = new MutationObserver(function () {
+                if (!cardDetails.isConnected) {
+                    window.removeEventListener("resize", measureDescriptionOnResize);
+                    document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
+                    removalObserver.disconnect();
+                }
+            });
+            removalObserver.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+
+    /**
+     * Remeasures the description preview after the card width changes.
+     * @returns {void} Nothing is returned.
+     */
+    function measureDescriptionOnResize() {
+        scheduleDescriptionMeasure();
+    }
+
+    /**
+     * Ends description editing when the pointer starts outside its row.
+     * Clicks inside the editor, including its scrollbar, leave the textarea in place.
+     *
+     * @param {PointerEvent} event Pointer down anywhere in the document.
+     * @returns {void} Nothing is returned.
+     */
+    function completeDescriptionOnPointerDown(event) {
+        if (!activeEdit || activeEdit.fieldName !== "description") {
+            return;
+        }
+        if (event.target && (event.target === activeEdit.editor || activeEdit.editor.contains(event.target))) {
+            return;
+        }
+        closeActiveEditor(true);
     }
 
     paintPreviewControls();

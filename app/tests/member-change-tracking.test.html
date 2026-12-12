@@ -71,6 +71,7 @@
             }
         };
     </script>
+    <script src="../src/js/account-screens.js"></script>
     <script src="../src/js/member-card.js"></script>
     <script src="../src/js/legacy-app.js"></script>
     <script>
@@ -446,14 +447,18 @@
                 function dangerShadow(element) {
                     return getComputedStyle(element).boxShadow;
                 }
+                var nameLabel = row(card, "Name").querySelector(".member-profile-field-label");
                 document.documentElement.setAttribute("data-theme", "light");
+                var lightLabel = getComputedStyle(nameLabel).color;
                 var lightShadow = dangerShadow(nameValue);
                 var lightCard = dangerShadow(card);
                 document.documentElement.removeAttribute("data-theme");
+                var darkLabel = getComputedStyle(nameLabel).color;
                 var darkShadow = dangerShadow(nameValue);
                 var darkCard = dangerShadow(card);
-                check(lightShadow.indexOf("220, 38, 38") >= 0 && lightShadow.indexOf("inset") >= 0, "light theme draws an explicit red mark inside the control");
-                check(darkShadow.indexOf("220, 38, 38") >= 0 && darkShadow.indexOf("inset") >= 0, "dark theme draws an explicit red mark inside the control");
+                check(lightLabel === "rgb(220, 38, 38)", "light theme colors the changed field label");
+                check(darkLabel === "rgb(220, 38, 38)", "dark theme colors the changed field label");
+                check(lightShadow.indexOf("220, 38, 38") < 0 && darkShadow.indexOf("220, 38, 38") < 0, "the changed field value has no red outline");
                 check(lightCard.indexOf("220, 38, 38") < 0 && darkCard.indexOf("220, 38, 38") < 0, "the card itself has no red frame");
 
                 var prompt = await openLeave(other);
@@ -839,8 +844,8 @@
                 var frameCard = makeCard(member("13131313-1313-1313-1313-131313131313", "Nia"), true);
                 var shortDescription = row(frameCard, "Description").querySelector(".member-profile-field-value");
                 var shortDescriptionHeight = shortDescription.getBoundingClientRect().height;
-                check(parseFloat(getComputedStyle(shortDescription).minHeight) >= 120 && shortDescriptionHeight + 1 >= parseFloat(getComputedStyle(shortDescription).minHeight),
-                    "a short description keeps the expanded minimum height");
+                check(parseFloat(getComputedStyle(shortDescription).maxHeight) > 0 && shortDescriptionHeight <= parseFloat(getComputedStyle(shortDescription).maxHeight) + 1,
+                    "a short description stays within the compact preview");
 
                 typeField(frameCard, "Name", "Nia Extra");
                 await tick();
@@ -866,25 +871,44 @@
                 var descriptionHeight = descriptionEditor.getBoundingClientRect().height;
                 descriptionEditor.blur();
                 await tick();
-                check(descriptionEditor.isConnected, "Description stays open when focus leaves it");
-                check(descriptionEditor.getBoundingClientRect().height === descriptionHeight && descriptionHeight > 0, "Description keeps its expanded height");
-                check(descriptionEditor.classList.contains(changes.modifiedClass), "Description stays marked after blur");
-                check(descriptionEditor.value === "Longer description", "Description keeps its draft after blur");
-                check(descriptionEditor.getBoundingClientRect().height + 1 >= shortDescriptionHeight, "blur does not shrink the description editor");
+                var descriptionReading = row(frameCard, "Description").querySelector(".member-profile-field-value");
+                check(!descriptionEditor.isConnected && descriptionReading, "leaving Description closes the editor");
+                check(descriptionReading.classList.contains(changes.modifiedClass), "Description stays marked after blur");
+                check(descriptionReading.textContent === "Longer description", "Description keeps its draft after blur");
+                check(descriptionHeight > 0, "the description editor had a height before it closed");
+                row(frameCard, "Description").querySelector(".member-profile-field-edit-button").click();
+                await tick();
+                descriptionEditor = row(frameCard, "Description").querySelector(".member-profile-field-editor");
                 descriptionEditor.value = new Array(14).join("Line of description text.\n");
                 descriptionEditor.dispatchEvent(new Event("input", { bubbles: true }));
                 var grownDescriptionHeight = descriptionEditor.getBoundingClientRect().height;
                 check(grownDescriptionHeight > shortDescriptionHeight, "a longer description grows past the minimum");
-                row(frameCard, "Name").querySelector(".member-profile-field-edit-button").click();
+                descriptionEditor.blur();
                 await tick();
                 var longDescription = row(frameCard, "Description").querySelector(".member-profile-field-value");
                 check(longDescription.textContent.indexOf("\n") >= 0, "the displayed description keeps paragraph breaks");
-                check(longDescription.getBoundingClientRect().height > shortDescriptionHeight, "the displayed description grows with longer text");
-                check(longDescription.getBoundingClientRect().height + 1 >= parseFloat(getComputedStyle(longDescription).minHeight), "the displayed description stays at least the minimum");
+                check(longDescription.scrollHeight + 1 >= longDescription.clientHeight, "the displayed description keeps its text in the preview");
+                var more = row(frameCard, "Description").querySelector(".member-description-more");
+                if (longDescription.scrollHeight > longDescription.clientHeight + 1) {
+                    check(more && more.hidden === false && more.textContent === "More", "More appears when the description overflows");
+                    check(longDescription.classList.contains("is-overflowing"), "an overflowing description fades its preview");
+                    more.click();
+                    await tick();
+                    check(!row(frameCard, "Description").querySelector(".member-profile-field-editor"), "More does not open the description editor");
+                    check(longDescription.classList.contains("is-expanded-reading") && more.textContent === "Less", "More expands the description reading state");
+                    more.click();
+                    check(!longDescription.classList.contains("is-expanded-reading") && more.textContent === "More", "Less collapses the description reading state");
+                    check(longDescription.classList.contains(changes.modifiedClass), "reading expansion does not clear the description marker");
+                } else {
+                    check(more && more.hidden === true, "More stays hidden when the description fits");
+                }
                 typeField(frameCard, "Description", "Longer description");
                 await tick();
                 descriptionEditor = row(frameCard, "Description").querySelector(".member-profile-field-editor");
                 check(descriptionEditor.getBoundingClientRect().height + 1 >= shortDescriptionHeight, "reopening the editor does not shrink it below the minimum");
+                descriptionEditor.blur();
+                await tick();
+                descriptionEditor = row(frameCard, "Description").querySelector(".member-profile-field-value");
 
                 var frame = frameCard.querySelector(".member-avatar-wrap");
                 var frameFile = frameCard.querySelector("input[type='file']");
@@ -900,25 +924,30 @@
                 frameCard.querySelector(".member-avatar-placeholder").click();
                 await tick();
                 await tick();
-                check(chooserClicks === 1, "clicking the avatar opens the chooser");
+                check(chooserClicks === 0, "clicking the avatar image does not open the chooser");
+                check(frameCard.querySelector(".member-avatar-menu").hidden === true, "clicking the avatar image leaves the menu closed");
                 check(!dialog() || !dialog().open, "clicking the avatar does not open the leave prompt");
                 check(frameCard.open === true, "clicking the avatar does not toggle the card");
                 frameCard.querySelector(".member-avatar-pencil").click();
-                check(chooserClicks === 2, "clicking the avatar pencil opens the chooser");
+                check(frameCard.querySelector(".member-avatar-menu").hidden === false, "Change image opens the avatar menu");
+                frameCard.querySelector(".member-avatar-menu-item").click();
+                check(chooserClicks === 1, "Upload a photo opens the chooser");
                 check(!dialog() || !dialog().open, "clicking the pencil does not open the leave prompt");
-                check(descriptionEditor.isConnected && descriptionEditor.classList.contains(changes.modifiedClass), "the description editor stays marked");
+                check(descriptionEditor.isConnected && descriptionEditor.classList.contains(changes.modifiedClass), "the description draft stays marked");
 
                 frameFile.dispatchEvent(new Event("change", { bubbles: true }));
                 check(!frame.classList.contains(changes.modifiedClass), "cancelling the chooser does not mark the avatar");
-                check(descriptionEditor.value === "Longer description" && descriptionEditor.classList.contains(changes.modifiedClass), "cancelling the chooser leaves the description draft and marker");
+                check(descriptionEditor.textContent === "Longer description" && descriptionEditor.classList.contains(changes.modifiedClass), "cancelling the chooser leaves the description draft and marker");
 
                 await chooseAvatar(frameFile, "nia.png");
                 check(frame.classList.contains(changes.modifiedClass), "choosing an avatar marks the avatar frame");
                 check(frame.querySelector(".member-avatar-image"), "the avatar frame stays marked after it repaints");
                 var frameShadow = getComputedStyle(frame).boxShadow;
                 var descriptionShadow = getComputedStyle(descriptionEditor).boxShadow;
+                var descriptionLabel = row(frameCard, "Description").querySelector(".member-profile-field-label");
                 check(frameShadow.indexOf("220, 38, 38") >= 0 && frameShadow.indexOf("inset") >= 0, "the avatar frame uses an inset red border");
-                check(descriptionShadow.indexOf("220, 38, 38") >= 0 && descriptionShadow.indexOf("inset") >= 0, "the description editor keeps its inset red border");
+                check(getComputedStyle(descriptionLabel).color === "rgb(220, 38, 38)", "a changed description colors its label");
+                check(descriptionShadow.indexOf("220, 38, 38") < 0, "the description reading text has no red outline");
 
                 var frameDestination = makeCard(member("14141414-1414-1414-1414-141414141414", "Ola"), false);
                 frameDestination.querySelector(".member-name").click();
@@ -928,7 +957,7 @@
                 await tick();
                 check(!dialog().open, "dismissal closes the prompt");
                 check(frame.classList.contains(changes.modifiedClass) && descriptionEditor.classList.contains(changes.modifiedClass), "dismissal keeps the visible markers");
-                check(descriptionEditor.value === "Longer description", "dismissal keeps the description draft");
+                check(descriptionEditor.textContent === "Longer description", "dismissal keeps the description draft");
 
                 frameDestination.querySelector(".member-name").click();
                 await tick();
@@ -939,8 +968,8 @@
                 check(frameDestination.open === false, "Keep editing cancels the navigation");
                 check(frame.classList.contains(changes.modifiedClass) && descriptionEditor.classList.contains(changes.modifiedClass), "Keep editing leaves every marker visible");
                 check(getComputedStyle(frame).boxShadow.indexOf("220, 38, 38") >= 0, "Keep editing leaves the avatar border");
-                check(getComputedStyle(descriptionEditor).boxShadow.indexOf("220, 38, 38") >= 0, "Keep editing leaves the description border");
-                check(descriptionEditor.value === "Longer description", "Keep editing leaves the description draft");
+                check(getComputedStyle(row(frameCard, "Description").querySelector(".member-profile-field-label")).color === "rgb(220, 38, 38)", "Keep editing leaves the description label marked");
+                check(descriptionEditor.textContent === "Longer description", "Keep editing leaves the description draft");
 
                 frameCard.querySelector(".member-profile-save-button").click();
                 await tick();
@@ -1119,6 +1148,82 @@
                 check(!frontCard.querySelector(".member-avatar-image"), "Cancel restores the saved avatar image");
                 check(!frontCard.querySelector(".member-card-fronting").classList.contains(changes.modifiedClass), "Cancel clears the failed fronting marker");
                 check(changes.names(frontCard).indexOf("Name") < 0, "Cancel restores the name draft");
+
+                var actionCard = makeCard(member("14141414-1414-1414-1414-141414141414", "Gus"), true);
+                check(row(actionCard, "Name").querySelector(".member-profile-field-edit-button").textContent === "Change name", "Name has Change name");
+                check(row(actionCard, "Pronouns").querySelector(".member-profile-field-edit-button").textContent === "Change pronouns", "Pronouns has Change pronouns");
+                check(row(actionCard, "Description").querySelector(".member-profile-field-edit-button svg") !== null, "Description keeps its pencil");
+                check(actionCard.querySelector(".member-avatar-pencil").textContent === "Change image", "Change image uses the avatar action");
+                check(actionCard.querySelector(".member-color-pencil").textContent === "Change color", "Change color uses the color action");
+                check(actionCard.querySelector(".member-card-sharing").textContent.indexOf("Visible to:") >= 0, "visibility heading stays on its control");
+                check(actionCard.querySelector(".member-card-sharing").textContent.indexOf("Who can see you.") >= 0, "visibility explanation stays on its control");
+                var wasOpen = actionCard.open;
+                actionCard.querySelector(".member-card-sharing").click();
+                check(actionCard.open === wasOpen, "a visibility click does not toggle the card");
+                actionCard.querySelector(".member-card-fronting").click();
+                check(actionCard.open === wasOpen, "a Fronting click does not toggle the card");
+                typeField(actionCard, "Name", "Gus Two");
+                await tick();
+                var nameLabel = row(actionCard, "Name").querySelector(".member-profile-field-label");
+                check(nameLabel && !nameLabel.classList.contains(changes.modifiedClass), "the dirty marker stays on the name control");
+                check(row(actionCard, "Name").querySelector(".pb-control-modified") !== null, "the name control is marked for its label");
+                var settingsTab = Array.prototype.find.call(actionCard.querySelectorAll("[role='tab']"), function (button) {
+                    return button.textContent === "Settings";
+                });
+                var profileTab = Array.prototype.find.call(actionCard.querySelectorAll("[role='tab']"), function (button) {
+                    return button.textContent === "Profile";
+                });
+                settingsTab.click();
+                await tick();
+                check(!dialog() || !dialog().open, "Settings does not ask to leave the card");
+                check(!document.querySelector(".account-screen"), "Settings stays inside the member card");
+                check(actionCard.querySelector(".member-card-settings-pane").hidden === false, "Settings shows its panel");
+                check(actionCard.querySelector(".member-card-profile-pane").hidden === true, "Settings hides the profile panel");
+                check(row(actionCard, "Name").querySelector(".member-profile-field-editor").value === "Gus Two", "switching tabs keeps the name draft");
+                profileTab.click();
+                check(actionCard.querySelector(".member-card-profile-pane").hidden === false, "Profile shows its panel again");
+                check(row(actionCard, "Name").querySelector(".member-profile-field-editor").value === "Gus Two", "returning to Profile keeps the name draft");
+                settingsTab.focus();
+                settingsTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+                check(profileTab.getAttribute("aria-selected") === "true", "ArrowLeft selects Profile");
+
+                typeField(actionCard, "Description", "Outside draft");
+                await tick();
+                actionCard.querySelector(".member-card-fronting").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+                await tick();
+                var outsideDescription = row(actionCard, "Description").querySelector(".member-profile-field-value");
+                check(outsideDescription && outsideDescription.textContent === "Outside draft", "clicking outside Description keeps its draft");
+                check(!row(actionCard, "Description").querySelector(".member-profile-field-editor"), "clicking outside Description ends editing");
+                actionCard.querySelector(".member-profile-cancel-button").click();
+                await tick();
+                check(row(actionCard, "Description").querySelector(".member-profile-field-value").textContent === "First", "Cancel restores the description draft");
+                check(row(actionCard, "Name").querySelector(".member-profile-field-value").textContent === "Gus", "Cancel restores the name draft");
+
+                var readRecord = member("17171717-1717-1717-1717-171717171717", "Ro");
+                readRecord.description = new Array(14).join("Readable description line.\n");
+                var readCard = window.PluralBridge.createMemberAccordion(readRecord, {
+                    previewHeader: true,
+                    allowProfileEditing: false
+                });
+                readCard.open = true;
+                host.appendChild(readCard);
+                var readValue = row(readCard, "Description").querySelector(".member-profile-field-value");
+                var readMore = row(readCard, "Description").querySelector(".member-description-more");
+                check(!row(readCard, "Description").querySelector(".member-profile-field-edit-button"), "a read-only description has no pencil");
+                check(readMore !== null, "a read-only description can expand");
+                if (readValue.scrollHeight > readValue.clientHeight + 1) {
+                    readMore.click();
+                    check(readValue.classList.contains("is-expanded-reading") && readMore.textContent === "Less", "More expands a read-only description");
+                    check(!row(readCard, "Description").querySelector(".member-profile-field-editor"), "More stays in reading mode");
+                    readMore.click();
+                    check(!readValue.classList.contains("is-expanded-reading") && readMore.textContent === "More", "Less collapses a read-only description");
+                }
+
+                var menuCard = makeCard(member("18181818-1818-1818-1818-181818181818", "Vi"), true);
+                menuCard.querySelector(".member-card-sharing").click();
+                var sharingMenu = menuCard.querySelector(".member-sharing-list");
+                check(sharingMenu.hidden === false && sharingMenu.offsetWidth >= 180, "the visibility menu is at least 180px wide");
+                check(parseFloat(sharingMenu.style.left) + sharingMenu.offsetWidth <= window.innerWidth - 8 + 1, "the visibility menu stays inside the viewport");
 
                 document.getElementById("result").textContent = failures.length
                     ? "FAIL\n" + failures.join("\n")

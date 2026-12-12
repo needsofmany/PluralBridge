@@ -268,10 +268,12 @@ public sealed class MeControllerProofCountTests
 		var colorGuard = addDialog.IndexOf("if (!memberOnly) {", StringComparison.Ordinal);
 		Assert.True(colorGuard >= 0);
 		Assert.Contains("colorCopy.textContent = \"Select your color\"", addDialog.Substring(colorGuard, 280), StringComparison.Ordinal);
-		var sharingRule = style.IndexOf(".member-card-preview .member-card-sharing,", StringComparison.Ordinal);
+		var sharingRule = style.IndexOf(".member-card-preview .member-header-menu,", StringComparison.Ordinal);
 		Assert.True(sharingRule >= 0);
-		Assert.Contains("width: 11.5rem;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
-		Assert.Contains("height: 2.75rem;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
+		Assert.Contains("width: 100%;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
+		Assert.Contains("height: auto;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
+		Assert.Contains("max-width: 16rem;", style.Substring(sharingRule, 640), StringComparison.Ordinal);
+		Assert.DoesNotContain("11.5rem", style.Substring(sharingRule, 640), StringComparison.Ordinal);
 		Assert.DoesNotContain("15.5rem", style.Substring(sharingRule, 640), StringComparison.Ordinal);
 		Assert.Contains("inlineMembers: true", addDialog, StringComparison.Ordinal);
 		var treeFile = File.ReadAllText(AppSource("js", "dialog-tree.js"));
@@ -323,7 +325,7 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("font-weight: 400;", anchor.Substring(anchorRule, 220), StringComparison.Ordinal);
 		var labelRule = style.IndexOf(".member-profile-field-label {", StringComparison.Ordinal);
 		Assert.True(labelRule >= 0);
-		Assert.Contains("font-weight: 400;", style.Substring(labelRule, 220), StringComparison.Ordinal);
+		Assert.Contains("font-weight: 700;", style.Substring(labelRule, 220), StringComparison.Ordinal);
 		Assert.DoesNotContain("font-weight: 800;", style.Substring(labelRule, 220), StringComparison.Ordinal);
 		Assert.Contains("color-mix(in srgb, var(--pb-button-bg) 88%, white)", style, StringComparison.Ordinal);
 		Assert.Contains("color-mix(in srgb, var(--pb-button-bg) 88%, black)", style, StringComparison.Ordinal);

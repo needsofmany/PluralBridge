@@ -293,7 +293,21 @@ window.PluralBridge.policyDropdown = (function () {
                 list.appendChild(option);
                 return option;
             });
-            button.replaceChildren(policyOutlineIcon(policyIconKind(choice)), value, policyChevron(!list.hidden));
+            if (options && options.layout === "section") {
+                const heading = document.createElement("span");
+                heading.className = "member-header-menu-heading";
+                const headingText = document.createElement("span");
+                headingText.textContent = options.heading || "Permissions:";
+                heading.appendChild(headingText);
+                heading.appendChild(policyChevron(!list.hidden));
+                const note = document.createElement("span");
+                note.className = "member-header-menu-note";
+                note.textContent = options.note || "";
+                button.classList.add("member-header-menu");
+                button.replaceChildren(heading, note, value);
+            } else {
+                button.replaceChildren(policyOutlineIcon(policyIconKind(choice)), value, policyChevron(!list.hidden));
+            }
         }
 
         /**
@@ -303,14 +317,23 @@ window.PluralBridge.policyDropdown = (function () {
          */
         function place() {
             const rect = button.getBoundingClientRect();
+            const maxWidth = Math.max(180, window.innerWidth - 16);
+            list.style.minWidth = "180px";
+            list.style.maxWidth = maxWidth + "px";
+            list.style.width = Math.min(maxWidth, Math.max(rect.width, 180)) + "px";
+            const listWidth = list.offsetWidth;
             const height = list.offsetHeight;
+            let left = rect.left;
+            if (left + listWidth > window.innerWidth - 8) {
+                left = window.innerWidth - listWidth - 8;
+            }
+            left = Math.max(8, left);
             let top = rect.bottom + 4;
             if (top + height > window.innerHeight - 8) {
                 top = Math.max(8, rect.top - height - 4);
             }
-            list.style.left = Math.max(8, rect.left) + "px";
+            list.style.left = left + "px";
             list.style.top = top + "px";
-            list.style.width = Math.max(rect.width, 180) + "px";
         }
 
         /**

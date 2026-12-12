@@ -1127,14 +1127,77 @@
 }
 
 /* Field-local member profile editing.
-   Name and Pronouns use a static surface with the same height, padding, and border as the short editor.
-   The description surface and its textarea share an 8rem minimum. field-sizing lets the textarea grow with its text.
-   The pencil stays out of the way until the row is hovered, focused, or being edited. */
+   Name and Pronouns stack a label, value, and Change link.
+   Description is plain reading text until its pencil opens the editor. */
 
 .member-profile-panel {
-	display: grid;
-	gap: 0.15rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 	padding: 0.2rem 0 0.15rem;
+}
+
+.member-card-tabs {
+	display: flex;
+	gap: 1rem;
+}
+
+.member-card-tab {
+	padding: 0 0 0.15rem;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-muted);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+.member-card-tab.is-active {
+	color: var(--pb-text-strong);
+	border-bottom-color: currentColor;
+}
+
+.member-card-tab:focus-visible,
+.member-description-more:focus-visible,
+.member-profile-change-action:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-card-profile-pane {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	column-gap: 1.5rem;
+	row-gap: 0.85rem;
+	align-items: start;
+}
+
+.member-card-profile-pane > .member-profile-fields {
+	grid-column: 1;
+}
+
+.member-card-profile-pane > .member-profile-color-row {
+	grid-column: 2;
+	grid-row: 1;
+}
+
+.member-card-profile-pane > .member-profile-field-row {
+	grid-column: 1 / -1;
+	grid-row: 2;
+}
+
+.member-profile-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.member-profile-footer .member-profile-action-row {
+	margin-top: 0;
+	margin-left: auto;
 }
 
 	.member-profile-panel .me-section-heading {
@@ -1146,19 +1209,21 @@
 	}
 
 .member-profile-fields {
-	display: grid;
-	gap: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
 }
 
 .member-profile-field-row {
-	display: grid;
-	grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr) 1.45rem;
-	align-items: center;
-	gap: 0.45rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.15rem;
+	width: 100%;
 	min-height: 0;
-	padding: 0.08rem 0.35rem;
-	border-radius: 0.55rem;
-	transition: background-color 120ms ease;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
 }
 
 	.member-profile-field-row:hover,
@@ -1175,12 +1240,18 @@
 		}
 
 .member-profile-field-label {
-	color: var(--pb-text-muted);
+	color: var(--pb-text-strong);
 	font-family: inherit;
 	font-size: 0.8125rem;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: 0;
 	line-height: 1.15;
+}
+
+.member-card .member-profile-field-row:has(.pb-control-modified) .member-profile-field-label,
+.member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
+.member-card .member-header-menu.pb-control-modified .member-header-menu-heading {
+	color: #dc2626;
 }
 
 .member-profile-field-value {
@@ -1194,7 +1265,6 @@
 	overflow-wrap: anywhere;
 }
 
-.member-profile-field-value-long,
 .member-profile-field-textarea {
 	box-sizing: border-box;
 	min-height: 8rem;
@@ -1202,8 +1272,64 @@
 
 .member-profile-field-value-long {
 	display: block;
-	line-height: 1.22;
+	box-sizing: border-box;
+	min-height: 0;
+	max-height: 4.5rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	line-height: 1.35;
 	white-space: pre-wrap;
+	overflow: hidden;
+	resize: none;
+}
+
+.member-profile-field-value-long.is-expanded-reading {
+	max-height: none;
+	overflow: visible;
+}
+
+.member-profile-field-value-long.is-overflowing {
+	-webkit-mask-image: linear-gradient(#000 62%, transparent);
+	mask-image: linear-gradient(#000 62%, transparent);
+}
+
+.member-profile-field-value.is-empty,
+.member-card .member-name.is-empty,
+.member-card .member-pronouns.is-empty {
+	color: var(--pb-text-muted);
+	font-style: italic;
+}
+
+.member-description-heading {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.member-description-more,
+.member-profile-change-action {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-muted);
+	font: inherit;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	text-decoration: underline;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.member-card .member-profile-field-value.pb-control-modified,
+.member-card .member-profile-field-editor.pb-control-modified,
+.member-card .member-color-swatch.pb-control-modified,
+.member-card .member-header-menu.pb-control-modified {
+	box-shadow: none;
 }
 
 .member-profile-field-edit-button {
@@ -1249,6 +1375,17 @@
 		transform: none;
 	}
 
+.member-description-heading .member-profile-field-edit-button,
+.member-profile-change-action {
+	opacity: 1;
+	pointer-events: auto;
+	width: auto;
+	min-width: 0;
+	height: auto;
+	background: transparent;
+	box-shadow: none;
+}
+
 .member-profile-field-editor {
 	width: 100%;
 	min-width: 0;
@@ -1273,13 +1410,13 @@
 
 .member-profile-field-value-short {
 	display: block;
-	box-sizing: content-box;
-	height: 2.15rem;
-	padding: 0.45rem 0.55rem;
-	border: 1px solid var(--pb-accent-55);
-	border-radius: 0.45rem;
-	background: var(--pb-surface-overlay);
-	line-height: 1.45;
+	box-sizing: border-box;
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	line-height: 1.35;
 }
 
 .member-profile-field-textarea {
@@ -2122,15 +2259,15 @@
 	}
 }
 
-/* Preview card summary.
-   This three-column grid reserves a strip column. A later rule removes that column and pins the strip to the card instead. */
+/* Preview card summary. Identity, visibility, and permissions share the row with Fronting and the chevron. */
 .member-card-preview > .member-summary {
 	display: grid;
-	grid-template-columns: 0.42rem minmax(8rem, 1fr) minmax(0, max-content);
-	align-items: stretch;
-	gap: 0.55rem;
-	min-height: 3.2rem;
-	padding: 1px 0.65rem 1px 0;
+	grid-template-columns: minmax(0, 28%) minmax(0, 22%) minmax(0, 1fr) auto auto;
+	align-items: start;
+	column-gap: 1rem;
+	row-gap: 0.55rem;
+	min-height: 0;
+	padding: 0.45rem 0.65rem 0.45rem 0.9rem;
 }
 
 .member-color-strip,
@@ -2169,10 +2306,6 @@
 	height: calc(100% - 2px);
 	margin: 1px 0;
 	padding: 3px;
-}
-
-.member-card-preview .member-avatar-wrap {
-	grid-template: 4.25rem / 4.25rem;
 }
 
 .member-card-preview .member-avatar-placeholder,
@@ -2329,6 +2462,30 @@
 	pointer-events: auto;
 }
 
+.member-card-preview .member-avatar-wrap {
+	grid-template-rows: 4.25rem auto;
+	grid-template-columns: max-content;
+	height: auto;
+	align-self: start;
+}
+
+.member-card .member-avatar-pencil,
+.member-card .member-color-pencil {
+	position: static;
+	opacity: 1;
+	pointer-events: auto;
+	width: auto;
+	height: auto;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	text-decoration: underline;
+	white-space: nowrap;
+}
+
 .member-avatar-file,
 .member-color-input {
 	position: absolute;
@@ -2363,31 +2520,44 @@
 	position: relative;
 }
 
-/* Visible to uses the same 11.5rem by 2.75rem box as Permissions and Fronting. */
-.member-card-preview .member-card-sharing,
-.member-card-preview .member-card-sharing:hover,
-.member-card-preview .member-card-sharing:focus,
-.member-card-preview .member-card-sharing:focus-visible,
-.member-card-preview .member-card-sharing[aria-expanded="true"] {
-	display: inline-flex;
-	flex: 0 0 11.5rem;
-	align-items: center;
-	justify-content: center;
+/* Visible to and Permissions are readable header sections, not fixed boxes. */
+.member-card-preview .member-header-menu,
+.member-card-preview .member-header-menu:hover,
+.member-card-preview .member-header-menu:focus,
+.member-card-preview .member-header-menu:focus-visible,
+.member-card-preview .member-header-menu[aria-expanded="true"] {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
 	box-sizing: border-box;
-	width: 11.5rem;
-	height: 2.75rem;
-	gap: 0.4rem;
-	padding: 0 0.7rem;
-	border: 1px solid var(--pb-accent-45);
-	border-radius: 0.7rem;
-	background: var(--pb-card-control-bg);
+	width: 100%;
+	max-width: 16rem;
+	height: auto;
+	gap: 0.05rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-family: inherit;
 	font-size: 0.8125rem;
 	font-weight: 400;
 	letter-spacing: 0;
-	white-space: nowrap;
+	white-space: normal;
+	text-align: left;
+}
+
+.member-header-menu-heading {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-weight: 600;
+}
+
+.member-header-menu-note {
+	color: var(--pb-text-muted);
+	font-size: 0.75rem;
 }
 
 .member-sharing-chevron {
@@ -2429,6 +2599,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
+	white-space: nowrap;
 	min-height: 2.4rem;
 	padding: 0 0.7rem;
 	border-radius: 0.45rem;
@@ -2485,23 +2656,24 @@
 	overflow-wrap: anywhere;
 }
 
-/* The control declares a normal 1px border. Pressed true uses the button colors. Mixed and false use the card-control background.
-   The red modified-control indicator is separate from this normal border. */
+/* One box for Fronting, Not fronting, and Not loaded. The icon stays at the same inset in every state.
+   Pressed true only changes the fill. The legacy button rule's accent outline does not apply here.
+   Keyboard focus is restored below on :focus-visible. */
 .member-card-preview .member-card-fronting,
 .member-card-preview .member-card-fronting:hover,
 .member-card-preview .member-card-fronting:focus,
-.member-card-preview .member-card-fronting:focus-visible,
 .member-card-preview .member-card-fronting[aria-pressed="false"],
-.member-card-preview .member-card-fronting[aria-pressed="mixed"] {
+.member-card-preview .member-card-fronting[aria-pressed="mixed"],
+.member-card-preview .member-card-fronting[aria-pressed="true"] {
 	display: inline-flex;
-	flex: 0 0 11.5rem;
+	flex: 0 0 auto;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	box-sizing: border-box;
-	width: 11.5rem;
-	height: 2.75rem;
+	width: 8rem;
+	height: 2.25rem;
 	gap: 0.4rem;
-	padding: 0 0.7rem;
+	padding: 0.35rem 0.75rem;
 	border: 1px solid var(--pb-accent-45);
 	border-radius: 0.7rem;
 	background: var(--pb-card-control-bg);
@@ -2511,6 +2683,8 @@
 	font-weight: 400;
 	letter-spacing: 0;
 	white-space: nowrap;
+	outline: none;
+	outline-offset: 0;
 }
 
 .member-card-preview .member-card-fronting[aria-pressed="true"] {
@@ -2523,22 +2697,10 @@
 	color: var(--pb-accent);
 }
 
-/* Preview fields shrink to their content, except Description, which keeps a flexible second column. */
-.member-card-preview .member-profile-fields {
-	grid-template-columns: minmax(0, 1fr);
-}
-
-.member-card-preview .member-profile-field-row {
-	grid-template-columns: minmax(5.5rem, 9rem) max-content max-content;
-	justify-content: start;
-	width: max-content;
-	max-width: 100%;
-}
-
+.member-card-preview .member-profile-field-row,
 .member-card-preview .member-profile-field-row[data-member-profile-field="description"] {
-	align-items: start;
 	width: 100%;
-	grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr) max-content;
+	max-width: 100%;
 }
 
 .member-card-preview .member-profile-json-details {
@@ -2546,13 +2708,12 @@
 }
 
 .member-profile-color-row {
-	position: relative;
-	display: inline-flex;
-	grid-column: 2;
-	grid-row: 2;
-	align-items: center;
-	gap: 0.35rem;
-	align-self: center;
+	position: static;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.2rem;
+	align-self: start;
 }
 
 .member-color-swatch {
@@ -2576,44 +2737,11 @@
 	width: 11.5rem;
 }
 
-/* Below 720px the summary stacks. Control labels are clipped and the buttons become icon-sized.
-   A later 720px block repeats the button size on the hover and focus selectors, which are more specific than this block. */
-@media (max-width: 720px) {
-	.member-card-preview > .member-summary {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.member-card-preview .member-summary-controls {
-		grid-column: 1;
-		justify-content: flex-start;
-	}
-
-	.member-card-preview .member-sharing-value,
-	.member-card-preview .member-fronting-label,
-	.member-card-preview .member-policy-value {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-	}
-
-	.member-card-preview .member-card-sharing,
-	.member-card-preview .member-card-fronting,
-	.member-card-preview .member-policy-button {
-		flex: 0 0 2.75rem;
-		width: 2.75rem;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0;
-	}
-}
-
 .member-card-preview {
 	position: relative;
 }
 
-/* The strip is positioned on the card, so the summary no longer needs the first grid column. */
+/* The color strip sits on the card edge, outside the summary columns. */
 .member-card-preview > .member-color-strip {
 	position: absolute;
 	top: 0;
@@ -2625,26 +2753,99 @@
 	border-radius: 0.7rem 0 0 0.7rem;
 }
 
-/* Replaces the earlier three-column summary. The strip is no longer a grid item. */
-.member-card-preview > .member-summary {
-	grid-template-columns: minmax(8rem, 1fr) minmax(0, max-content);
-	padding-left: 0.9rem;
+.member-card-preview > .member-summary > .member-summary-main {
+	grid-column: 1;
+	align-items: flex-start;
+}
+
+.member-card-preview > .member-summary > .member-header-visibility {
+	grid-column: 2;
+	min-width: 0;
+	padding-right: 0.5rem;
+}
+
+.member-card-preview > .member-summary > .member-header-permissions {
+	grid-column: 3;
+	min-width: 0;
+	padding-right: 0.5rem;
+}
+
+.member-card-preview > .member-summary > .member-card-fronting {
+	grid-column: 4;
+	justify-self: end;
+	align-self: start;
+}
+
+.member-card-preview > .member-summary > .member-card-expand-icon {
+	grid-column: 5;
+	align-self: start;
+	margin-top: 0.35rem;
+}
+
+@media (max-width: 720px) {
+	.member-card-preview > .member-summary {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+
+	.member-card-preview > .member-summary > .member-summary-main {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-card-fronting,
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="false"],
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="mixed"],
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="true"] {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-card-expand-icon {
+		grid-column: 3;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-header-visibility,
+	.member-card-preview > .member-summary > .member-header-permissions {
+		grid-column: 1 / -1;
+	}
+
+	.member-card-profile-pane > .member-profile-fields,
+	.member-card-profile-pane > .member-profile-color-row,
+	.member-card-profile-pane > .member-profile-field-row {
+		grid-column: 1;
+	}
+
+	.member-card-profile-pane > .member-profile-fields {
+		grid-row: 1;
+	}
+
+	.member-card-profile-pane > .member-profile-color-row {
+		grid-row: 2;
+	}
+
+	.member-card-profile-pane > .member-profile-field-row {
+		grid-row: 3;
+	}
+
+	.member-card-profile-pane {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.member-profile-footer {
+		flex-wrap: wrap;
+	}
 }
 
 .member-policy-control {
 	position: relative;
 }
 
-.member-policy-button,
-.member-policy-button:hover,
-.member-policy-button:focus,
-.member-policy-button:focus-visible,
-.member-policy-button[aria-expanded="true"],
-.member-card-preview .member-card-permission .member-policy-button,
-.member-card-preview .member-card-permission .member-policy-button:hover,
-.member-card-preview .member-card-permission .member-policy-button:focus,
-.member-card-preview .member-card-permission .member-policy-button:focus-visible,
-.member-card-preview .member-card-permission .member-policy-button[aria-expanded="true"] {
+.member-policy-button:not(.member-header-menu),
+.member-policy-button:not(.member-header-menu):hover,
+.member-policy-button:not(.member-header-menu):focus,
+.member-policy-button:not(.member-header-menu):focus-visible,
+.member-policy-button:not(.member-header-menu)[aria-expanded="true"] {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2709,8 +2910,8 @@
 
 .member-card .member-card-sharing:hover:not(:disabled),
 .member-card .member-card-sharing:active:not(:disabled),
-.member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]),
-.member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]),
+.member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]):not(:focus-visible),
+.member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]):not(:focus-visible),
 .member-card .member-policy-button:hover:not(:disabled),
 .member-card .member-policy-button:active:not(:disabled),
 .member-card .member-avatar-pencil:hover:not(:disabled),
@@ -2720,8 +2921,8 @@
 	outline: none;
 }
 
-.member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled),
-.member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled),
+.member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled):not(:focus-visible),
+.member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled):not(:focus-visible),
 .member-card .member-profile-save-button:hover:not(:disabled),
 .member-card .member-profile-save-button:active:not(:disabled),
 .member-card .member-profile-cancel-button:hover:not(:disabled),
@@ -2852,11 +3053,10 @@
 }
 
 .member-card-preview .member-profile-color-row {
-	display: grid;
-	grid-template-columns: auto auto auto;
-	grid-template-rows: auto auto;
-	align-items: center;
-	gap: 0.35rem 0.45rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.2rem;
 }
 
 .member-card-preview .member-color-help {
@@ -2870,8 +3070,8 @@
 }
 
 .member-card-preview .member-color-swatch {
-	width: 7.5rem;
-	height: 1.7rem;
+	width: 2.5rem;
+	height: 1.5rem;
 }
 
 /* Relationship dialog. The center column shares the side columns' rows through subgrid.
@@ -3093,34 +3293,6 @@
 	.member-relationship-footer .member-add-dialog-actions {
 		grid-column: 1;
 	}
-
-	.member-card-preview > .member-summary {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* The wide control rules also match hover and focus. This repeat keeps the icon size from losing to those selectors. */
-@media (max-width: 720px) {
-	.member-card-preview .member-card-sharing,
-	.member-card-preview .member-card-sharing:hover,
-	.member-card-preview .member-card-sharing:focus,
-	.member-card-preview .member-card-sharing:focus-visible,
-	.member-card-preview .member-card-sharing[aria-expanded="true"],
-	.member-card-preview .member-card-fronting,
-	.member-card-preview .member-card-fronting:hover,
-	.member-card-preview .member-card-fronting:focus,
-	.member-card-preview .member-card-fronting:focus-visible,
-	.member-card-preview .member-policy-button,
-	.member-card-preview .member-policy-button:hover,
-	.member-card-preview .member-policy-button:focus,
-	.member-card-preview .member-policy-button:focus-visible,
-	.member-card-preview .member-policy-button[aria-expanded="true"] {
-		flex: 0 0 2.75rem;
-		width: 2.75rem;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0;
-	}
 }
 
 /* Devices that do not hover keep the avatar pencil hidden. The wrap :hover rule is more specific when :hover still matches. */
@@ -3218,3 +3390,4 @@
 	flex: 0 0 auto;
 	white-space: nowrap;
 }
+
