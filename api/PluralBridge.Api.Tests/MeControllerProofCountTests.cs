@@ -87,9 +87,11 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("color: var(--pb-text-strong);", styles, StringComparison.Ordinal);
 		Assert.Contains("background: var(--pb-accent-16);", styles, StringComparison.Ordinal);
 		var members = File.ReadAllText(AppSource("js", "members.js"));
+		var toolbar = File.ReadAllText(AppSource("js", "member-toolbar.js"));
 		var pageStyles = File.ReadAllText(AppSource("css", "members.css"));
-		Assert.Contains("function createThemeToolbarButton()", members, StringComparison.Ordinal);
-		Assert.Contains("viewGroup.appendChild(createThemeToolbarButton())", members, StringComparison.Ordinal);
+		Assert.Contains("function createThemeToolbarButton()", toolbar, StringComparison.Ordinal);
+		Assert.Contains("viewGroup.appendChild(createThemeToolbarButton())", toolbar, StringComparison.Ordinal);
+		Assert.Contains("return window.PluralBridge.memberToolbar.createThemeToolbarButton();", members, StringComparison.Ordinal);
 		Assert.Contains(".application-main:has(.app-page)", pageStyles, StringComparison.Ordinal);
 		Assert.Contains(".app-page-body", pageStyles, StringComparison.Ordinal);
 		Assert.Contains("var(--pb-members-frame-gradient)", pageStyles, StringComparison.Ordinal);
@@ -156,7 +158,7 @@ public sealed class MeControllerProofCountTests
 		var clear = ScriptBody(navigator, "function clear()");
 		var forget = ScriptBody(navigator, "function forgetSignedInNavigation()");
 		var releaseMemory = ScriptBody(members, "function releaseHeldAccountMemory()");
-		var toolbar = ScriptBody(members, "function createMemberToolbar(options)");
+		var toolbar = ScriptBody(File.ReadAllText(AppSource("js", "member-toolbar.js")), "function createMemberToolbar(options)");
 		var showMembers = ScriptBody(session, "function showMembersWorkspace()");
 
 		var generation = logout.IndexOf("contractRenderGeneration += 1", StringComparison.Ordinal);
@@ -209,7 +211,8 @@ public sealed class MeControllerProofCountTests
 		var motion = ScriptBody(session, "function treePanelMotionIsImmediate()");
 		var workspace = ScriptBody(session, "function showMembersWorkspace()");
 		var close = ScriptBody(session, "function closeUnpinnedTree()");
-		var toolbar = ScriptBody(members, "function createMemberToolbar(options)");
+		var toolbarSource = File.ReadAllText(AppSource("js", "member-toolbar.js"));
+		var toolbar = ScriptBody(toolbarSource, "function createMemberToolbar(options)");
 		var hiddenRule = style.IndexOf(".member-systems-panel[hidden]", StringComparison.Ordinal);
 		var overlayRule = style.IndexOf(".member-systems-panel.is-overlay", StringComparison.Ordinal);
 
@@ -336,7 +339,12 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("color-mix(in srgb, var(--pb-card-control-bg) 88%, white)", style, StringComparison.Ordinal);
 		Assert.DoesNotContain(".member-card > .member-summary:hover", style, StringComparison.Ordinal);
 		Assert.Contains(".member-card .member-card-fronting[aria-pressed=\"true\"]:hover:not(:disabled)", style, StringComparison.Ordinal);
-		var addMenu = ScriptBody(members, "function createAddMenu(options)");
+		var addMenu = ScriptBody(toolbarSource, "function createAddMenu(options)");
+		Assert.DoesNotContain("function createAddMenu(", members, StringComparison.Ordinal);
+		Assert.DoesNotContain("function createToolbarIcon(", members, StringComparison.Ordinal);
+		Assert.Contains("return window.PluralBridge.memberToolbar.createMemberToolbar(options);", members, StringComparison.Ordinal);
+		Assert.Contains("window.PluralBridge.memberToolbar.releaseAddMenuHandlers();", members, StringComparison.Ordinal);
+		Assert.Contains("window.PluralBridge.memberToolbar.setTreeToggleVisible(button, isVisible);", members, StringComparison.Ordinal);
 		var memberAt = addMenu.IndexOf("createAddOption(\"Member\"", StringComparison.Ordinal);
 		var systemAt = addMenu.IndexOf("createAddOption(\"System\"", StringComparison.Ordinal);
 		var groupAt = addMenu.IndexOf("createAddOption(\"Group\"", StringComparison.Ordinal);
