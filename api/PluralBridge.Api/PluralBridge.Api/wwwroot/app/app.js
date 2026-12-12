@@ -40,6 +40,7 @@ window.PluralBridge.diagnostics.logUrl = function (operation, constructed, metho
         "js/relationship-dialog.js",
         "js/policy-dropdown.js",
         "js/dialog-tree.js",
+        "js/member-toolbar.js",
         "js/members.js",
         "js/developer-tools.js",
         "js/navigator.js",

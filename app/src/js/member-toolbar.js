@@ -1,0 +1,550 @@
+/**
+ * Member toolbar. It builds the tree toggle, Add menu, planned presentation button, and theme button.
+ * Add-option icons come from window.PluralBridge.dialogTree.dialogOutlineIcon.
+ * The Add menu owns one AbortController. Creating another menu aborts the previous controller.
+ * This file does not own destination rules, dialogs, preview maps, or Save paths.
+ */
+
+window.PluralBridge = window.PluralBridge || {};
+
+/**
+ * Builds the member toolbar and the shared theme button.
+ * @returns {object} createMemberToolbar, createThemeToolbarButton, releaseAddMenuHandlers, and setTreeToggleVisible.
+ */
+window.PluralBridge.memberToolbar = (function () {
+    /**
+     * Draws a toolbar icon.
+     *
+     * @param {string} iconName tree, add, addGroup, addMember, expanded, compact, sun, moon, or any other name, which draws the fallback mark.
+     * @returns {SVGElement} The icon.
+     */
+    function createToolbarIcon(iconName) {
+        const svgNamespace = "http://www.w3.org/2000/svg";
+
+        const svg = document.createElementNS(svgNamespace, "svg");
+        svg.setAttribute("class", "member-toolbar-icon");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("width", "18");
+        svg.setAttribute("height", "18");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+
+        const path = document.createElementNS(svgNamespace, "path");
+        path.setAttribute("fill", "currentColor");
+
+        if (iconName === "tree") {
+            path.setAttribute("d", "M4 3h7v3.5H4V3zm2.6 3.5h1.4V10H6.6V6.5zM6.6 9h5v1.4h-5V9zM11.2 7.2H20v3.6h-8.8V7.2zM6.6 10.4h1.4V15H6.6v-4.6zM6.6 13.8h5v1.4h-5v-1.4zM11.2 12.4H20v3.6h-8.8v-3.6z");
+        } else if (iconName === "add") {
+            path.setAttribute("d", "M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4z");
+        } else if (iconName === "addGroup") {
+            path.setAttribute("d", "M4 5h6l2 2h8v5h-2V9H6v8h6v2H4V5zm13 8h2v3h3v2h-3v3h-2v-3h-3v-2h3v-3z");
+        } else if (iconName === "addMember") {
+            path.setAttribute("d", "M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0 2c-4 0-7 2-7 5v1h10.5a5.5 5.5 0 0 1 .6-6H9zm8 0h2v3h3v2h-3v3h-2v-3h-3v-2h3v-3z");
+        } else if (iconName === "expanded") {
+            path.setAttribute("d", "M4 5h16v4H4V5zm0 5.5h16v4H4v-4zM4 16h16v3H4v-3z");
+        } else if (iconName === "compact") {
+            path.setAttribute("d", "M5 6h14v2H5V6zm0 5h14v2H5v-2zm0 5h14v2H5v-2z");
+        } else if (iconName === "sun") {
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "currentColor");
+            path.setAttribute("stroke-width", "1.8");
+            path.setAttribute("stroke-linecap", "round");
+            path.setAttribute("d", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.2M12 19.3v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6");
+        } else if (iconName === "moon") {
+            path.setAttribute("d", "M16.5 3.2a8.2 8.2 0 1 0 4.3 14.8A7 7 0 0 1 16.5 3.2z");
+        } else {
+            path.setAttribute("d", "M11 10h2v8h-2v-8zm0-4h2v2h-2V6zm1-4a10 10 0 1 0 0 20 10 10 0 0 0 0-20z");
+        }
+
+        svg.appendChild(path);
+        return svg;
+    }
+
+    /**
+     * Builds a toolbar button and attaches its click handler when one is supplied.
+     *
+     * @param {string} iconName Icon passed to createToolbarIcon.
+     * @param {string} labelText Visible label.
+     * @param {object} options Optional disabled, title, ariaLabel, pressed, and onClick. A disabled button uses the planned title.
+     * @returns {HTMLButtonElement} The button.
+     */
+    function createToolbarButton(iconName, labelText, options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "member-toolbar-button";
+
+        if (options && options.disabled) {
+            button.disabled = true;
+            button.title = options.title || labelText + " planned";
+        } else if (options && options.title) {
+            button.title = options.title;
+        }
+
+        if (options && options.ariaLabel) {
+            button.setAttribute("aria-label", options.ariaLabel);
+        }
+
+        if (options && options.pressed !== undefined) {
+            button.setAttribute("aria-pressed", String(options.pressed));
+        }
+
+        button.appendChild(createToolbarIcon(iconName));
+
+        const label = document.createElement("span");
+        label.className = "member-toolbar-label";
+        label.textContent = labelText;
+
+        button.appendChild(label);
+
+        if (options && typeof options.onClick === "function") {
+            button.addEventListener("click", options.onClick);
+        }
+
+        return button;
+    }
+
+    /**
+     * Chooses the tree-toggle label.
+     *
+     * @param {boolean} isVisible True when the tree panel is open.
+     * @returns {string} Hide Tree or Show Tree.
+     */
+    function treeToggleLabel(isVisible) {
+        return isVisible ? "Hide Tree" : "Show Tree";
+    }
+
+    let addMenuController = null;
+
+    /**
+     * Aborts the listeners owned by the current Add menu.
+     *
+     * @returns {void} A missing controller does nothing.
+     */
+    function releaseAddMenuHandlers() {
+        if (addMenuController) {
+            addMenuController.abort();
+            addMenuController = null;
+        }
+    }
+
+    /**
+     * Updates the tree toggle to the current panel visibility.
+     * The label and icon carry that condition. This command is not a pressed toggle.
+     *
+     * @param {HTMLButtonElement} button Tree button. A missing button does nothing.
+     * @param {boolean} isVisible True when the panel is open.
+     * @returns {void} Nothing is returned.
+     */
+    function setTreeToggleVisible(button, isVisible) {
+        if (!button) {
+            return;
+        }
+
+        const labelText = treeToggleLabel(isVisible);
+        const label = button.querySelector(".member-toolbar-label");
+
+        button.removeAttribute("aria-pressed");
+        button.setAttribute("aria-label", labelText);
+        button.title = labelText;
+
+        if (label) {
+            label.textContent = labelText;
+        }
+    }
+
+    /**
+     * Forwards an Add-option icon to the dialog tree module.
+     *
+     * @param {string} iconType Object type passed to dialogOutlineIcon.
+     * @returns {SVGElement|null} The icon from window.PluralBridge.dialogTree.dialogOutlineIcon.
+     */
+    function dialogOutlineIcon(iconType) {
+        return window.PluralBridge.dialogTree.dialogOutlineIcon(iconType);
+    }
+
+    /**
+     * Builds the Add menu and replaces any previous menu listeners.
+     *
+     * @param {object} options Callbacks toggleAddMember, toggleAddGroup, toggleAddPlace, toggleAddSystem, and toggleAddRelationship. memberActionsEnabled false disables Member.
+     * @returns {HTMLDetailsElement} The menu. A missing callback leaves that option disabled.
+     */
+    function createAddMenu(options) {
+        releaseAddMenuHandlers();
+        const controller = new AbortController();
+        addMenuController = controller;
+        const signal = controller.signal;
+
+        const details = document.createElement("details");
+        details.className = "member-toolbar-add-menu";
+
+        const summary = document.createElement("summary");
+        summary.className = "member-toolbar-button member-toolbar-add-trigger";
+        summary.setAttribute("aria-haspopup", "menu");
+        summary.setAttribute("aria-expanded", "false");
+        summary.setAttribute("aria-label", "Add item");
+
+        const label = document.createElement("span");
+        label.className = "member-toolbar-label";
+        label.textContent = "Add item";
+        summary.appendChild(label);
+
+        const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        chevron.setAttribute("class", "member-toolbar-add-chevron");
+        chevron.setAttribute("viewBox", "0 0 24 24");
+        chevron.setAttribute("aria-hidden", "true");
+        chevron.setAttribute("focusable", "false");
+        const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        chevronPath.setAttribute("d", "M9 5.5 16.5 12 9 18.5");
+        chevronPath.setAttribute("fill", "none");
+        chevronPath.setAttribute("stroke", "currentColor");
+        chevronPath.setAttribute("stroke-width", "1.75");
+        chevronPath.setAttribute("stroke-linecap", "round");
+        chevronPath.setAttribute("stroke-linejoin", "round");
+        chevron.appendChild(chevronPath);
+        summary.appendChild(chevron);
+
+        const popover = document.createElement("div");
+        popover.className = "member-toolbar-add-popover";
+        popover.id = "member-toolbar-add-menu";
+        popover.setAttribute("role", "menu");
+        summary.setAttribute("aria-controls", popover.id);
+
+        /**
+         * Builds one Add-menu option.
+         *
+         * @param {string} labelText Option label.
+         * @param {string} iconType Icon name passed to dialogOutlineIcon.
+         * @param {boolean} isEnabled False disables the option and marks it planned.
+         * @param {function} clickHandler Called when an enabled option is chosen. A missing handler leaves the button without a click.
+         * @returns {HTMLButtonElement} The option.
+         */
+        function createAddOption(labelText, iconType, isEnabled, clickHandler) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "member-toolbar-add-option";
+            button.setAttribute("role", "menuitem");
+
+            const icon = dialogOutlineIcon(iconType);
+            if (icon) {
+                button.appendChild(icon);
+            }
+
+            const label = document.createElement("span");
+            label.textContent = labelText;
+            button.appendChild(label);
+
+            if (!isEnabled) {
+                button.disabled = true;
+                button.title = labelText + " planned";
+            } else if (typeof clickHandler === "function") {
+                /**
+                 * Runs the option handler and closes the menu.
+                 *
+                 * @returns {void} Nothing is returned.
+                 */
+                button.addEventListener("click", function () {
+                    clickHandler();
+                    details.open = false;
+                });
+            }
+
+            return button;
+        }
+
+        const memberAddEnabled = !(options && options.memberActionsEnabled === false);
+        /**
+         * Opens the member add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("Member", "member", memberAddEnabled, function () {
+            if (options && typeof options.toggleAddMember === "function") {
+                options.toggleAddMember();
+            }
+        }));
+        /**
+         * Opens the system add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("System", "system", Boolean(options && typeof options.toggleAddSystem === "function"), function () {
+            if (options && typeof options.toggleAddSystem === "function") {
+                options.toggleAddSystem();
+            }
+        }));
+        /**
+         * Opens the group add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("Group", "group", Boolean(options && typeof options.toggleAddGroup === "function"), function () {
+            if (options && typeof options.toggleAddGroup === "function") {
+                options.toggleAddGroup();
+            }
+        }));
+        /**
+         * Opens the place add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("Place", "place", Boolean(options && typeof options.toggleAddPlace === "function"), function () {
+            if (options && typeof options.toggleAddPlace === "function") {
+                options.toggleAddPlace();
+            }
+        }));
+
+        const relationshipSeparator = document.createElement("div");
+        relationshipSeparator.className = "member-toolbar-add-separator";
+        relationshipSeparator.setAttribute("role", "separator");
+        popover.appendChild(relationshipSeparator);
+        /**
+         * Opens the relationship add action when that callback exists.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        popover.appendChild(createAddOption("Relationship", "relationship", Boolean(options && typeof options.toggleAddRelationship === "function"), function () {
+            if (options && typeof options.toggleAddRelationship === "function") {
+                options.toggleAddRelationship();
+            }
+        }));
+
+        details.appendChild(summary);
+        details.appendChild(popover);
+
+        /**
+         * Copies the menu open state into aria-expanded.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        function syncExpanded() {
+            summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+        }
+
+        /**
+         * Closes the Add menu when it is open.
+         *
+         * @returns {void} Nothing is returned.
+         */
+        function closeMenu() {
+            if (details.open) {
+                details.open = false;
+            }
+        }
+
+        details.addEventListener("toggle", syncExpanded, { signal: signal });
+
+        /**
+         * Closes the menu after focus leaves it.
+         *
+         * @returns {void} The check waits one turn so the new focus is known.
+         */
+        details.addEventListener("focusout", function () {
+            /**
+             * Closes the menu unless focus is still inside it or the menu was aborted.
+             *
+             * @returns {void} Nothing is returned.
+             */
+            window.setTimeout(function () {
+                if (signal.aborted || !details.isConnected || !details.open) {
+                    return;
+                }
+
+                const active = document.activeElement;
+                if (active && details.contains(active)) {
+                    return;
+                }
+
+                closeMenu();
+            }, 0);
+        }, { signal: signal });
+
+        /**
+         * Moves through the menu from the keyboard. Escape closes it and returns to Add item.
+         *
+         * @param {KeyboardEvent} event Key pressed while the menu or its trigger has focus.
+         * @returns {void} Other keys are left to the browser.
+         */
+        details.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && details.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMenu();
+                summary.focus();
+                return;
+            }
+
+            if (!details.open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
+                return;
+            }
+
+            const items = Array.prototype.filter.call(
+                popover.querySelectorAll(".member-toolbar-add-option"),
+                function (button) {
+                    return !button.disabled;
+                }
+            );
+            if (items.length === 0) {
+                return;
+            }
+
+            const index = items.indexOf(document.activeElement);
+            const next = event.key === "ArrowDown"
+                ? items[index < 0 ? 0 : (index + 1) % items.length]
+                : items[index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length];
+            event.preventDefault();
+            next.focus();
+        }, { signal: signal });
+
+        /**
+         * Closes the menu on a pointer outside it, and releases its listeners after it leaves the document.
+         *
+         * @param {PointerEvent} event Document pointerdown.
+         * @returns {void} Nothing is returned.
+         */
+        document.addEventListener("pointerdown", function (event) {
+            if (!details.isConnected) {
+                releaseAddMenuHandlers();
+                return;
+            }
+
+            if (details.contains(event.target)) {
+                return;
+            }
+
+            closeMenu();
+        }, { capture: true, signal: signal });
+
+        return details;
+    }
+
+    /**
+     * Builds the theme button used by the member toolbar and other full-page toolbars.
+     * It reads and toggles window.PluralBridge.theme, and repaints when that theme changes.
+     * @returns {HTMLButtonElement} The button. A missing theme reader is treated as dark.
+     */
+    function createThemeToolbarButton() {
+        const themeButton = createToolbarButton("moon", "Dark", {
+            /**
+             * Switches the theme when window.PluralBridge.theme.toggle exists.
+             * @returns {void} Nothing is returned.
+             */
+            onClick: function () {
+                if (window.PluralBridge.theme && typeof window.PluralBridge.theme.toggle === "function") {
+                    window.PluralBridge.theme.toggle();
+                }
+            }
+        });
+        themeButton.classList.add("member-toolbar-theme");
+
+        /**
+         * Paints the theme button for the active light or dark theme.
+         * @returns {void} A missing theme reader is treated as dark.
+         */
+        function paintThemeButton() {
+            const active = window.PluralBridge.theme && typeof window.PluralBridge.theme.get === "function"
+                ? window.PluralBridge.theme.get()
+                : "dark";
+            const isLight = active === "light";
+            const label = themeButton.querySelector(".member-toolbar-label");
+            const icon = themeButton.querySelector(".member-toolbar-icon");
+            const nextIcon = createToolbarIcon(isLight ? "moon" : "sun");
+            const action = isLight ? "Switch to dark theme" : "Switch to light theme";
+            if (icon) {
+                icon.replaceWith(nextIcon);
+            } else {
+                themeButton.insertBefore(nextIcon, label);
+            }
+            if (label) {
+                label.textContent = isLight ? "Dark" : "Light";
+            }
+            themeButton.setAttribute("aria-label", action);
+            themeButton.title = action;
+        }
+
+        paintThemeButton();
+        if (window.PluralBridge.theme && typeof window.PluralBridge.theme.subscribe === "function") {
+            /**
+             * Placeholder unsubscribe used until the theme subscription returns the real one.
+             * @returns {void} Nothing is returned.
+             */
+            let unsubscribe = function () { };
+            /**
+             * Repaints the theme button, and unsubscribes after the button leaves the document.
+             * @returns {void} Nothing is returned.
+             */
+            unsubscribe = window.PluralBridge.theme.subscribe(function () {
+                if (!themeButton.isConnected) {
+                    unsubscribe();
+                    return;
+                }
+                paintThemeButton();
+            });
+        }
+
+        return themeButton;
+    }
+
+    /**
+     * Builds the member toolbar, including the tree toggle, Add menu, planned presentation button, and theme button.
+     *
+     * @param {object} options isSystemPanelOpen and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
+     * @returns {HTMLDivElement} The toolbar.
+     */
+    function createMemberToolbar(options) {
+        const toolbar = document.createElement("div");
+        toolbar.className = "member-toolbar";
+        toolbar.setAttribute("aria-label", "Member toolbar");
+
+        const primaryGroup = document.createElement("div");
+        primaryGroup.className = "member-toolbar-group";
+
+        const viewGroup = document.createElement("div");
+        viewGroup.className = "member-toolbar-group member-toolbar-view-group";
+
+        const treeVisible = options && options.isSystemPanelOpen === true;
+        const treeButton = createToolbarButton("tree", treeToggleLabel(treeVisible), {
+            title: treeToggleLabel(treeVisible),
+            ariaLabel: treeToggleLabel(treeVisible),
+            /**
+             * Toggles the system panel when that callback exists.
+             *
+             * @returns {void} Nothing is returned.
+             */
+            onClick: function () {
+                if (options && typeof options.toggleSystemPanel === "function") {
+                    options.toggleSystemPanel();
+                }
+            }
+        });
+        treeButton.classList.add("member-toolbar-tree-toggle");
+        primaryGroup.appendChild(treeButton);
+
+        primaryGroup.appendChild(createAddMenu(options));
+
+        const presentation = "expanded";
+        const presentationButton = createToolbarButton(
+            presentation === "compact" ? "compact" : "expanded",
+            presentation === "compact" ? "Compact" : "Expanded",
+            {
+                disabled: true,
+                title: "Card presentation switching is planned"
+            }
+        );
+        presentationButton.classList.add("member-toolbar-presentation");
+        viewGroup.appendChild(presentationButton);
+
+        viewGroup.appendChild(createThemeToolbarButton());
+
+        toolbar.appendChild(primaryGroup);
+        toolbar.appendChild(viewGroup);
+
+        return toolbar;
+    }
+
+    return {
+        createMemberToolbar: createMemberToolbar,
+        createThemeToolbarButton: createThemeToolbarButton,
+        releaseAddMenuHandlers: releaseAddMenuHandlers,
+        setTreeToggleVisible: setTreeToggleVisible
+    };
+})();
