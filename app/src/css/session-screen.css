@@ -9,8 +9,11 @@
 
 .session-screen .app-page-body {
 	align-self: flex-start;
+	box-sizing: border-box;
 	width: 100%;
 	max-width: 900px;
+	padding-right: 20px;
+	padding-left: 20px;
 	gap: 22px;
 }
 
