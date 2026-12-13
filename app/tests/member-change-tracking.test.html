@@ -261,6 +261,26 @@
                 return frame;
             }
 
+            function isRendered(element) {
+                if (!element || element.getClientRects().length === 0) {
+                    return false;
+                }
+                for (var node = element; node; node = node.parentElement) {
+                    var style = getComputedStyle(node);
+                    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            /** Reads a draft whether its field is currently editing or displaying text. */
+            function currentFieldValue(card, label) {
+                var field = row(card, label);
+                var editor = field.querySelector(".member-profile-field-editor");
+                return editor ? editor.value : field.querySelector(".member-profile-field-value").textContent;
+            }
+
             /**
              * Opens a field editor and types a value.
              *
@@ -1177,12 +1197,19 @@
                 await tick();
                 check(!dialog() || !dialog().open, "Settings does not ask to leave the card");
                 check(!document.querySelector(".account-screen"), "Settings stays inside the member card");
-                check(actionCard.querySelector(".member-card-settings-pane").hidden === false, "Settings shows its panel");
-                check(actionCard.querySelector(".member-card-profile-pane").hidden === true, "Settings hides the profile panel");
-                check(row(actionCard, "Name").querySelector(".member-profile-field-editor").value === "Gus Two", "switching tabs keeps the name draft");
+                check(isRendered(actionCard.querySelector(".member-card-settings-pane")), "Settings shows its panel");
+                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")), "Settings hides the profile panel");
+                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")) && actionCard.querySelector(".member-card-profile-pane").inert, "Settings keeps Profile invisible and inert");
+                check(!isRendered(actionCard.querySelector(".member-profile-footer")), "Settings hides Save, Cancel, and profile status");
+                check(!isRendered(actionCard.querySelector(".member-profile-json-details")), "Settings hides Raw JSON");
+                check(actionCard.querySelector(".member-card-settings-pane").childElementCount === 0, "Settings is an empty panel");
+                check(currentFieldValue(actionCard, "Name") === "Gus Two", "switching tabs keeps the name draft");
                 profileTab.click();
-                check(actionCard.querySelector(".member-card-profile-pane").hidden === false, "Profile shows its panel again");
-                check(row(actionCard, "Name").querySelector(".member-profile-field-editor").value === "Gus Two", "returning to Profile keeps the name draft");
+                check(isRendered(actionCard.querySelector(".member-card-profile-pane")), "Profile shows its panel again");
+                check(isRendered(actionCard.querySelector(".member-card-profile-pane")), "Profile returns to the visible layout");
+                check(isRendered(actionCard.querySelector(".member-profile-footer")), "Profile restores its action row");
+                check(isRendered(actionCard.querySelector(".member-profile-json-details")), "Profile restores Raw JSON");
+                check(currentFieldValue(actionCard, "Name") === "Gus Two", "returning to Profile keeps the name draft");
                 settingsTab.focus();
                 settingsTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
                 check(profileTab.getAttribute("aria-selected") === "true", "ArrowLeft selects Profile");
