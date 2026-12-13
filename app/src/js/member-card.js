@@ -2041,7 +2041,8 @@ function createMemberAccordion(member, options) {
             item.tabIndex = selected ? 0 : -1;
             const pane = document.getElementById(item.getAttribute("aria-controls"));
             if (pane) {
-                pane.hidden = !selected;
+                pane.inert = !selected;
+                pane.setAttribute("aria-hidden", selected ? "false" : "true");
             }
         });
     }
@@ -2113,8 +2114,11 @@ function createMemberAccordion(member, options) {
         colorHelp.textContent = "Used to identify this member throughout the app.";
         colorRow.appendChild(colorHelp);
     }
-    colorRow.appendChild(colorSwatch);
-    colorRow.appendChild(colorPencil);
+    const colorControl = document.createElement("div");
+    colorControl.className = "member-profile-color-control";
+    colorControl.appendChild(colorSwatch);
+    colorControl.appendChild(colorPencil);
+    colorRow.appendChild(colorControl);
 
     const profileActions = document.createElement("div");
     profileActions.className = "member-profile-action-row";
@@ -2136,7 +2140,10 @@ function createMemberAccordion(member, options) {
 
     const profileFooter = document.createElement("div");
     profileFooter.className = "member-profile-footer";
-    profileFooter.appendChild(profileStatus);
+    const profileFooterInfo = document.createElement("div");
+    profileFooterInfo.className = "member-profile-footer-info";
+    profileFooterInfo.appendChild(profileStatus);
+    profileFooter.appendChild(profileFooterInfo);
     if (allowProfileEditing) {
         profileFooter.appendChild(profileActions);
     }
@@ -2148,20 +2155,25 @@ function createMemberAccordion(member, options) {
     profilePane.id = profilePaneId;
     profilePane.setAttribute("role", "tabpanel");
     profilePane.setAttribute("aria-labelledby", profileTabId);
-    profilePane.appendChild(profileFields);
-    profilePane.appendChild(descriptionRow);
-    profilePane.appendChild(colorRow);
+    profilePane.setAttribute("aria-hidden", "false");
+    const profileContent = document.createElement("div");
+    profileContent.className = "member-card-profile-content";
+    profileContent.appendChild(profileFields);
+    profileContent.appendChild(descriptionRow);
+    profileContent.appendChild(colorRow);
+    profilePane.appendChild(profileContent);
+    profilePane.appendChild(profileFooter);
     const settingsPane = document.createElement("div");
     settingsPane.className = "member-card-settings-pane";
     settingsPane.id = settingsPaneId;
     settingsPane.setAttribute("role", "tabpanel");
     settingsPane.setAttribute("aria-labelledby", settingsTabId);
-    settingsPane.hidden = true;
+    settingsPane.inert = true;
+    settingsPane.setAttribute("aria-hidden", "true");
     tabContent.appendChild(profilePane);
     tabContent.appendChild(settingsPane);
     profilePanel.appendChild(tabList);
     profilePanel.appendChild(tabContent);
-    profilePanel.appendChild(profileFooter);
 
     const jsonBlock = document.createElement("pre");
     jsonBlock.className = "member-json json-output";
@@ -2177,7 +2189,7 @@ function createMemberAccordion(member, options) {
     rawJsonDetails.appendChild(jsonBlock);
 
     body.appendChild(profilePanel);
-    body.appendChild(rawJsonDetails);
+    profileFooterInfo.appendChild(rawJsonDetails);
     cardDetails.appendChild(body);
 
     /**

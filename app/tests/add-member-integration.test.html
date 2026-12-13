@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add Member integration test fixture</title>
+  <link rel="stylesheet" href="../src/css/base.css">
+  <link rel="stylesheet" href="../src/css/members.css">
+  <link rel="stylesheet" href="../src/css/legacy-app.css">
+  <style>body { margin: 0; } #open { margin: 10px; }</style>
+</head>
+<body>
+  <button id="open" type="button">Open Add Member</button>
+  <script>
+    // Sample account data belongs only to this dedicated test page.
+    window.testAccountId = "account-a";
+    window.testWritesDisabled = true;
+    window.testRequests = [];
+    window.testRevoked = [];
+    window.testRows = [
+      { pathKey: "home", parentPathKey: null, objectType: "system", objectId: "system-home", anchorName: "Home", nodeLabel: "System: Home" },
+      { pathKey: "groups", parentPathKey: "home", objectType: "heading", header: true, nodeLabel: "Groups" },
+      { pathKey: "household", parentPathKey: "groups", objectType: "group", objectId: "group-household", anchorName: "Household", nodeLabel: "Group: Household" },
+      { pathKey: "room", parentPathKey: "household", objectType: "place", objectId: "place-room", anchorName: "Room", nodeLabel: "Place: Room" },
+      { pathKey: "nia", parentPathKey: "room", objectType: "member", objectId: "member-nia", anchorName: "Nia", nodeLabel: "Member: Nia" }
+    ];
+    window.PluralBridge = {
+      navigator: {
+        getAccountId: () => window.testAccountId,
+        getMapSnapshot: () => ({ accountId: window.testAccountId, selectedPathKey: "home", rows: window.testRows })
+      },
+      developerTools: { get databaseWritesDisabled() { return window.testWritesDisabled; } }
+    };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = url => { window.testRevoked.push(url); revoke(url); };
+  </script>
+  <script src="../src/js/policy-dropdown.js"></script>
+  <script src="../src/js/dialog-tree.js"></script>
+  <script src="../src/js/add-object-dialog.js"></script>
+  <script src="../src/js/relationship-dialog.js"></script>
+  <script src="../src/js/add-member-view.js"></script>
+  <script src="../src/js/add-member-dialog.js"></script>
+  <script src="../src/js/members.js"></script>
+  <script>
+    const presentMember = window.PluralBridge.addMemberDialog.present;
+    window.PluralBridge.addMemberDialog = {
+      present(host, opener) {
+        const hold = host.holdAccountPreview;
+        host.holdAccountPreview = async (kind, request) => {
+          window.testRequests.push({ kind, request });
+          return await hold(kind, request);
+        };
+        return presentMember(host, opener);
+      }
+    };
+    document.getElementById("open").addEventListener("click", event => {
+      window.PluralBridge.members.openAddMemberDialog({ mode: "member", opener: event.currentTarget });
+    });
+  </script>
+</body>
+</html>

@@ -1579,7 +1579,11 @@ window.PluralBridge.members = (function () {
      * @returns {void} The dialog is modal. Closing it returns focus to the opener.
      */
     function presentAddMemberDialog(opener, addMode) {
-        window.PluralBridge.addObjectDialog.present(addObjectDialogHost(), opener, addMode);
+        if (addMode === "group" || addMode === "system" || addMode === "place") {
+            window.PluralBridge.addObjectDialog.present(addObjectDialogHost(), opener, addMode);
+            return;
+        }
+        return window.PluralBridge.addMemberDialog.present(addObjectDialogHost(), opener);
     }
 
     /**
