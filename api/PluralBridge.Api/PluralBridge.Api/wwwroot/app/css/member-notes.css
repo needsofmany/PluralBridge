@@ -105,6 +105,21 @@
     overflow: hidden;
 }
 
+/* The composer is one tracked control. Its inset leaves the shared modified
+   ring visible around the entire draft, including its title and toolbar. */
+.notes-component .notes-editor-frame {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--input);
+}
+
 .notes-component .notes-toolbar {
     display: flex;
     flex: 0 0 auto;
@@ -112,8 +127,9 @@
     align-items: center;
     gap: 3px;
     padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 6px 6px 0 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 4px 4px 0 0;
     background: var(--input);
 }
 
@@ -161,13 +177,12 @@
     margin-bottom: 20px;
 }
 
-.notes-component.is-composing .notes-title-area { margin-bottom: 0; }
-
 .notes-component .notes-title-input {
+    flex: 0 0 auto;
     width: 100%;
     padding: 13px 12px;
-    border: 1px solid var(--line);
-    border-top: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
     border-radius: 0;
     background: var(--input);
     color: var(--text);
@@ -205,9 +220,8 @@
     min-height: 0;
     overflow: auto;
     background: var(--input);
-    border: 1px solid var(--line);
-    border-top: 0;
-    border-radius: 0 0 6px 6px;
+    border: 0;
+    border-radius: 0 0 4px 4px;
 }
 
 .notes-component .notes-rich-editor {
@@ -252,6 +266,7 @@
 }
 
 .notes-component .notes-more { margin-top: 8px; }
+.notes-component .notes-load-status { flex: 0 0 auto; color: var(--muted); margin-bottom: 8px; }
 .notes-component .notes-empty { color: var(--muted); font-style: italic; font-size: 13px; }
 
 /* Both views share document typography, not their dimensions or overflow rules. */

@@ -110,6 +110,7 @@ else
 }
 
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
 // The workspace tree is a second opening path. The service constructs its SQL session.
 // Idle timeout and budget come from WorkspaceContext configuration, not from the browser flag.
 builder.Services.AddOptions<WorkspaceContextOptions>()

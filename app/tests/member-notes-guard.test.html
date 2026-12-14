@@ -19,7 +19,7 @@
         function mount() {
             if (card) { changes.restore(card); card.remove(); }
             card = w.PluralBridge.createMemberAccordion({ memberId: 'dddddddd-dddd-dddd-dddd-dddddddddddd', displayName: 'Original', description: 'Plain description' }, {
-                allowProfileEditing: true,
+                allowProfileEditing: true, previewHeader: true,
                 saveProfile: async request => {
                     profileCalls++;
                     return { saved: true, persisted: true, profile: { displayName: request.displayName, pronouns: request.pronouns, description: request.description, color: 'navy' } };
@@ -52,7 +52,27 @@
         for (const theme of ['light', 'dark']) {
             d.documentElement.dataset.theme = theme;
             mount(); add('', ''); check(!changes.dirty(card), 'Opening blank Notes is clean');
+            const composer = card.querySelector('.notes-editor-frame');
+            check(composer.matches('[data-change-control][data-change-name="Notes"]'), 'Visible composer is the Notes tracking boundary');
+            check(!card.querySelector('.member-card-notes-pane').hasAttribute('data-change-control'), 'Tab panel has no duplicate tracking boundary');
             title('Draft'); check(changes.names(card).join(',') === 'Notes', 'Notes are one semantic changed field');
+            check(composer.classList.contains('pb-control-modified'), 'Title edits mark the composer');
+            check(w.getComputedStyle(composer).boxShadow.includes('220, 38, 38'), 'Composer uses the shared red modified frame');
+            const permission = card.querySelector('[data-change-name="Permissions"]');
+            permission.value = 'Editor'; permission.dispatchEvent(new w.Event('change', { bubbles: true })); permission.focus();
+            check(card.querySelector('.notes-rich-editor').isContentEditable && !composer.hidden, 'Changing Permissions keeps the Notes draft open');
+            check(card.querySelector('.notes-title-input').value === 'Draft' && changes.names(card).includes('Permissions'), 'Permissions and Notes remain separately tracked');
+            check(w.getComputedStyle(composer).boxShadow.includes('220, 38, 38'), 'Notes frame stays red when another control has focus');
+            card.querySelector('.member-profile-cancel-button').click();
+            check(!changes.dirty(card) && composer.hidden, 'Shared Cancel restores Permissions and Notes together');
+            add('Draft', '');
+            title(''); check(!composer.classList.contains('pb-control-modified'), 'Reverting title removes the modified frame');
+            const bodyEditor = card.querySelector('.notes-rich-editor').editor;
+            bodyEditor.commands.insertContent('Body-only draft');
+            check(composer.classList.contains('pb-control-modified'), 'Body-only edits mark the same composer');
+            bodyEditor.commands.setContent('');
+            check(!composer.classList.contains('pb-control-modified'), 'Reverting body removes the modified frame');
+            title('Draft');
             tab('Profile'); check(!card.querySelector('.member-profile-save-button').disabled, 'Hidden Notes keep card Save enabled');
             let attempt = await leave('Keep editing'); check(await attempt.result === false && !attempt.navigated(), 'Keep Editing cancels navigation');
             check(changes.dirty(card), 'Keep Editing preserves draft');
