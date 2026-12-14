@@ -2001,9 +2001,9 @@ function createMemberAccordion(member, options) {
 
     const tabSequence = window.PluralBridge.memberSharingSequence;
     const profileTabId = "member-profile-tab-" + tabSequence;
-    const settingsTabId = "member-settings-tab-" + tabSequence;
+    const notesTabId = "member-notes-tab-" + tabSequence;
     const profilePaneId = "member-profile-panel-" + tabSequence;
-    const settingsPaneId = "member-settings-panel-" + tabSequence;
+    const notesPaneId = "member-notes-panel-" + tabSequence;
     const tabList = document.createElement("div");
     tabList.className = "member-card-tabs";
     tabList.setAttribute("role", "tablist");
@@ -2017,20 +2017,20 @@ function createMemberAccordion(member, options) {
     profileTab.setAttribute("aria-controls", profilePaneId);
     profileTab.tabIndex = 0;
     profileTab.textContent = "Profile";
-    const settingsTab = document.createElement("button");
-    settingsTab.type = "button";
-    settingsTab.className = "member-card-tab";
-    settingsTab.id = settingsTabId;
-    settingsTab.setAttribute("role", "tab");
-    settingsTab.setAttribute("aria-selected", "false");
-    settingsTab.setAttribute("aria-controls", settingsPaneId);
-    settingsTab.tabIndex = -1;
-    settingsTab.textContent = "Settings";
-    const cardTabs = [profileTab, settingsTab];
+    const notesTab = document.createElement("button");
+    notesTab.type = "button";
+    notesTab.className = "member-card-tab";
+    notesTab.id = notesTabId;
+    notesTab.setAttribute("role", "tab");
+    notesTab.setAttribute("aria-selected", "false");
+    notesTab.setAttribute("aria-controls", notesPaneId);
+    notesTab.tabIndex = -1;
+    notesTab.textContent = "Notes";
+    const cardTabs = [profileTab, notesTab];
     /**
      * Shows one card tab and keeps the profile draft in place.
      *
-     * @param {HTMLButtonElement} tab Profile or Settings.
+     * @param {HTMLButtonElement} tab Profile or Notes.
      * @returns {void} Nothing is returned.
      */
     function selectCardTab(tab) {
@@ -2076,7 +2076,7 @@ function createMemberAccordion(member, options) {
         cardTabs[next].focus();
     });
     tabList.appendChild(profileTab);
-    tabList.appendChild(settingsTab);
+    tabList.appendChild(notesTab);
 
     const profileFields = document.createElement("div");
     profileFields.className = "member-profile-fields";
@@ -2162,16 +2162,32 @@ function createMemberAccordion(member, options) {
     profileContent.appendChild(descriptionRow);
     profileContent.appendChild(colorRow);
     profilePane.appendChild(profileContent);
-    profilePane.appendChild(profileFooter);
-    const settingsPane = document.createElement("div");
-    settingsPane.className = "member-card-settings-pane";
-    settingsPane.id = settingsPaneId;
-    settingsPane.setAttribute("role", "tabpanel");
-    settingsPane.setAttribute("aria-labelledby", settingsTabId);
-    settingsPane.inert = true;
-    settingsPane.setAttribute("aria-hidden", "true");
+    const notesPane = document.createElement("div");
+    notesPane.className = "member-card-notes-pane";
+    notesPane.id = notesPaneId;
+    notesPane.setAttribute("role", "tabpanel");
+    notesPane.setAttribute("aria-labelledby", notesTabId);
+    notesPane.inert = true;
+    notesPane.setAttribute("aria-hidden", "true");
+    const noteTitles = document.createElement("div");
+    noteTitles.className = "member-notes-titles";
+    const noteTitlesLabel = document.createElement("div");
+    noteTitlesLabel.className = "member-profile-field-label";
+    noteTitlesLabel.textContent = "Note titles";
+    noteTitles.appendChild(noteTitlesLabel);
+    const noteList = document.createElement("div");
+    noteList.className = "member-notes-list";
+    noteList.setAttribute("aria-label", "Note titles");
+    noteTitles.appendChild(noteList);
+    const noteEditor = document.createElement("textarea");
+    noteEditor.className = "member-notes-editor";
+    noteEditor.setAttribute("aria-label", "Note contents");
+    noteEditor.readOnly = true; // Layout only; note loading and saving are not wired yet.
+    notesPane.appendChild(noteTitles);
+    notesPane.appendChild(noteEditor);
     tabContent.appendChild(profilePane);
-    tabContent.appendChild(settingsPane);
+    tabContent.appendChild(notesPane);
+    tabContent.appendChild(profileFooter);
     profilePanel.appendChild(tabList);
     profilePanel.appendChild(tabContent);
 
@@ -3778,7 +3794,7 @@ function createMemberAccordion(member, options) {
         const summaryHit = event.target && event.target.closest
             ? event.target.closest("summary")
             : null;
-        if (summaryHit && cardDetails.contains(summaryHit) && cardDetails.open && changes.dirty(cardDetails)) {
+        if (summaryHit === summary && cardDetails.open && changes.dirty(cardDetails)) {
             event.preventDefault();
             event.stopPropagation();
             /**

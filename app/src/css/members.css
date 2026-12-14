@@ -1154,12 +1154,22 @@
 	cursor: pointer;
 }
 
+.member-card-tab:hover {
+	color: var(--pb-text-strong);
+}
+
+.member-card-tab:focus-visible {
+	outline: none;
+	color: var(--pb-text-strong);
+	text-decoration: underline dotted var(--pb-focus) 2px;
+	text-underline-offset: 0.3rem;
+}
+
 .member-card-tab.is-active {
 	color: var(--pb-text-strong);
 	border-bottom-color: currentColor;
 }
 
-.member-card-tab:focus-visible,
 .member-description-more:focus-visible,
 .member-profile-change-action:focus-visible {
 	outline: 2px solid var(--pb-focus);
@@ -1168,6 +1178,12 @@
 
 .member-card-tab-content {
 	display: grid;
+	row-gap: 0.25rem;
+}
+
+.member-card-tab-content > .member-profile-footer {
+	grid-area: 2 / 1;
+	min-width: 0;
 }
 
 .member-card-tab-content > [role="tabpanel"] {
@@ -1180,9 +1196,51 @@
 	pointer-events: none;
 }
 
-.member-card-settings-pane {
-	display: block;
+.member-card-notes-pane {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+	grid-template-rows: minmax(0, 1fr);
+	gap: 0.5rem;
+	min-height: 0;
+	position: relative;
+	contain: size;
 }
+
+/* Keep the Notes layout within the profile-sized grid row. */
+.member-notes-titles,
+.member-notes-editor {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+	border: 1px solid var(--pb-input-border);
+	border-radius: 0.25rem;
+	background: var(--pb-input-bg);
+	color: var(--pb-input-text);
+	padding: 0.5rem;
+	font: inherit;
+}
+
+.member-notes-titles {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	overflow: hidden;
+}
+
+.member-notes-list {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+}
+
+.member-notes-editor {
+	display: block;
+	width: 100%;
+	height: 100%;
+	resize: none;
+	overflow: auto;
+}
+
 
 .member-card-profile-pane {
 	display: flex;

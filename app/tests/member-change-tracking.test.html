@@ -1187,31 +1187,52 @@
                 var nameLabel = row(actionCard, "Name").querySelector(".member-profile-field-label");
                 check(nameLabel && !nameLabel.classList.contains(changes.modifiedClass), "the dirty marker stays on the name control");
                 check(row(actionCard, "Name").querySelector(".pb-control-modified") !== null, "the name control is marked for its label");
-                var settingsTab = Array.prototype.find.call(actionCard.querySelectorAll("[role='tab']"), function (button) {
-                    return button.textContent === "Settings";
+                var notesTab = Array.prototype.find.call(actionCard.querySelectorAll("[role='tab']"), function (button) {
+                    return button.textContent === "Notes";
                 });
                 var profileTab = Array.prototype.find.call(actionCard.querySelectorAll("[role='tab']"), function (button) {
                     return button.textContent === "Profile";
                 });
-                settingsTab.click();
+                var sharedFooter = actionCard.querySelector(".member-profile-footer");
+                // Settle the open name editor before measuring the tab layout.
+                row(actionCard, "Name").querySelector(".member-profile-field-editor").blur();
                 await tick();
-                check(!dialog() || !dialog().open, "Settings does not ask to leave the card");
-                check(!document.querySelector(".account-screen"), "Settings stays inside the member card");
-                check(isRendered(actionCard.querySelector(".member-card-settings-pane")), "Settings shows its panel");
-                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")), "Settings hides the profile panel");
-                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")) && actionCard.querySelector(".member-card-profile-pane").inert, "Settings keeps Profile invisible and inert");
-                check(!isRendered(actionCard.querySelector(".member-profile-footer")), "Settings hides Save, Cancel, and profile status");
-                check(!isRendered(actionCard.querySelector(".member-profile-json-details")), "Settings hides Raw JSON");
-                check(actionCard.querySelector(".member-card-settings-pane").childElementCount === 0, "Settings is an empty panel");
+                var footerTop = sharedFooter.getBoundingClientRect().top;
+                var cardHeight = actionCard.getBoundingClientRect().height;
+                notesTab.click();
+                await tick();
+                check(!dialog() || !dialog().open, "Notes does not ask to leave the card");
+                check(!document.querySelector(".account-screen"), "Notes stays inside the member card");
+                check(isRendered(actionCard.querySelector(".member-card-notes-pane")), "Notes shows its panel");
+                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")), "Notes hides the profile panel");
+                check(!isRendered(actionCard.querySelector(".member-card-profile-pane")) && actionCard.querySelector(".member-card-profile-pane").inert, "Notes keeps Profile invisible and inert");
+                check(isRendered(sharedFooter), "Notes keeps the shared footer visible");
+                check(!sharedFooter.closest("[role=tabpanel]"), "Footer is outside both tab panes");
+                check(isRendered(actionCard.querySelector(".member-profile-save-button")), "Notes keeps Save visible");
+                check(!actionCard.querySelector(".member-profile-save-button").disabled, "Notes keeps Save enabled for a dirty draft");
+                check(isRendered(actionCard.querySelector(".member-profile-cancel-button")), "Notes keeps Cancel visible for a dirty draft");
+                check(isRendered(actionCard.querySelector(".member-profile-json-details")), "Notes keeps Raw JSON visible");
+                check(Math.abs(sharedFooter.getBoundingClientRect().top - footerTop) < 1, "Notes preserves footer position");
+                check(Math.abs(actionCard.getBoundingClientRect().height - cardHeight) < 1, "Notes preserves card height");
+                var sharedJson = actionCard.querySelector(".member-profile-json-details");
+                sharedJson.querySelector("summary").click();
+                check(sharedJson.open && isRendered(sharedJson.querySelector("pre")), "Raw JSON opens from Notes");
+                sharedJson.querySelector("summary").click();
+                var notesPane = actionCard.querySelector(".member-card-notes-pane");
+                var noteList = notesPane.querySelector(".member-notes-list");
+                var noteEditor = notesPane.querySelector("textarea.member-notes-editor");
+                check(isRendered(noteList) && isRendered(noteEditor), "Notes displays the title list and plain text editor");
+                check(noteList.children.length === 0 && noteEditor.value === "", "Notes starts empty before data integration");
+                check(noteList.getBoundingClientRect().right < noteEditor.getBoundingClientRect().left, "Notes title list is left of editor");
                 check(currentFieldValue(actionCard, "Name") === "Gus Two", "switching tabs keeps the name draft");
                 profileTab.click();
                 check(isRendered(actionCard.querySelector(".member-card-profile-pane")), "Profile shows its panel again");
                 check(isRendered(actionCard.querySelector(".member-card-profile-pane")), "Profile returns to the visible layout");
-                check(isRendered(actionCard.querySelector(".member-profile-footer")), "Profile restores its action row");
-                check(isRendered(actionCard.querySelector(".member-profile-json-details")), "Profile restores Raw JSON");
+                check(isRendered(actionCard.querySelector(".member-profile-footer")), "Profile keeps the shared action row");
+                check(isRendered(actionCard.querySelector(".member-profile-json-details")), "Profile keeps Raw JSON");
                 check(currentFieldValue(actionCard, "Name") === "Gus Two", "returning to Profile keeps the name draft");
-                settingsTab.focus();
-                settingsTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+                notesTab.focus();
+                notesTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
                 check(profileTab.getAttribute("aria-selected") === "true", "ArrowLeft selects Profile");
 
                 typeField(actionCard, "Description", "Outside draft");
