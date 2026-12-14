@@ -1302,7 +1302,8 @@
 
 .member-card .member-profile-field-row:has(.pb-control-modified) .member-profile-field-label,
 .member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
-.member-card .member-header-menu.pb-control-modified .member-header-menu-heading {
+.member-card .member-header-menu.pb-control-modified .member-header-menu-heading,
+.member-card .member-card-notes-pane.pb-control-modified .notes-field-label {
 	color: #dc2626;
 }
 
@@ -1381,7 +1382,8 @@
 .member-card .member-profile-field-value.pb-control-modified,
 .member-card .member-profile-field-editor.pb-control-modified,
 .member-card .member-color-swatch.pb-control-modified,
-.member-card .member-header-menu.pb-control-modified {
+.member-card .member-header-menu.pb-control-modified,
+.member-card .member-card-notes-pane.pb-control-modified {
 	box-shadow: none;
 }
 
