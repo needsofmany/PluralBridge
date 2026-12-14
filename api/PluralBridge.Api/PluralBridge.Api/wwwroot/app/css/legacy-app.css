@@ -68,9 +68,9 @@ button {
   cursor: pointer;
 }
 
-button:hover,
-button:focus-visible,
-button[aria-pressed="true"] {
+button:not([role="tab"]):hover,
+button:not([role="tab"]):focus-visible,
+button:not([role="tab"])[aria-pressed="true"] {
   background: var(--pb-button-hover-bg);
   outline: 2px solid var(--pb-accent);
   outline-offset: 3px;
