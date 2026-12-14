@@ -68,9 +68,9 @@ button {
   cursor: pointer;
 }
 
-button:not([role="tab"]):hover,
-button:not([role="tab"]):focus-visible,
-button:not([role="tab"])[aria-pressed="true"] {
+button:where(:not([role="tab"]):not(.member-profile-change-action):not(.member-description-more):not(.notes-command):not(.notes-tool)):hover,
+button:where(:not([role="tab"]):not(.member-profile-change-action):not(.member-description-more):not(.notes-command):not(.notes-tool)):focus-visible,
+button:where(:not([role="tab"]):not(.member-profile-change-action):not(.member-description-more):not(.notes-command):not(.notes-tool))[aria-pressed="true"] {
   background: var(--pb-button-hover-bg);
   outline: 2px solid var(--pb-accent);
   outline-offset: 3px;

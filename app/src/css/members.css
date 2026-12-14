@@ -1170,10 +1170,18 @@
 	border-bottom-color: currentColor;
 }
 
+/* Underlined commands keep link presentation for pointer and keyboard use. */
+.member-description-more:hover,
+.member-profile-change-action:hover {
+	color: var(--pb-text-strong);
+	text-decoration-thickness: 2px;
+}
+
 .member-description-more:focus-visible,
 .member-profile-change-action:focus-visible {
-	outline: 2px solid var(--pb-focus);
-	outline-offset: 2px;
+	outline: none;
+	text-decoration: underline dotted var(--pb-focus) 2px;
+	text-underline-offset: 0.3rem;
 }
 
 .member-card-tab-content {
@@ -1195,52 +1203,6 @@
 	opacity: 0;
 	pointer-events: none;
 }
-
-.member-card-notes-pane {
-	display: grid;
-	grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-	grid-template-rows: minmax(0, 1fr);
-	gap: 0.5rem;
-	min-height: 0;
-	position: relative;
-	contain: size;
-}
-
-/* Keep the Notes layout within the profile-sized grid row. */
-.member-notes-titles,
-.member-notes-editor {
-	box-sizing: border-box;
-	min-width: 0;
-	min-height: 0;
-	border: 1px solid var(--pb-input-border);
-	border-radius: 0.25rem;
-	background: var(--pb-input-bg);
-	color: var(--pb-input-text);
-	padding: 0.5rem;
-	font: inherit;
-}
-
-.member-notes-titles {
-	display: flex;
-	flex-direction: column;
-	gap: 0.35rem;
-	overflow: hidden;
-}
-
-.member-notes-list {
-	flex: 1 1 0;
-	min-height: 0;
-	overflow: auto;
-}
-
-.member-notes-editor {
-	display: block;
-	width: 100%;
-	height: 100%;
-	resize: none;
-	overflow: auto;
-}
-
 
 .member-card-profile-pane {
 	display: flex;
@@ -1402,6 +1364,7 @@
 
 .member-description-more,
 .member-profile-change-action {
+	outline: none;
 	padding: 0;
 	border: 0;
 	border-radius: 0;
@@ -1439,8 +1402,8 @@
 	.member-profile-field-row:hover .member-profile-field-edit-button,
 	.member-profile-field-row:focus-within .member-profile-field-edit-button,
 	.member-profile-field-row.is-active .member-profile-field-edit-button,
-	.member-profile-field-edit-button:focus,
-	.member-profile-field-edit-button:focus-visible {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus,
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus-visible {
 		opacity: 1;
 		pointer-events: auto;
 	}
@@ -1450,11 +1413,11 @@
 		transform: none;
 	}
 
-	.member-profile-field-edit-button:focus {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus {
 		outline: none;
 	}
 
-	.member-profile-field-edit-button:focus-visible {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus-visible {
 		outline: 2px solid var(--pb-focus);
 		outline-offset: 1px;
 	}
@@ -2443,15 +2406,15 @@
 	transform: none;
 }
 
-.member-avatar-pencil:hover,
-.member-color-pencil:hover,
-.member-avatar-pencil:active,
-.member-color-pencil:active {
+.member-avatar-pencil:not(.member-profile-change-action):hover,
+.member-color-pencil:not(.member-profile-change-action):hover,
+.member-avatar-pencil:not(.member-profile-change-action):active,
+.member-color-pencil:not(.member-profile-change-action):active {
 	transform: none;
 }
 
-.member-avatar-pencil:focus-visible,
-.member-color-pencil:focus-visible,
+.member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-color-pencil:not(.member-profile-change-action):focus-visible,
 .member-avatar-menu-item:focus-visible {
 	outline: 2px solid var(--pb-focus);
 	outline-offset: 1px;
@@ -2546,8 +2509,8 @@
 .member-avatar-pencil[aria-expanded="true"],
 .member-profile-color-row:hover .member-color-pencil,
 .member-profile-color-row:focus-within .member-color-pencil,
-.member-avatar-pencil:focus-visible,
-.member-color-pencil:focus-visible {
+.member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-color-pencil:not(.member-profile-change-action):focus-visible {
 	opacity: 1;
 	pointer-events: auto;
 }
@@ -3021,8 +2984,8 @@
 .member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]):not(:focus-visible),
 .member-card .member-policy-button:hover:not(:disabled),
 .member-card .member-policy-button:active:not(:disabled),
-.member-card .member-avatar-pencil:hover:not(:disabled),
-.member-card .member-avatar-pencil:active:not(:disabled) {
+.member-card .member-avatar-pencil:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-avatar-pencil:not(.member-profile-change-action):active:not(:disabled) {
 	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, white);
 	color: var(--pb-text-strong);
 	outline: none;
@@ -3034,10 +2997,10 @@
 .member-card .member-profile-save-button:active:not(:disabled),
 .member-card .member-profile-cancel-button:hover:not(:disabled),
 .member-card .member-profile-cancel-button:active:not(:disabled),
-.member-card .member-profile-field-edit-button:hover:not(:disabled),
-.member-card .member-profile-field-edit-button:active:not(:disabled),
-.member-card .member-color-pencil:hover:not(:disabled),
-.member-card .member-color-pencil:active:not(:disabled) {
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):active:not(:disabled),
+.member-card .member-color-pencil:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-color-pencil:not(.member-profile-change-action):active:not(:disabled) {
 	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
 	color: var(--pb-button-text);
 	outline: none;
@@ -3049,8 +3012,8 @@
 :root[data-theme="light"] .member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]),
 :root[data-theme="light"] .member-card .member-policy-button:hover:not(:disabled),
 :root[data-theme="light"] .member-card .member-policy-button:active:not(:disabled),
-:root[data-theme="light"] .member-card .member-avatar-pencil:hover:not(:disabled),
-:root[data-theme="light"] .member-card .member-avatar-pencil:active:not(:disabled) {
+:root[data-theme="light"] .member-card .member-avatar-pencil:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-avatar-pencil:not(.member-profile-change-action):active:not(:disabled) {
 	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, black);
 }
 
@@ -3060,10 +3023,10 @@
 :root[data-theme="light"] .member-card .member-profile-save-button:active:not(:disabled),
 :root[data-theme="light"] .member-card .member-profile-cancel-button:hover:not(:disabled),
 :root[data-theme="light"] .member-card .member-profile-cancel-button:active:not(:disabled),
-:root[data-theme="light"] .member-card .member-profile-field-edit-button:hover:not(:disabled),
-:root[data-theme="light"] .member-card .member-profile-field-edit-button:active:not(:disabled),
-:root[data-theme="light"] .member-card .member-color-pencil:hover:not(:disabled),
-:root[data-theme="light"] .member-card .member-color-pencil:active:not(:disabled) {
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:not(.member-profile-change-action):active:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:not(.member-profile-change-action):active:not(:disabled) {
 	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
 }
 
@@ -3079,28 +3042,28 @@
 .member-card .member-card-sharing:focus,
 .member-card .member-card-fronting:focus,
 .member-card .member-policy-button:focus,
-.member-card .member-avatar-pencil:focus,
-.member-card .member-color-pencil:focus,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):focus,
+.member-card .member-color-pencil:not(.member-profile-change-action):focus,
 .member-card .member-avatar-menu-item:focus,
 .member-card .member-profile-save-button:focus,
 .member-card .member-profile-cancel-button:focus,
-.member-card .member-profile-field-edit-button:focus {
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):focus {
 	outline: none;
 }
 
 .member-card .member-card-sharing:focus-visible,
 .member-card .member-card-fronting:focus-visible,
 .member-card .member-policy-button:focus-visible,
-.member-card .member-avatar-pencil:focus-visible,
-.member-card .member-color-pencil:focus-visible,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-card .member-color-pencil:not(.member-profile-change-action):focus-visible,
 .member-card .member-avatar-menu-item:focus-visible,
 .member-card .member-profile-save-button:focus-visible,
 .member-card .member-profile-cancel-button:focus-visible,
-.member-card .member-profile-field-edit-button:focus-visible,
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):focus-visible,
 .member-card .member-card-sharing:hover:focus-visible,
 .member-card .member-card-fronting:hover:focus-visible,
 .member-card .member-policy-button:hover:focus-visible,
-.member-card .member-avatar-pencil:hover:focus-visible,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):hover:focus-visible,
 .member-card .member-profile-save-button:hover:focus-visible,
 .member-card .member-profile-cancel-button:hover:focus-visible {
 	outline: 2px solid var(--pb-focus);

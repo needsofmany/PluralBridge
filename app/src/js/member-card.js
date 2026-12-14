@@ -319,7 +319,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} The member-card-unsaved class is removed. Visibility follows the dirty state.
      */
     function renderChangeState() {
-        const dirty = cardIsDirty();
+        const dirty = cardIsDirty() || !!(notesView && notesView.isDirty());
         cardDetails.classList.remove("member-card-unsaved");
         if (unsavedIndicator) {
             unsavedIndicator.classList.toggle("is-visible", dirty);
@@ -351,6 +351,10 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function updateSaveButtonState() {
+        if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
+            notesView.refresh();
+            return;
+        }
         const dirty = cardIsDirty();
         if (cancelButton) {
             cancelButton.hidden = !dirty;
@@ -846,6 +850,11 @@ function createMemberAccordion(member, options) {
             if (isSaving) {
                 return;
             }
+            if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
+                pendingSavedCardView = null;
+                await notesView.save();
+                return;
+            }
             const view = pendingSavedCardView || captureCardView();
             const holdToken = ++savedCardHoldToken;
             pendingSavedCardView = null;
@@ -923,6 +932,10 @@ function createMemberAccordion(member, options) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
+            if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
+                notesView.cancel();
+                return;
+            }
             if (isSaving || !cardIsDirty()) {
                 return;
             }
@@ -1753,6 +1766,7 @@ function createMemberAccordion(member, options) {
     let activeEdit = null;
     let descriptionExpanded = false;
     let isSaving = false;
+    let notesView = null;
     let unsavedIndicator = null;
     let detachChanges = null;
     let profileControls = [];
@@ -2045,6 +2059,8 @@ function createMemberAccordion(member, options) {
                 pane.setAttribute("aria-hidden", selected ? "false" : "true");
             }
         });
+        if (notesView) notesView.refresh();
+        updateSaveButtonState();
     }
     cardTabs.forEach(function (tab) {
         tab.addEventListener("click", function (event) {
@@ -2169,22 +2185,24 @@ function createMemberAccordion(member, options) {
     notesPane.setAttribute("aria-labelledby", notesTabId);
     notesPane.inert = true;
     notesPane.setAttribute("aria-hidden", "true");
-    const noteTitles = document.createElement("div");
-    noteTitles.className = "member-notes-titles";
-    const noteTitlesLabel = document.createElement("div");
-    noteTitlesLabel.className = "member-profile-field-label";
-    noteTitlesLabel.textContent = "Note titles";
-    noteTitles.appendChild(noteTitlesLabel);
-    const noteList = document.createElement("div");
-    noteList.className = "member-notes-list";
-    noteList.setAttribute("aria-label", "Note titles");
-    noteTitles.appendChild(noteList);
-    const noteEditor = document.createElement("textarea");
-    noteEditor.className = "member-notes-editor";
-    noteEditor.setAttribute("aria-label", "Note contents");
-    noteEditor.readOnly = true; // Layout only; note loading and saving are not wired yet.
-    notesPane.appendChild(noteTitles);
-    notesPane.appendChild(noteEditor);
+    notesView = window.PluralBridge.memberNotes.create([], {
+        editable: allowProfileEditing,
+        footer: {
+            save: saveButton || document.createElement("button"),
+            cancel: cancelButton || document.createElement("button"),
+            status: profileStatus
+        },
+        isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
+        onChange: renderChangeState,
+        // Step 4 accepts complete notes in this mounted card only. No database call is made.
+        save: async function (note) {
+            return Object.assign({}, note, {
+                id: note.id || "session-note-" + crypto.randomUUID(),
+                persisted: false
+            });
+        }
+    });
+    notesPane.appendChild(notesView.element);
     tabContent.appendChild(profilePane);
     tabContent.appendChild(notesPane);
     tabContent.appendChild(profileFooter);
@@ -3501,6 +3519,7 @@ function createMemberAccordion(member, options) {
              */
             const removalObserver = new MutationObserver(function () {
                 if (!cardDetails.isConnected) {
+                    notesView.destroy();
                     releaseUnsavedAvatar();
                     // A loaded image is a blob URL stored as the persisted value. The unsaved-preview release leaves that URL in place.
                     if (
@@ -3536,6 +3555,7 @@ function createMemberAccordion(member, options) {
             }
             const removalObserver = new MutationObserver(function () {
                 if (!cardDetails.isConnected) {
+                    notesView.destroy();
                     window.removeEventListener("resize", measureDescriptionOnResize);
                     document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
                     removalObserver.disconnect();

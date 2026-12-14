@@ -1,0 +1,301 @@
+/* Card dimensions belong to the shared tab grid. Within Notes, each mode has
+   one body viewport; headings and the reading expansion command never scroll. */
+.member-card-notes-pane {
+    position: relative;
+    min-height: 0;
+    contain: size;
+}
+
+.notes-component,
+.notes-component * {
+    box-sizing: border-box;
+}
+
+.notes-component {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    min-height: 0;
+    color: var(--pb-text);
+    font-size: 0.8125rem;
+    --input: var(--pb-input-bg);
+    --text: var(--pb-text);
+    --muted: var(--pb-text-faint);
+    --line: var(--pb-input-border);
+    --accent: var(--pb-accent);
+    --focus: var(--pb-focus);
+    --hover: var(--pb-fill-subtle);
+    --selected: var(--pb-accent-22);
+    --error: #b91c1c;
+    --success: #22833d;
+}
+
+:root:not([data-theme="light"]) .notes-component {
+    --error: #ffb0bb;
+    --success: #99d5a3;
+}
+
+.notes-component .notes-command {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: fit-content;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    outline: none;
+}
+
+.notes-component .notes-command:hover:not(:disabled) {
+    color: var(--accent);
+    text-decoration-thickness: 2px;
+}
+
+.notes-component .notes-command:focus-visible {
+    text-decoration: underline dotted var(--focus) 2px;
+    text-underline-offset: 4px;
+}
+
+.notes-component .notes-command:disabled { opacity: 0.6; }
+
+.notes-component .notes-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 26px;
+    height: 100%;
+    min-height: 0;
+}
+
+.notes-component .notes-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.notes-component .notes-add { line-height: 16px; }
+
+.notes-component .notes-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--input);
+    color: var(--text);
+    padding: 7px;
+    font-size: 13px;
+}
+
+.notes-component .notes-list option { padding: 6px 4px; }
+.notes-component .notes-list:disabled { opacity: 1; }
+
+.notes-component .notes-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-top: 23px;
+    overflow: hidden;
+}
+
+.notes-component .notes-toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px 6px 0 0;
+    background: var(--input);
+}
+
+.notes-component .notes-tool {
+    min-height: 30px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.notes-component .notes-tool-icon { width: 34px; padding: 5px 7px; }
+.notes-component .notes-tool-icon svg { display: block; width: 18px; height: 18px; margin: auto; }
+.notes-component .notes-tool:hover:not(:disabled) { background: var(--hover); }
+.notes-component .notes-tool[aria-pressed='true'] { background: var(--selected); border-color: var(--line); }
+.notes-component .notes-tool:disabled { opacity: 0.4; }
+.notes-component .notes-tool[data-command='bold'] { font-weight: bold; }
+.notes-component .notes-tool[data-command='italic'] { font-style: italic; }
+
+.notes-component .notes-heading-select {
+    min-height: 30px;
+    max-width: 130px;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--input);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.notes-component .notes-tool:focus-visible,
+.notes-component .notes-heading-select:focus-visible,
+.notes-component .notes-reading:focus-visible,
+.notes-component .notes-rich-editor:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+.notes-component .notes-title-area {
+    flex: 0 0 auto;
+    min-width: 0;
+    margin-bottom: 20px;
+}
+
+.notes-component.is-composing .notes-title-area { margin-bottom: 0; }
+
+.notes-component .notes-title-input {
+    width: 100%;
+    padding: 13px 12px;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0;
+    background: var(--input);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.notes-component .notes-title-input::placeholder {
+    color: var(--muted);
+    font-style: italic;
+    opacity: 1;
+}
+
+.notes-component .notes-title-input:focus {
+    position: relative;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+
+.notes-component .notes-title-value {
+    margin: 3px 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.notes-component .notes-field-label { font-weight: bold; font-size: 13px; }
+.notes-component .notes-body-heading { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-bottom: 5px; }
+.notes-component .notes-pencil { text-decoration: none; }
+
+/* Editing owns its scrolling surface. These box properties never style reading. */
+.notes-component .notes-editor-host {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    background: var(--input);
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+}
+
+.notes-component .notes-rich-editor {
+    flex: 1 1 auto;
+    align-self: flex-start;
+    width: 100%;
+    min-height: 100%;
+    padding: 12px;
+    outline: none;
+}
+
+.notes-component .notes-rich-editor.is-empty[contenteditable='true']::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted);
+    font-style: italic;
+    pointer-events: none;
+}
+
+/* Collapsed reading can shrink to the space left after the headings and More.
+   Expanded reading uses that same body viewport, with scrolling enabled. */
+.notes-component .notes-reading {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+    max-height: 7.5em;
+    overflow: hidden;
+    font-size: 14px;
+}
+
+.notes-component .notes-reading-body { display: flow-root; width: 100%; }
+
+.notes-component .notes-reading.is-expanded {
+    flex: 1 1 0;
+    max-height: none;
+    overflow: auto;
+}
+
+.notes-component .notes-reading.is-overflowing {
+    mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.notes-component .notes-more { margin-top: 8px; }
+.notes-component .notes-empty { color: var(--muted); font-style: italic; font-size: 13px; }
+
+/* Both views share document typography, not their dimensions or overflow rules. */
+.notes-component .notes-document { overflow-wrap: anywhere; line-height: 1.5; font-size: 14px; }
+.notes-component .notes-document p { max-width: none; margin: 0 0 0.65em; color: inherit; }
+.notes-component .notes-document > :last-child { margin-bottom: 0; }
+.notes-component .notes-document h1,
+.notes-component .notes-document h2,
+.notes-component .notes-document h3,
+.notes-component .notes-document h4,
+.notes-component .notes-document h5,
+.notes-component .notes-document h6 { margin: 0.5em 0; line-height: 1.3; }
+.notes-component .notes-document h1 { font-size: 1.65em; }
+.notes-component .notes-document h2 { font-size: 1.35em; }
+.notes-component .notes-document h3 { font-size: 1.2em; }
+.notes-component .notes-document h4 { font-size: 1.1em; }
+.notes-component .notes-document h5 { font-size: 1em; }
+.notes-component .notes-document h6 { font-size: 0.9em; }
+.notes-component .notes-document ul,
+.notes-component .notes-document ol { padding-left: 1.5em; }
+.notes-component .notes-document a { color: var(--accent); }
+.notes-component .notes-document code { background: var(--hover); border-radius: 3px; padding: 1px 3px; }
+.notes-component .notes-document pre { background: var(--hover); padding: 10px; white-space: pre-wrap; }
+.notes-component .notes-document blockquote { border-left: 3px solid var(--line); padding-left: 12px; margin-left: 0; }
+
+.notes-component .field-error { flex: 0 0 auto; padding: 6px 0; color: var(--error); font-size: 13px; }
+.notes-component .field-error:empty { display: none; }
+.notes-component .notes-status { font-size: 13px; }
+.notes-component .notes-status[data-state='error'] { color: var(--error); }
+.notes-component .notes-status[data-state='success'] { color: var(--success); }
+.notes-component .notes-footer { display: flex; justify-content: space-between; align-items: end; gap: 20px; min-height: 62px; padding-top: 16px; }
+.notes-component .notes-footer-actions { display: flex; gap: 9px; margin-left: auto; }
+.notes-component .primary,
+.notes-component .secondary { min-height: 42px; padding: 10px 25px; border-radius: 22px; font-size: 13px; }
+.notes-component .primary { min-width: 145px; border: 1px solid #24569c; background: #24569c; color: white; }
+.notes-component .secondary { border: 1px solid var(--line); background: var(--input); color: var(--text); }
+.notes-component .primary:disabled,
+.notes-component .secondary:disabled { opacity: 0.6; }
+.notes-component .notes-link-row { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px; border: 1px solid var(--line); border-top: 0; background: var(--input); font-size: 13px; }
+.notes-component .notes-link-input { max-width: 100%; margin-left: 7px; padding: 5px; border: 1px solid var(--line); background: var(--input); color: var(--text); }
+.notes-component [hidden] { display: none; }
+
+@media (max-width: 40rem) {
+    .notes-component .notes-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; }
+    .notes-component .notes-toolbar { padding: 3px; }
+    .notes-component .notes-tool { padding: 4px 6px; }
+}
