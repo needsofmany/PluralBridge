@@ -1740,6 +1740,9 @@ window.PluralBridge.members = (function () {
      * @returns {void}
      */
     function releaseHeldAccountMemory() {
+        if (window.PluralBridge.memberNotes && typeof window.PluralBridge.memberNotes.releaseHeldMemory === "function") {
+            window.PluralBridge.memberNotes.releaseHeldMemory();
+        }
         Object.keys(memberPreviewsByAccount).forEach(function (accountId) {
             (memberPreviewsByAccount[accountId] || []).forEach(function (record) {
                 revokePreviewObjectUrl(record && record.avatarObjectUrl);

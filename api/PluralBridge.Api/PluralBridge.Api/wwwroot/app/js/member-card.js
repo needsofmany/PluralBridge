@@ -353,27 +353,20 @@ function createMemberAccordion(member, options) {
     function updateSaveButtonState() {
         if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
             notesView.refresh();
-            return;
         }
         const dirty = cardIsDirty();
+        const composingNote = !!(notesView && notesView.isComposing());
+        const busy = isSaving || !!(notesView && notesView.isSaving());
         if (cancelButton) {
-            cancelButton.hidden = !dirty;
-            cancelButton.disabled = isSaving;
+            cancelButton.hidden = !dirty && !composingNote;
+            cancelButton.disabled = busy;
         }
-
-        if (!saveButton) {
-            return;
-        }
-
-        const nameMissing = !String(draftValues.displayName || "").trim();
-        saveButton.disabled = isSaving || !dirty || nameMissing;
-        saveButton.title = isSaving
-            ? "Saving profile changes"
-            : nameMissing
-                ? "Name is required."
-                : dirty
-                    ? "Save profile changes"
-                    : "No profile changes to save";
+        if (!saveButton) return;
+        const profileDirty = markedControls().some(function (control) { return control !== notesPane; });
+        const nameMissing = profileDirty && !String(draftValues.displayName || "").trim();
+        saveButton.disabled = busy || !dirty || nameMissing;
+        saveButton.title = busy ? "Saving card changes" : nameMissing ? "Name is required."
+            : dirty ? "Save card changes" : "No changes to save";
     }
 
     /**
@@ -850,11 +843,6 @@ function createMemberAccordion(member, options) {
             if (isSaving) {
                 return;
             }
-            if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
-                pendingSavedCardView = null;
-                await notesView.save();
-                return;
-            }
             const view = pendingSavedCardView || captureCardView();
             const holdToken = ++savedCardHoldToken;
             pendingSavedCardView = null;
@@ -864,7 +852,7 @@ function createMemberAccordion(member, options) {
             restoreCardView(view);
 
             try {
-                await saveProfileChanges();
+                await saveCardChanges();
             } finally {
                 /**
                  * Restores the captured card view after Save, ignoring a hold that a newer Save replaced.
@@ -920,6 +908,9 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         button.addEventListener("pointerdown", function (event) {
+            // Keep the active editor in place until Cancel restores the whole card.
+            // Otherwise blur can move the button between pointerdown and click.
+            event.preventDefault();
             event.stopPropagation();
         });
 
@@ -932,13 +923,7 @@ function createMemberAccordion(member, options) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
-            if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
-                notesView.cancel();
-                return;
-            }
-            if (isSaving || !cardIsDirty()) {
-                return;
-            }
+            if (isSaving || (!cardIsDirty() && !(notesView && notesView.isComposing()))) return;
 
             const view = captureCardView();
             view.open = true;
@@ -946,6 +931,8 @@ function createMemberAccordion(member, options) {
             if (changes) {
                 changes.restore(cardDetails);
             }
+            if (notesView && notesView.isComposing()) notesView.cancel();
+            renderChangeState();
             cardDetails.open = true;
             restoreCardView(view);
             /**
@@ -969,6 +956,7 @@ function createMemberAccordion(member, options) {
      */
     function setProfileBusy(isBusy) {
         isSaving = isBusy;
+        if (notesView) notesView.setBusy(isBusy);
 
         /**
          * Disables or enables one field pencil while the card is busy.
@@ -1271,6 +1259,38 @@ function createMemberAccordion(member, options) {
         changes.publishShared(getMemberIdForSave(), fields, cardDetails);
     }
 
+    /** Coordinates Notes validation and all marked card fields for direct and guarded Save. */
+    function saveCardChanges() {
+        if (cardSaveRequest) return cardSaveRequest;
+        cardSaveRequest = performCardSave().finally(function () { cardSaveRequest = null; });
+        return cardSaveRequest;
+    }
+
+    async function performCardSave() {
+        closeActiveEditor(true);
+        if (isSaving) return { saved: false, message: "A save is already in progress." };
+        const noteDirty = !!(notesView && notesView.isDirty());
+        if (noteDirty && !notesView.validate(false)) {
+            selectCardTab(notesTab);
+            notesView.validate(true);
+            return { saved: false, message: notesView.validationMessage() };
+        }
+        const profileDirty = markedControls().some(function (control) { return control !== notesPane; });
+        if (profileDirty) {
+            const result = await saveProfileChanges();
+            if (!result || result.saved !== true) return result || { saved: false };
+        }
+        if (noteDirty) {
+            setProfileBusy(true);
+            try {
+                const result = await notesView.save();
+                if (!result || result.saved !== true) return result || { saved: false };
+            } finally { setProfileBusy(false); }
+        }
+        renderChangeState();
+        return { saved: true };
+    }
+
     /**
      * Saves the marked profile controls.
      * An in-flight Fronting request is awaited first. A disconnected card does not apply the response. persisted true clears only controls the response confirms. A missing avatar confirmation keeps the preview and its marker. If Fronting is still marked and saveFronting exists, it is saved after the profile commit and a failure leaves that marker. A result that is not persisted updates the local baseline and does not claim the database stored it. A thrown failure leaves the markers in place.
@@ -1317,7 +1337,7 @@ function createMemberAccordion(member, options) {
             }
         }
 
-        const before = markedControls().slice();
+        const before = markedControls().filter(function (control) { return control !== notesPane; });
         const changes = changeTracking();
         const includeColor = before.indexOf(colorSwatch) >= 0;
         if (before.indexOf(avatarWrap) >= 0 && !pendingAvatar) {
@@ -1767,6 +1787,8 @@ function createMemberAccordion(member, options) {
     let descriptionExpanded = false;
     let isSaving = false;
     let notesView = null;
+    let noteSession = null;
+    let cardSaveRequest = null;
     let unsavedIndicator = null;
     let detachChanges = null;
     let profileControls = [];
@@ -2048,6 +2070,9 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function selectCardTab(tab) {
+        if (tab === notesTab && notesView && !notesView.isComposing() && noteSession) {
+            notesView.replaceSaved(noteSession.read());
+        }
         cardTabs.forEach(function (item) {
             const selected = item === tab;
             item.classList.toggle("is-active", selected);
@@ -2185,7 +2210,22 @@ function createMemberAccordion(member, options) {
     notesPane.setAttribute("aria-labelledby", notesTabId);
     notesPane.inert = true;
     notesPane.setAttribute("aria-hidden", "true");
-    notesView = window.PluralBridge.memberNotes.create([], {
+    notesPane.setAttribute("data-change-control", "");
+    notesPane.setAttribute("data-change-name", "Notes");
+    noteSession = window.PluralBridge.memberNotes.session(getMemberIdForSave());
+    function notesChanged() {
+        const changes = changeTracking();
+        if (changes && notesView) {
+            if (notesView.isDirty()) {
+                if (!controlIsMarked(notesPane)) changes.notify(notesPane);
+            } else if (controlIsMarked(notesPane)) {
+                changes.clear(cardDetails, [notesPane]);
+                changes.capture(cardDetails, [notesPane]);
+            }
+        }
+        renderChangeState();
+    }
+    notesView = window.PluralBridge.memberNotes.create(noteSession.read(), {
         editable: allowProfileEditing,
         footer: {
             save: saveButton || document.createElement("button"),
@@ -2193,13 +2233,16 @@ function createMemberAccordion(member, options) {
             status: profileStatus
         },
         isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
-        onChange: renderChangeState,
-        // Step 4 accepts complete notes in this mounted card only. No database call is made.
+        onChange: notesChanged,
         save: async function (note) {
-            return Object.assign({}, note, {
-                id: note.id || "session-note-" + crypto.randomUUID(),
-                persisted: false
-            });
+            const accepted = options && typeof options.saveNote === "function"
+                ? await options.saveNote(note)
+                : Object.assign({}, note, { id: note.id || "session-note-" + crypto.randomUUID(), persisted: false });
+            if (!accepted || !accepted.id) throw new Error(accepted && accepted.message || "The note was not accepted.");
+            const result = noteSession.accept(accepted);
+            const changes = changeTracking();
+            if (changes) changes.publishShared(getMemberIdForSave(), { notes: noteSession.read() }, cardDetails);
+            return result;
         }
     });
     notesPane.appendChild(notesView.element);
@@ -3626,6 +3669,9 @@ function createMemberAccordion(member, options) {
      * @returns {void}
      */
     function applyExternal(fields) {
+        if (notesView && Array.isArray(fields.notes) && !notesView.isComposing()) {
+            notesView.replaceSaved(fields.notes);
+        }
         if (!fields) {
             return;
         }
@@ -3880,6 +3926,7 @@ function createMemberAccordion(member, options) {
      * @returns {*} The draft value for that control.
      */
     function readTracked(control) {
+        if (control === notesPane) return notesView.isDirty();
         const fieldName = profileFieldName(control);
         if (fieldName) {
             return draftValues[fieldName];
@@ -3918,6 +3965,10 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function writeTracked(control, value) {
+        if (control === notesPane) {
+            notesView.cancel({ notify: false });
+            return;
+        }
         const fieldName = profileFieldName(control);
         if (fieldName) {
             draftValues[fieldName] = value || "";
@@ -3989,16 +4040,17 @@ function createMemberAccordion(member, options) {
         detachChanges = changeOwner.attach({
             container: cardDetails,
             memberId: getMemberIdForSave(),
-            save: saveProfileChanges,
+            save: saveCardChanges,
             read: readTracked,
             write: writeTracked,
             /**
              * Reports whether a control belongs to the set this card can persist.
-             * Profile fields always do. Visibility, permission, and avatar do when saveProfile exists. Fronting does only when saveFronting exists. Otherwise its marker is a local draft that profile Save does not clear.
+             * Profile fields and page-session Notes do. Visibility, permission, and avatar do when saveProfile exists. Fronting does only when saveFronting exists. Otherwise its marker is a local draft that profile Save does not clear.
              * @param {Element} control Control being classified.
              * @returns {boolean} True when the control is one this card can persist.
              */
             persists: function (control) {
+                if (control === notesPane) return true;
                 if (profileControls.indexOf(control) >= 0 || profileFieldName(control)) {
                     return true;
                 }
