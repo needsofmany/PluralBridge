@@ -228,6 +228,101 @@ internal static class AnchorMemberProfileSave
 		string? requestTraceId,
 		CancellationToken cancellationToken)
 	{
+		await RequireMemberWriteAsync(connection, transaction, accountId, memberId, save.AnchorObjectType, save.AnchorObjectId, branch, cancellationToken);
+
+		// Update only the submitted fields, then return the stored row for the response.
+		const string writeSql = """
+			SET NOCOUNT ON;
+			SET XACT_ABORT ON;
+
+			DECLARE @MemberSystemId uniqueidentifier;
+			SELECT @MemberSystemId = m.SystemId
+			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
+			WHERE m.MemberId = @MemberId;
+
+			UPDATE dbo.pb_members
+			SET
+			    DisplayName = CASE WHEN @SetDisplayName = 1 THEN @DisplayName ELSE DisplayName END,
+			    Pronouns = CASE WHEN @SetPronouns = 1 THEN @Pronouns ELSE Pronouns END,
+			    Description = CASE WHEN @SetDescription = 1 THEN @Description ELSE Description END,
+			    Color = CASE WHEN @SetColor = 1 THEN @Color ELSE Color END,
+			    UpdatedAtUtc = @UpdatedAtUtc
+			WHERE MemberId = @MemberId;
+
+			INSERT INTO dbo.pb_member_write_audit
+			(
+			    SystemId,
+			    AccountId,
+			    SystemMembershipId,
+			    MemberId,
+			    Operation,
+			    RequestTraceId,
+			    AnchorObjectType,
+			    AnchorObjectId
+			)
+			VALUES
+			(
+			    @MemberSystemId,
+			    @AccountId,
+			    NULL,
+			    @MemberId,
+			    N'member.edit',
+			    @RequestTraceId,
+			    @AnchorObjectType,
+			    CONVERT(nvarchar(36), @AnchorObjectId)
+			);
+
+			SELECT
+			    MemberId,
+			    DisplayName,
+			    Pronouns,
+			    Description,
+			    Color,
+			    UpdatedAtUtc
+			FROM dbo.pb_members
+			WHERE MemberId = @MemberId;
+			""";
+
+		await using var command = new SqlCommand(writeSql, connection, transaction);
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+		command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
+		command.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = save.AnchorObjectType;
+		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = save.AnchorObjectId;
+		command.Parameters.Add("@SetDisplayName", SqlDbType.Bit).Value = save.SetDisplayName;
+		command.Parameters.Add("@DisplayName", SqlDbType.NVarChar, DisplayNameMaxLength).Value =
+			(object?)save.DisplayName ?? DBNull.Value;
+		command.Parameters.Add("@SetPronouns", SqlDbType.Bit).Value = save.SetPronouns;
+		command.Parameters.Add("@Pronouns", SqlDbType.NVarChar, PronounsMaxLength).Value =
+			(object?)save.Pronouns ?? DBNull.Value;
+		command.Parameters.Add("@SetDescription", SqlDbType.Bit).Value = save.SetDescription;
+		command.Parameters.Add("@Description", SqlDbType.NVarChar, -1).Value =
+			(object?)save.Description ?? DBNull.Value;
+		command.Parameters.Add("@SetColor", SqlDbType.Bit).Value = save.SetColor;
+		command.Parameters.Add("@Color", SqlDbType.NVarChar, ColorMaxLength).Value =
+			(object?)save.Color ?? DBNull.Value;
+		command.Parameters.Add("@UpdatedAtUtc", SqlDbType.DateTime2).Value = DateTime.UtcNow;
+		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
+
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		if (!await reader.ReadAsync(cancellationToken))
+		{
+			throw new InvalidOperationException("The member profile save did not return the saved row.");
+		}
+
+		return new SavedProfile(
+			reader.GetGuid(0),
+			reader.GetString(1),
+			reader.IsDBNull(2) ? null : reader.GetString(2),
+			reader.IsDBNull(3) ? null : reader.GetString(3),
+			reader.IsDBNull(4) ? null : reader.GetString(4),
+			reader.GetDateTime(5));
+	}
+
+	/// <summary>Locks and authorizes the member and selected branch before a member-owned write.</summary>
+	internal static async Task RequireMemberWriteAsync(
+		SqlConnection connection, SqlTransaction transaction, Guid accountId, Guid memberId,
+		string anchorObjectType, Guid anchorObjectId, string? branch, CancellationToken cancellationToken)
+	{
 		// First command in the caller's transaction: lock the selected
 		// anchor's access membership and this member's structural rows,
 		// build the account graph once, and require the member to be a
@@ -318,8 +413,8 @@ internal static class AnchorMemberProfileSave
 		{
 			prepare.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
 			prepare.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = save.AnchorObjectType;
-			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = save.AnchorObjectId;
+			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchorObjectType;
+			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
 			await prepare.ExecuteNonQueryAsync(cancellationToken);
 		}
 
@@ -330,97 +425,11 @@ internal static class AnchorMemberProfileSave
 			connection,
 			transaction,
 			accountId,
-			save.AnchorObjectType,
-			save.AnchorObjectId,
+			anchorObjectType,
+			anchorObjectId,
 			branch,
 			cancellationToken);
 
-		// Update only the submitted fields, then return the stored row for the response.
-		const string writeSql = """
-			SET NOCOUNT ON;
-			SET XACT_ABORT ON;
-
-			DECLARE @MemberSystemId uniqueidentifier;
-			SELECT @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
-
-			UPDATE dbo.pb_members
-			SET
-			    DisplayName = CASE WHEN @SetDisplayName = 1 THEN @DisplayName ELSE DisplayName END,
-			    Pronouns = CASE WHEN @SetPronouns = 1 THEN @Pronouns ELSE Pronouns END,
-			    Description = CASE WHEN @SetDescription = 1 THEN @Description ELSE Description END,
-			    Color = CASE WHEN @SetColor = 1 THEN @Color ELSE Color END,
-			    UpdatedAtUtc = @UpdatedAtUtc
-			WHERE MemberId = @MemberId;
-
-			INSERT INTO dbo.pb_member_write_audit
-			(
-			    SystemId,
-			    AccountId,
-			    SystemMembershipId,
-			    MemberId,
-			    Operation,
-			    RequestTraceId,
-			    AnchorObjectType,
-			    AnchorObjectId
-			)
-			VALUES
-			(
-			    @MemberSystemId,
-			    @AccountId,
-			    NULL,
-			    @MemberId,
-			    N'member.edit',
-			    @RequestTraceId,
-			    @AnchorObjectType,
-			    CONVERT(nvarchar(36), @AnchorObjectId)
-			);
-
-			SELECT
-			    MemberId,
-			    DisplayName,
-			    Pronouns,
-			    Description,
-			    Color,
-			    UpdatedAtUtc
-			FROM dbo.pb_members
-			WHERE MemberId = @MemberId;
-			""";
-
-		await using var command = new SqlCommand(writeSql, connection, transaction);
-		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-		command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-		command.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = save.AnchorObjectType;
-		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = save.AnchorObjectId;
-		command.Parameters.Add("@SetDisplayName", SqlDbType.Bit).Value = save.SetDisplayName;
-		command.Parameters.Add("@DisplayName", SqlDbType.NVarChar, DisplayNameMaxLength).Value =
-			(object?)save.DisplayName ?? DBNull.Value;
-		command.Parameters.Add("@SetPronouns", SqlDbType.Bit).Value = save.SetPronouns;
-		command.Parameters.Add("@Pronouns", SqlDbType.NVarChar, PronounsMaxLength).Value =
-			(object?)save.Pronouns ?? DBNull.Value;
-		command.Parameters.Add("@SetDescription", SqlDbType.Bit).Value = save.SetDescription;
-		command.Parameters.Add("@Description", SqlDbType.NVarChar, -1).Value =
-			(object?)save.Description ?? DBNull.Value;
-		command.Parameters.Add("@SetColor", SqlDbType.Bit).Value = save.SetColor;
-		command.Parameters.Add("@Color", SqlDbType.NVarChar, ColorMaxLength).Value =
-			(object?)save.Color ?? DBNull.Value;
-		command.Parameters.Add("@UpdatedAtUtc", SqlDbType.DateTime2).Value = DateTime.UtcNow;
-		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
-
-		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-		if (!await reader.ReadAsync(cancellationToken))
-		{
-			throw new InvalidOperationException("The member profile save did not return the saved row.");
-		}
-
-		return new SavedProfile(
-			reader.GetGuid(0),
-			reader.GetString(1),
-			reader.IsDBNull(2) ? null : reader.GetString(2),
-			reader.IsDBNull(3) ? null : reader.GetString(3),
-			reader.IsDBNull(4) ? null : reader.GetString(4),
-			reader.GetDateTime(5));
 	}
 
 	/// <summary>

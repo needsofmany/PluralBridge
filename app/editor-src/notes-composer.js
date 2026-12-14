@@ -16,6 +16,8 @@ export function createNotesComposer(container, options = {}) {
     let editor = null;
     let destroyed = false;
     let externallyBusy = false;
+    let loading = false;
+    let loadError = null;
     const editable = options.editable !== false;
     const changed = options.onChange || (() => {});
     const node = (tag, className, text) => {
@@ -39,6 +41,13 @@ export function createNotesComposer(container, options = {}) {
     list.setAttribute('aria-label', 'Saved note titles');
     sidebar.append(add, list);
     const panel = node('div', 'notes-panel');
+    const composerFrame = node('div', 'notes-editor-frame');
+    composerFrame.setAttribute('role', 'group');
+    composerFrame.setAttribute('aria-label', 'Note draft');
+    const loadStatus = node('div', 'notes-load-status');
+    loadStatus.setAttribute('role', 'status');
+    const retryLoad = button('Try again', 'notes-command');
+    retryLoad.addEventListener('click', () => options.retryLoad?.());
     const toolbar = node('div', 'notes-toolbar');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', 'Note formatting');
@@ -117,11 +126,12 @@ export function createNotesComposer(container, options = {}) {
     titleRead.append(titleLabel, titleValue, titleChange);
     const titleInput = node('input', 'notes-title-input');
     titleInput.type = 'text';
+    titleInput.maxLength = 510;
     titleInput.placeholder = 'Add a title';
     titleInput.setAttribute('aria-label', 'Note title');
     titleInput.setAttribute('aria-required', 'true');
     const titleError = node('div', 'field-error');
-    titleArea.append(titleRead, titleInput, titleError);
+    titleArea.append(titleRead);
     const bodyHeading = node('div', 'notes-body-heading');
     bodyHeading.append(node('span', 'notes-field-label', 'Note'));
     const pencil = button('✏️', 'notes-command notes-pencil', 'Edit note');
@@ -138,7 +148,8 @@ export function createNotesComposer(container, options = {}) {
     more.hidden = true;
     more.setAttribute('aria-expanded', 'false');
     const empty = node('div', 'notes-empty', 'Select a note or choose Add Note.');
-    panel.append(toolbar, linkRow, titleArea, bodyHeading, editorHost, bodyError, reading, more, empty);
+    composerFrame.append(toolbar, linkRow, titleInput, titleError, editorHost, bodyError);
+    panel.append(loadStatus, retryLoad, composerFrame, titleArea, bodyHeading, reading, more, empty);
     const content = node('div', 'notes-columns');
     content.append(sidebar, panel);
     const footer = node('div', 'notes-footer');
@@ -205,20 +216,21 @@ export function createNotesComposer(container, options = {}) {
     }
     function ownsFooter() { return !options.footer || (composing && options.isActive()); }
     function updateView() {
-        const hasNote = selected >= 0 && !!notes[selected];
+        const blocked = loading || !!loadError;
+        const hasNote = !blocked && selected >= 0 && !!notes[selected];
+        loadStatus.hidden = !blocked;
+        loadStatus.textContent = loading ? 'Loading notes…' : loadError || '';
+        retryLoad.hidden = !loadError || loading;
         root.classList.toggle('is-composing', composing);
-        toolbar.hidden = !composing;
-        titleInput.hidden = !composing;
-        titleRead.hidden = composing || !hasNote;
+        composerFrame.hidden = !composing;
         bodyHeading.hidden = composing || !hasNote;
-        editorHost.hidden = !composing;
         reading.hidden = composing || !hasNote;
-        empty.hidden = composing || hasNote;
-        titleArea.hidden = !composing && !hasNote;
-        add.disabled = composing || saving || externallyBusy || !editable;
-        titleChange.disabled = !editable || saving || externallyBusy;
-        pencil.disabled = !editable || saving || externallyBusy;
-        list.disabled = composing || saving || externallyBusy || !notes.length;
+        empty.hidden = blocked || composing || hasNote;
+        titleArea.hidden = composing || !hasNote;
+        add.disabled = blocked || composing || saving || externallyBusy || !editable;
+        titleChange.disabled = blocked || !editable || saving || externallyBusy;
+        pencil.disabled = blocked || !editable || saving || externallyBusy;
+        list.disabled = blocked || composing || saving || externallyBusy || !notes.length;
         if (ownsFooter()) {
             cancel.hidden = !composing;
             save.hidden = false;
@@ -246,10 +258,16 @@ export function createNotesComposer(container, options = {}) {
     function validate(focus) {
         const titleMissing = !titleInput.value.trim();
         const bodyMissing = editor.isEmpty || !editor.getText().trim();
-        titleError.textContent = titleMissing ? 'Add a title.' : '';
+        const titleTooLong = titleInput.value.trim().length > 510;
+        titleError.textContent = titleMissing ? 'Add a title.' : titleTooLong ? 'The title must be 510 characters or fewer.' : '';
         bodyError.textContent = bodyMissing ? 'Add a note.' : '';
-        titleInput.setAttribute('aria-invalid', String(titleMissing));
+        titleInput.setAttribute('aria-invalid', String(titleMissing || titleTooLong));
         editor.view.dom.setAttribute('aria-invalid', String(bodyMissing));
+        if (titleTooLong) {
+            status.textContent = titleError.textContent; status.dataset.state = 'error';
+            if (focus) titleInput.focus();
+            return false;
+        }
         if (titleMissing || bodyMissing) {
             status.textContent = 'This note is incomplete. ' + (titleMissing && bodyMissing ? 'Add a title and a note.' : titleMissing ? 'Add a title.' : 'Add a note.');
             status.dataset.state = 'error';
@@ -280,7 +298,7 @@ export function createNotesComposer(container, options = {}) {
         updateView();
     }
     function begin(isNew) {
-        if (!editable || composing || saving || externallyBusy) return;
+        if (!editable || composing || saving || externallyBusy || loading || loadError) return;
         creating = isNew;
         composing = true;
         expanded = false;
@@ -365,7 +383,8 @@ export function createNotesComposer(container, options = {}) {
             id: creating ? null : notes[selected].id,
             title: titleInput.value.trim(),
             content: editor.getJSON(),
-            markdown: editor.getMarkdown()
+            markdown: editor.getMarkdown(),
+            expectedRevision: creating ? null : notes[selected].revision
         };
         try {
             const persisted = await options.save(structuredClone(draft));
@@ -411,12 +430,14 @@ export function createNotesComposer(container, options = {}) {
     showReading();
     return {
         element: root,
+        changeControl: composerFrame,
         get editor() { return editor; },
         getSavedNotes: () => structuredClone(notes),
         isComposing: () => composing,
         isDirty,
         isSaving: () => saving || externallyBusy,
         setBusy: value => { externallyBusy = !!value; updateView(); },
+        setLoadState: state => { if (destroyed) return; loading = !!state.loading; loadError = state.error || null; updateView(); },
         validate: (focus = true) => { attempted = true; return validate(focus); },
         validationMessage: () => status.textContent,
         replaceSaved: incoming => {

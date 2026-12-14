@@ -1,7 +1,9 @@
 import { createNotesComposer } from './notes-composer.js';
+import { MarkdownManager } from '@tiptap/markdown';
+import StarterKit from '@tiptap/starter-kit';
 
-// Accepted Notes stay in this page session, scoped to the navigator account and
-// member. A navigation remount reads this cache; reload still clears it.
+// Account/member cache for accepted Notes. Live cards reload through their API
+// adapter before editing; this cache only coordinates mounted copies.
 const acceptedNotes = new Map();
 let generation = 0;
 function accountId() {
@@ -23,6 +25,11 @@ function session(memberId) {
             if (!member || openedIn !== generation || accountId() !== account) return [];
             return structuredClone(acceptedNotes.get(key) || []);
         },
+        replace(notes) {
+            assertCurrent();
+            acceptedNotes.set(key, structuredClone(notes));
+            return this.read();
+        },
         accept(note) {
             assertCurrent();
             const records = structuredClone(acceptedNotes.get(key) || []);
@@ -34,11 +41,25 @@ function session(memberId) {
         }
     };
 }
+const markdown = new MarkdownManager({ extensions: [StarterKit.configure({ underline: false, link: { openOnClick: false } })] });
+function fromStoredNote(note) {
+    if (!note || typeof note.id !== 'string' || !note.id || typeof note.title !== 'string' || typeof note.revision !== 'string') {
+        throw new Error('The server returned an invalid note.');
+    }
+    const body = note.body == null ? '' : note.body;
+    if (typeof body !== 'string') throw new Error('The server returned an invalid note body.');
+    const plainParagraph = text => ({ type: 'paragraph', content: text.split(/\r?\n/).flatMap((line, index) => [
+        ...(index ? [{ type: 'hardBreak' }] : []), ...(line ? [{ type: 'text', text: line }] : [])
+    ]) });
+    return { ...note, persisted: true, markdown: body, content: note.supportsMarkdown === true
+        ? markdown.parse(body) : { type: 'doc', content: body.split(/\r?\n\r?\n/).map(plainParagraph) } };
+}
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.memberNotes = {
     create(notes, options) {
         return createNotesComposer(document.createElement('div'), { ...options, notes });
     },
     session,
+    fromStoredNote,
     releaseHeldMemory() { generation++; acceptedNotes.clear(); }
 };

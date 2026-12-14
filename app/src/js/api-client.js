@@ -389,6 +389,34 @@ window.PluralBridge.apiClient = (function () {
         });
     }
 
+    /** Member Notes transport. Validation/authorization errors stay readable to the card. */
+    async function memberNotesRequest(memberId, anchor, note, signal) {
+        if (!memberId) throw new Error("Member ID is required for Notes.");
+        const base = "/api/me/members/" + encodeURIComponent(memberId) + "/notes";
+        const context = { anchorObjectType: anchor.objectType, anchorObjectId: anchor.objectId, anchorName: anchor.anchorName, branch: anchor.branch };
+        const query = new URLSearchParams(context);
+        const path = note ? base + (note.id ? "/" + encodeURIComponent(note.id) : "") : base + "?" + query.toString();
+        const response = await fetch(apiUrl(path), {
+            method: note ? (note.id ? "PUT" : "POST") : "GET", credentials: "same-origin", signal,
+            headers: { Accept: "application/json", ...(note ? { "Content-Type": "application/json" } : {}) },
+            ...(note ? { body: JSON.stringify({ ...context, title: note.title, body: note.markdown, expectedRevision: note.expectedRevision }) } : {})
+        });
+        let payload;
+        try { payload = await response.json(); } catch { throw new Error("The Notes server response could not be read."); }
+        if (!response.ok) {
+            const error = new Error(payload.error || "Notes could not be loaded or saved.");
+            error.status = response.status; throw error;
+        }
+        if (note) {
+            if (!payload.note) throw new Error("The server did not confirm the saved note.");
+            return payload.note;
+        }
+        if (!Array.isArray(payload.notes)) throw new Error("The server did not return the Notes list.");
+        return payload.notes;
+    }
+    client.readMemberNotes = (memberId, anchor, signal) => memberNotesRequest(memberId, anchor, null, signal);
+    client.saveMemberNote = (memberId, anchor, note) => memberNotesRequest(memberId, anchor, note);
+
     client.fetchJson = fetchJson;
     client.getCurrentSystemId = getCurrentSystemId;
     client.setCurrentSystemId = setCurrentSystemId;

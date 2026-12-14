@@ -362,7 +362,7 @@ function createMemberAccordion(member, options) {
             cancelButton.disabled = busy;
         }
         if (!saveButton) return;
-        const profileDirty = markedControls().some(function (control) { return control !== notesPane; });
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
         const nameMissing = profileDirty && !String(draftValues.displayName || "").trim();
         saveButton.disabled = busy || !dirty || nameMissing;
         saveButton.title = busy ? "Saving card changes" : nameMissing ? "Name is required."
@@ -1275,7 +1275,7 @@ function createMemberAccordion(member, options) {
             notesView.validate(true);
             return { saved: false, message: notesView.validationMessage() };
         }
-        const profileDirty = markedControls().some(function (control) { return control !== notesPane; });
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
         if (profileDirty) {
             const result = await saveProfileChanges();
             if (!result || result.saved !== true) return result || { saved: false };
@@ -1337,7 +1337,7 @@ function createMemberAccordion(member, options) {
             }
         }
 
-        const before = markedControls().filter(function (control) { return control !== notesPane; });
+        const before = markedControls().filter(function (control) { return control !== notesControl; });
         const changes = changeTracking();
         const includeColor = before.indexOf(colorSwatch) >= 0;
         if (before.indexOf(avatarWrap) >= 0 && !pendingAvatar) {
@@ -1788,6 +1788,10 @@ function createMemberAccordion(member, options) {
     let isSaving = false;
     let notesView = null;
     let noteSession = null;
+    let notesLoaded = false;
+    let notesLoadRequest = null;
+    const notesLoadAbort = new AbortController();
+    let notesControl = null;
     let cardSaveRequest = null;
     let unsavedIndicator = null;
     let detachChanges = null;
@@ -2070,9 +2074,10 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function selectCardTab(tab) {
-        if (tab === notesTab && notesView && !notesView.isComposing() && noteSession) {
+        if (tab === notesTab && notesView && !notesView.isComposing() && noteSession && !(options && options.loadNotes)) {
             notesView.replaceSaved(noteSession.read());
         }
+        if (tab === notesTab && notesView) ensureNotesLoaded();
         cardTabs.forEach(function (item) {
             const selected = item === tab;
             item.classList.toggle("is-active", selected);
@@ -2210,22 +2215,20 @@ function createMemberAccordion(member, options) {
     notesPane.setAttribute("aria-labelledby", notesTabId);
     notesPane.inert = true;
     notesPane.setAttribute("aria-hidden", "true");
-    notesPane.setAttribute("data-change-control", "");
-    notesPane.setAttribute("data-change-name", "Notes");
     noteSession = window.PluralBridge.memberNotes.session(getMemberIdForSave());
     function notesChanged() {
         const changes = changeTracking();
         if (changes && notesView) {
             if (notesView.isDirty()) {
-                if (!controlIsMarked(notesPane)) changes.notify(notesPane);
-            } else if (controlIsMarked(notesPane)) {
-                changes.clear(cardDetails, [notesPane]);
-                changes.capture(cardDetails, [notesPane]);
+                if (!controlIsMarked(notesControl)) changes.notify(notesControl);
+            } else if (controlIsMarked(notesControl)) {
+                changes.clear(cardDetails, [notesControl]);
+                changes.capture(cardDetails, [notesControl]);
             }
         }
         renderChangeState();
     }
-    notesView = window.PluralBridge.memberNotes.create(noteSession.read(), {
+    notesView = window.PluralBridge.memberNotes.create(options && options.loadNotes ? [] : noteSession.read(), {
         editable: allowProfileEditing,
         footer: {
             save: saveButton || document.createElement("button"),
@@ -2234,10 +2237,11 @@ function createMemberAccordion(member, options) {
         },
         isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
         onChange: notesChanged,
+        retryLoad: ensureNotesLoaded,
         save: async function (note) {
-            const accepted = options && typeof options.saveNote === "function"
-                ? await options.saveNote(note)
-                : Object.assign({}, note, { id: note.id || "session-note-" + crypto.randomUUID(), persisted: false });
+            if (!options || typeof options.saveNote !== "function") throw new Error("Notes saving is unavailable for this card.");
+            const response = await options.saveNote(note);
+            const accepted = options.loadNotes ? window.PluralBridge.memberNotes.fromStoredNote(response) : response;
             if (!accepted || !accepted.id) throw new Error(accepted && accepted.message || "The note was not accepted.");
             const result = noteSession.accept(accepted);
             const changes = changeTracking();
@@ -2245,6 +2249,28 @@ function createMemberAccordion(member, options) {
             return result;
         }
     });
+    function ensureNotesLoaded() {
+        if (!options || typeof options.loadNotes !== "function" || notesLoaded || notesLoadAbort.signal.aborted) return;
+        if (notesLoadRequest) return notesLoadRequest;
+        notesView.setLoadState({ loading: true });
+        notesLoadRequest = Promise.resolve().then(function () { return options.loadNotes(notesLoadAbort.signal); })
+            .then(function (stored) {
+                if (notesLoadAbort.signal.aborted || !cardDetails.isConnected) return;
+                const notes = stored.map(window.PluralBridge.memberNotes.fromStoredNote);
+                noteSession.replace(notes);
+                notesView.replaceSaved(notes);
+                notesLoaded = true;
+                notesView.setLoadState({ loading: false });
+            }).catch(function (error) {
+                if (!notesLoadAbort.signal.aborted && cardDetails.isConnected) {
+                    notesView.setLoadState({ loading: false, error: error.message || "Notes could not be loaded." });
+                }
+            }).finally(function () { notesLoadRequest = null; });
+        return notesLoadRequest;
+    }
+    notesControl = notesView.changeControl;
+    notesControl.setAttribute("data-change-control", "");
+    notesControl.setAttribute("data-change-name", "Notes");
     notesPane.appendChild(notesView.element);
     tabContent.appendChild(profilePane);
     tabContent.appendChild(notesPane);
@@ -3562,6 +3588,7 @@ function createMemberAccordion(member, options) {
              */
             const removalObserver = new MutationObserver(function () {
                 if (!cardDetails.isConnected) {
+                    notesLoadAbort.abort();
                     notesView.destroy();
                     releaseUnsavedAvatar();
                     // A loaded image is a blob URL stored as the persisted value. The unsaved-preview release leaves that URL in place.
@@ -3598,6 +3625,7 @@ function createMemberAccordion(member, options) {
             }
             const removalObserver = new MutationObserver(function () {
                 if (!cardDetails.isConnected) {
+                    notesLoadAbort.abort();
                     notesView.destroy();
                     window.removeEventListener("resize", measureDescriptionOnResize);
                     document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
@@ -3926,7 +3954,7 @@ function createMemberAccordion(member, options) {
      * @returns {*} The draft value for that control.
      */
     function readTracked(control) {
-        if (control === notesPane) return notesView.isDirty();
+        if (control === notesControl) return notesView.isDirty();
         const fieldName = profileFieldName(control);
         if (fieldName) {
             return draftValues[fieldName];
@@ -3965,7 +3993,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function writeTracked(control, value) {
-        if (control === notesPane) {
+        if (control === notesControl) {
             notesView.cancel({ notify: false });
             return;
         }
@@ -4050,7 +4078,7 @@ function createMemberAccordion(member, options) {
              * @returns {boolean} True when the control is one this card can persist.
              */
             persists: function (control) {
-                if (control === notesPane) return true;
+                if (control === notesControl) return true;
                 if (profileControls.indexOf(control) >= 0 || profileFieldName(control)) {
                     return true;
                 }
