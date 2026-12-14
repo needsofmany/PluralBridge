@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Member Notes composer checks</title>
+<link rel="stylesheet" href="../src/css/base.css"><link rel="stylesheet" href="../src/css/members.css"><link rel="stylesheet" href="../src/css/member-notes.css">
+<style>#host {position: relative; height: 420px; width: 100%; max-width: 900px;} .test-footer {display:flex;gap:10px;}</style>
+</head><body><div id="host"></div><div class="test-footer"><span id="status"></span><button id="cancel">Cancel</button><button id="save">Save</button></div><pre id="result">RUNNING</pre>
+<script src="../src/js/member-notes.js"></script><script>
+(async function () {
+    let view;
+    const save = document.getElementById('save'), cancel = document.getElementById('cancel');
+    function check(ok, message) { if (!ok) throw new Error(message); }
+    function visibleAction(button) {
+        document.getElementById('host').scrollIntoView({ block: 'start' });
+        const r = button.getBoundingClientRect();
+        const panel = view.element.querySelector('.notes-panel').getBoundingClientRect();
+        return !button.hidden && r.height > 0 && r.top >= panel.top && r.bottom <= panel.bottom
+            && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button;
+    }
+
+    try {
+        for (const theme of ['light','dark']) {
+            document.documentElement.dataset.theme = theme;
+            if (view) view.destroy();
+            view = PluralBridge.memberNotes.create([], {
+                footer: { save, cancel, status: document.getElementById('status') },
+                isActive: () => true,
+                save: async note => ({ ...note, id: 'test-note', persisted: false })
+            });
+            document.getElementById('host').replaceChildren(view.element);
+            view.element.querySelector('.notes-add').click();
+            check(save.disabled, 'Save starts disabled');
+            const title = view.element.querySelector('.notes-title-input');
+            check(document.activeElement === title, 'Add Note focuses title with body present');
+            title.value = 'Questions';title.dispatchEvent(new Event('input', { bubbles: true }));
+            check(!save.disabled, 'Editing title enables Save');
+            await view.save();
+            check(document.getElementById('status').textContent.includes('Add a note.'), 'Incomplete note identifies missing body');
+            check(view.getSavedNotes().length === 0, 'Incomplete note is outside the list');
+            view.editor.commands.insertContent('Hello');view.editor.commands.selectAll();view.editor.chain().focus().toggleBold().run();
+            check(view.element.querySelector('.notes-rich-editor strong').textContent === 'Hello', 'Body formatting is visual');
+            await view.save();
+            check(view.getSavedNotes().length === 1, 'Complete note enters list after acceptance');
+            check(!view.isComposing(), 'Accepted note returns to reading');
+            check(view.editor === null, 'Reading releases the editing instance');
+            check(document.getElementById('status').textContent === 'Note kept for this session.', 'Session-only acceptance is explicit');
+            view.element.querySelector('.notes-add').click();view.cancel();
+            check(view.getSavedNotes().length === 1, 'Cancel discards a new draft');
+            for (let cycle = 0; cycle < 3; cycle++) {
+                view.element.querySelector('.notes-pencil').click();
+                const content = { type: 'doc', content: Array.from({ length: 20 }, (_, index) => ({
+                    type: 'paragraph', content: [{ type: 'text', text: 'Cycle ' + cycle + ', paragraph ' + index, marks: [{ type: index % 2 ? 'italic' : 'bold' }] }]
+                })) };
+                view.editor.commands.setContent(content);
+                const accepted = view.editor.getJSON();
+                const html = view.editor.getHTML();
+                await view.save();
+                const body = view.element.querySelector('.notes-reading-body');
+                check(body.innerHTML === html, 'Repeated Save preserves all formatting');
+                const more = view.element.querySelector('.notes-more');
+                check(visibleAction(more), 'Clipped note offers More without scrolling to find it');
+                more.click();
+                const viewport = view.element.querySelector('.notes-reading');
+                check(getComputedStyle(viewport).overflowY === 'auto' && viewport.classList.contains('is-expanded'), 'More exposes scrollable reading');
+                const r = more.getBoundingClientRect(), bounds = view.element.querySelector('.notes-panel').getBoundingClientRect();
+                check(visibleAction(more), 'Less remains visible and clickable without scrolling');
+                more.click();
+                check(viewport.clientHeight < body.scrollHeight && visibleAction(more), 'Less restores collapsed reading with More visible');
+                view.element.querySelector('.notes-pencil').click();
+                check(JSON.stringify(view.editor.getJSON()) === JSON.stringify(accepted), 'Reopening preserves accepted JSON');
+                view.cancel();
+            }
+
+        }
+        document.getElementById('result').textContent = 'PASS';
+    } catch (error) { document.getElementById('result').textContent = 'FAIL\n'+error.stack; }
+    finally { if (view) view.destroy(); }
+}());
+</script></body></html>

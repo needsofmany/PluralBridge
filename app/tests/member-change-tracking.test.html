@@ -5,6 +5,7 @@
     <title>Member change tracking</title>
     <link rel="stylesheet" href="../src/css/base.css">
     <link rel="stylesheet" href="../src/css/members.css">
+    <link rel="stylesheet" href="../src/css/member-notes.css">
 </head>
 <body>
     <div id="appOutput"></div>
@@ -72,6 +73,7 @@
         };
     </script>
     <script src="../src/js/account-screens.js"></script>
+    <script src="../src/js/member-notes.js"></script>
     <script src="../src/js/member-card.js"></script>
     <script src="../src/js/legacy-app.js"></script>
     <script>
@@ -1219,11 +1221,14 @@
                 check(sharedJson.open && isRendered(sharedJson.querySelector("pre")), "Raw JSON opens from Notes");
                 sharedJson.querySelector("summary").click();
                 var notesPane = actionCard.querySelector(".member-card-notes-pane");
-                var noteList = notesPane.querySelector(".member-notes-list");
-                var noteEditor = notesPane.querySelector("textarea.member-notes-editor");
-                check(isRendered(noteList) && isRendered(noteEditor), "Notes displays the title list and plain text editor");
-                check(noteList.children.length === 0 && noteEditor.value === "", "Notes starts empty before data integration");
-                check(noteList.getBoundingClientRect().right < noteEditor.getBoundingClientRect().left, "Notes title list is left of editor");
+                var noteList = notesPane.querySelector(".notes-list");
+                var noteDetail = notesPane.querySelector(".notes-panel");
+                check(isRendered(noteList) && isRendered(noteDetail), "Notes displays the list and reading panel");
+                check(noteList.disabled && noteList.options[0].textContent === "No notes yet", "Notes shows its empty state before retrieval");
+                check(noteDetail.querySelector(".notes-empty").textContent === "Select a note or choose Add Note.", "Notes starts without an invented title");
+                check(notesPane.querySelector(".notes-add").textContent === "Add Note", "Notes displays Add Note above its list");
+                check(!notesPane.querySelector("textarea"), "Notes reading layout has no placeholder textarea");
+                check(noteList.getBoundingClientRect().right < noteDetail.getBoundingClientRect().left, "Notes list is left of reading panel");
                 check(currentFieldValue(actionCard, "Name") === "Gus Two", "switching tabs keeps the name draft");
                 profileTab.click();
                 check(isRendered(actionCard.querySelector(".member-card-profile-pane")), "Profile shows its panel again");
