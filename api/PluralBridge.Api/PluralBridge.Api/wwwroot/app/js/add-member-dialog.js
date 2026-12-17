@@ -66,34 +66,32 @@ window.PluralBridge.addMemberDialog = (function () {
                         return null;
                     }
                     if (!host.currentAccountId()) {
-                        return { status: "The signed-in account is not available, so this member preview was not stored." };
+                        return { status: "The signed-in account is not available, so this member was not created." };
                     }
                     const destination = byPath.get(draft.destinationId);
                     if (!host.isModeDestination(destination, "member")) {
                         return { status: "Select a system, group, or place before saving this member." };
                     }
-                    const outcome = await host.holdAccountPreview("member", {
+                    const outcome = await host.createMember({
                         displayName: draft.name,
                         pronouns: draft.pronouns,
                         description: draft.description,
                         color: draft.color,
                         visibility: draft.visibility,
                         permission: draft.permission,
-                        fronting: false,
                         avatarObjectUrl: draft.avatarUrl,
-                        destination: {
-                            objectType: destination.objectType,
-                            objectId: destination.objectId,
-                            pathKey: destination.pathKey,
-                            anchorName: destination.anchorName || ""
-                        }
+                        destination: destination,
+                        rows: rows
                     });
                     if (!isCurrent()) {
                         host.closeDialog();
                         return null;
                     }
-                    if (outcome && outcome.reset && draft.avatarUrl) {
-                        host.commitAvatarUrl(draft.avatarUrl);
+                    if (outcome && outcome.error) {
+                        throw new Error(outcome.status || "The member could not be created.");
+                    }
+                    if (outcome && outcome.created) {
+                        host.closeDialog();
                     }
                     return outcome;
                 }

@@ -771,12 +771,14 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
-     * Builds the selected occurrence chain from this row through parentPathKey, at most 32 nodes.
-     * A repeated path stops the walk. A row without a type or id stops it. The server validates this chain. The browser does not choose another parent.
-     * @param {object} row Selected row.
-     * @returns {string} Comma-separated type:id pairs from the selected row upward. An unusable row contributes nothing.
+     * Builds one occurrence chain from this row through parentPathKey, at most 32 nodes.
+     * Supplied rows are the only parents. An omitted list uses this navigator's current rows. A repeated path stops the walk. A row without a type or id stops it. The server validates this chain. The browser does not choose another parent.
+     * @param {object} row Occurrence to start from. This is not read from the current selection when rows are supplied.
+     * @param {Array<object>} [sourceRows] Parent rows for this walk. Existing callers omit this and keep the navigator's own rows.
+     * @returns {string} Comma-separated type:id pairs from the starting row upward. An unusable row contributes nothing.
      */
-    function selectedBranch(row) {
+    function selectedBranch(row, sourceRows) {
+        const list = Array.isArray(sourceRows) ? sourceRows : rows;
         const chain = [];
         const seen = {};
         let current = row;
@@ -796,9 +798,9 @@ window.PluralBridge.navigator = (function () {
             }
             const parentKey = current.parentPathKey;
             current = null;
-            for (let index = 0; index < rows.length; index += 1) {
-                if (rows[index] && rows[index].pathKey === parentKey) {
-                    current = rows[index];
+            for (let index = 0; index < list.length; index += 1) {
+                if (list[index] && list[index].pathKey === parentKey) {
+                    current = list[index];
                     break;
                 }
             }
@@ -2490,14 +2492,15 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Selects an anchor after the shared leave guard, then loads its profiles.
-     * A repeated call for the current path does nothing. The proceed callback does nothing if another selection changed the generation.
+     * A repeated call for the current path does nothing. A refresh that names that same path loads its profiles again. The proceed callback does nothing if another selection changed the generation.
      * @param {object} row Anchor row. A non-selectable row does nothing.
      * @param {string|null} [profileId] Run id for the workspace open that is selecting its first anchor. A click omits it.
      * @param {object} [profileRequest] The workspace-open request whose tree profile receives the selection mark. A click omits it.
+     * @param {boolean} [reapplyCurrent] True when a refreshed tree must load this path even if it is already selected. A click omits it.
      * @returns {void}
      */
-    function selectAnchor(row, profileId, profileRequest) {
-        if (!isSelectable(row) || selectedPathKey === row.pathKey) {
+    function selectAnchor(row, profileId, profileRequest, reapplyCurrent) {
+        if (!isSelectable(row) || (selectedPathKey === row.pathKey && reapplyCurrent !== true)) {
             finishTreeProfile(profileRequest, "complete");
             return;
         }
@@ -2631,10 +2634,12 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Reloads the current path. A workspace replacement keeps the previous tree when the new load fails.
+     * A preferred path is selected after the refreshed rows arrive. A call without one still selects the first top-level anchor.
+     * @param {string} [preferredPathKey] Destination occurrence to retain. Omitted or blank keeps the existing selection rule.
      * @returns {void}
      */
-    function refresh() {
-        startLoad(workspaceTreeEnabled() && rows.length > 0 && !!contextId);
+    function refresh(preferredPathKey) {
+        startLoad(workspaceTreeEnabled() && rows.length > 0 && !!contextId, preferredPathKey);
     }
 
     /**
@@ -3396,9 +3401,10 @@ window.PluralBridge.navigator = (function () {
     /**
      * Starts one tree load. The captured mode and generation decide whether a response may paint.
      * @param {boolean} replacing True when a failed workspace load must keep the current tree and context.
+     * @param {string} [preferredPathKey] Path to select once this response is stored. A blank value selects the first top-level anchor.
      * @returns {void}
      */
-    function startLoad(replacing) {
+    function startLoad(replacing, preferredPathKey) {
         if (!tree || !detail) {
             beginRequest();
             activeController = null;
@@ -3408,6 +3414,7 @@ window.PluralBridge.navigator = (function () {
         const request = beginRequest();
         request.workspaceMode = workspaceTreeEnabled();
         request.replacing = replacing === true;
+        request.preferredPathKey = preferredPathKey ? String(preferredPathKey) : "";
         request.profileId = request.workspaceMode && workspaceLoadProfileEnabled()
             ? newWorkspaceProfileId()
             : null;
@@ -3502,9 +3509,11 @@ window.PluralBridge.navigator = (function () {
 
                 renderTree();
                 markTreeProfile(request, "domComplete");
-                const anchor = firstTopLevelAnchor(rows);
+                const preferred = request.preferredPathKey ? rowByPath(request.preferredPathKey) : null;
+                const retainPreferred = isSelectable(preferred);
+                const anchor = retainPreferred ? preferred : firstTopLevelAnchor(rows);
                 if (anchor) {
-                    selectAnchor(anchor, request.profileId, request);
+                    selectAnchor(anchor, request.profileId, request, retainPreferred);
                     return;
                 }
 
@@ -3562,6 +3571,7 @@ window.PluralBridge.navigator = (function () {
         getAccountId: getAccountId,
         getMapSnapshot: getMapSnapshot,
         getSelectedAnchor: getSelectedAnchor,
+        selectedBranch: selectedBranch,
         createObjectIcon: createObjectIcon,
         createTreeChevron: createTreeChevron,
         toggleAllExpansion: toggleAllExpansion,
