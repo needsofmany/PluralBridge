@@ -7,32 +7,58 @@
   <link rel="stylesheet" href="../src/css/base.css">
   <link rel="stylesheet" href="../src/css/members.css">
   <link rel="stylesheet" href="../src/css/legacy-app.css">
-  <style>body { margin: 0; } #open { margin: 10px; }</style>
+  <style>body { margin: 0; } #open { margin: 10px; } #result { margin: 10px; white-space: pre-wrap; }</style>
 </head>
 <body>
   <button id="open" type="button">Open Add Member</button>
+  <div id="tree" hidden></div>
+  <div id="detail" hidden></div>
+  <pre id="result">IDLE</pre>
   <script>
     // Sample account data belongs only to this dedicated test page.
     window.testAccountId = "account-a";
     window.testWritesDisabled = true;
-    window.testRequests = [];
-    window.testRevoked = [];
+    window.testSelectedPathKey = "home";
+    window.testRefreshCount = 0;
+    window.testRefreshPaths = [];
+    window.testHoldCalls = [];
     window.testRows = [
-      { pathKey: "home", parentPathKey: null, objectType: "system", objectId: "system-home", anchorName: "Home", nodeLabel: "System: Home" },
+      { pathKey: "home", parentPathKey: null, objectType: "system", objectId: "11111111-1111-1111-1111-111111111111", anchorName: "Home", nodeLabel: "System: Home" },
       { pathKey: "groups", parentPathKey: "home", objectType: "heading", header: true, nodeLabel: "Groups" },
-      { pathKey: "household", parentPathKey: "groups", objectType: "group", objectId: "group-household", anchorName: "Household", nodeLabel: "Group: Household" },
-      { pathKey: "room", parentPathKey: "household", objectType: "place", objectId: "place-room", anchorName: "Room", nodeLabel: "Place: Room" },
-      { pathKey: "nia", parentPathKey: "room", objectType: "member", objectId: "member-nia", anchorName: "Nia", nodeLabel: "Member: Nia" }
+      { pathKey: "household", parentPathKey: "groups", objectType: "group", objectId: "22222222-2222-2222-2222-222222222222", anchorName: "Household", nodeLabel: "Group: Household" },
+      { pathKey: "room", parentPathKey: "household", objectType: "place", objectId: "33333333-3333-3333-3333-333333333333", anchorName: "Room", nodeLabel: "Place: Room" },
+      { pathKey: "nia", parentPathKey: "room", objectType: "member", objectId: "44444444-4444-4444-4444-444444444444", anchorName: "Nia", nodeLabel: "Member: Nia" }
     ];
     window.PluralBridge = {
       navigator: {
         getAccountId: () => window.testAccountId,
-        getMapSnapshot: () => ({ accountId: window.testAccountId, selectedPathKey: "home", rows: window.testRows })
+        getMapSnapshot: () => ({
+          accountId: window.testAccountId,
+          selectedPathKey: window.testSelectedPathKey,
+          rows: window.testRows
+        }),
+        refresh: (pathKey) => {
+          window.testRefreshCount += 1;
+          window.testRefreshPaths.push(pathKey);
+          if (window.testRefreshThrows) {
+            window.testRefreshThrows = false;
+            throw new Error("The tree could not be loaded.");
+          }
+        }
       },
       developerTools: { get databaseWritesDisabled() { return window.testWritesDisabled; } }
     };
     const revoke = URL.revokeObjectURL.bind(URL);
     URL.revokeObjectURL = url => { window.testRevoked.push(url); revoke(url); };
+    window.testRevoked = [];
+    const createdUrls = [];
+    const createObjectUrl = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = blob => {
+      const url = createObjectUrl(blob);
+      createdUrls.push(url);
+      return url;
+    };
+    window.testCreatedUrls = createdUrls;
   </script>
   <script src="../src/js/policy-dropdown.js"></script>
   <script src="../src/js/dialog-tree.js"></script>
@@ -40,6 +66,7 @@
   <script src="../src/js/relationship-dialog.js"></script>
   <script src="../src/js/add-member-view.js"></script>
   <script src="../src/js/add-member-dialog.js"></script>
+  <script src="../src/js/api-client.js"></script>
   <script src="../src/js/members.js"></script>
   <script>
     const presentMember = window.PluralBridge.addMemberDialog.present;
@@ -47,15 +74,368 @@
       present(host, opener) {
         const hold = host.holdAccountPreview;
         host.holdAccountPreview = async (kind, request) => {
-          window.testRequests.push({ kind, request });
+          window.testHoldCalls.push({ kind, request });
           return await hold(kind, request);
         };
+        window.testDialogHost = host;
         return presentMember(host, opener);
       }
     };
     document.getElementById("open").addEventListener("click", event => {
       window.PluralBridge.members.openAddMemberDialog({ mode: "member", opener: event.currentTarget });
     });
+
+    const realFetch = window.fetch.bind(window);
+    const apiCalls = [];
+    let nextPost = null;
+    window.fetch = (url, options) => {
+      const path = String(url);
+      if (path.startsWith("blob:")) {
+        return realFetch(url, options);
+      }
+      if (path.indexOf("/api/me/plural-map") === 0 || path.indexOf("/api/me/workspace-tree") === 0 && path.indexOf("/member-details") < 0) {
+        return Promise.resolve(jsonResponse(200, {
+          accountId: window.testAccountId,
+          contextId: "context-a",
+          hierarchyPreview: window.testTreeRows || window.testRows
+        }));
+      }
+      if (path.indexOf("/api/me/anchor-member-profiles") === 0 || path.indexOf("/member-details") >= 0) {
+        return Promise.resolve(jsonResponse(200, []));
+      }
+      const call = {
+        url: path,
+        method: options && options.method ? options.method : "GET",
+        body: options && options.body ? JSON.parse(options.body) : null
+      };
+      apiCalls.push(call);
+      if (nextPost && call.url === "/api/me/anchor-members") {
+        const pending = nextPost;
+        nextPost = null;
+        return pending(call);
+      }
+      if (call.url === "/api/me/anchor-members" && call.method === "POST") {
+        return Promise.resolve(jsonResponse(201, {
+          memberId: "55555555-5555-5555-5555-555555555555",
+          anchorObjectType: call.body.anchorObjectType,
+          anchorObjectId: call.body.anchorObjectId
+        }));
+      }
+      return Promise.resolve(jsonResponse(500, { error: "Unexpected request " + call.method + " " + path }));
+    };
+
+    function jsonResponse(status, body) {
+      return new Response(JSON.stringify(body), {
+        status: status,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    function waitFor(read, timeout) {
+      const limit = timeout || 4000;
+      const started = Date.now();
+      return new Promise((resolve, reject) => {
+        (function tick() {
+          let value = null;
+          try { value = read(); } catch (error) { value = null; }
+          if (value) {
+            resolve(value);
+            return;
+          }
+          if (Date.now() - started > limit) {
+            reject(new Error("Timed out waiting for the Add Member dialog."));
+            return;
+          }
+          window.setTimeout(tick, 20);
+        })();
+      });
+    }
+
+    function setField(root, key, value) {
+      const field = root.querySelector('[data-field="' + key + '"]');
+      field.querySelector("button").click();
+      field.querySelector(".editor").value = value;
+    }
+
+    function chooseDestination(root, id) {
+      const button = root.querySelector('.anchor[data-id="' + id + '"]');
+      if (!button) {
+        throw new Error("Destination " + id + " is not in the dialog.");
+      }
+      button.click();
+    }
+
+    function choosePolicy(root, kind, label) {
+      root.querySelector('[data-policy="' + kind + '"]').click();
+      const option = Array.from(root.querySelectorAll(".popup button")).find(button => button.textContent === label);
+      if (!option) {
+        throw new Error("Policy " + label + " is not available.");
+      }
+      option.click();
+    }
+
+    function setAvatar(root) {
+      const input = root.querySelector(".avatar-input");
+      const file = new File([Uint8Array.from([1, 2, 3, 4])], "face.png", { type: "image/png" });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change"));
+    }
+
+    async function openDialog() {
+      window.testSelectedPathKey = "home";
+      document.getElementById("open").click();
+      const host = await waitFor(() => document.querySelector("[data-add-member-view]"));
+      const root = host.shadowRoot;
+      await waitFor(() => root.querySelector("dialog") && root.querySelector("dialog").open);
+      return root;
+    }
+
+    function closeDialog(root) {
+      const cancel = root.querySelector(".cancel");
+      if (cancel && root.host.isConnected) cancel.click();
+    }
+
+    function dialogClosed(root) {
+      return Boolean(root && root.host && !root.host.isConnected);
+    }
+
+    function loadNavigator(token) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "../src/js/navigator.js?instance=" + token;
+        script.onload = () => resolve(window.PluralBridge.navigator);
+        script.onerror = () => reject(new Error("navigator.js could not be loaded."));
+        document.body.appendChild(script);
+      });
+    }
+
+    async function runChecks() {
+      const failures = [];
+      const check = (condition, message) => { if (!condition) failures.push(message); };
+      window.testWritesDisabled = false;
+      const enabledPreview = await window.PluralBridge.members.previewAddMember({ displayName: "Kept" });
+      check(enabledPreview.status.indexOf("not connected to an anchor-specific save endpoint yet") >= 0, "previewAddMember no longer reports the unchanged preview status");
+      check(apiCalls.length === 0, "previewAddMember called the API");
+      window.testWritesDisabled = true;
+      const heldPreview = await window.PluralBridge.members.previewAddMember({ displayName: "Held" });
+      check(heldPreview.reset === true, "previewAddMember stopped storing a disabled-write preview");
+      check(heldPreview.status.indexOf("Preview only") === 0, "previewAddMember stopped describing the held preview");
+      window.testWritesDisabled = false;
+      const stubNavigator = window.PluralBridge.navigator;
+      const branchNavigator = await loadNavigator("branch");
+      stubNavigator.selectedBranch = branchNavigator.selectedBranch;
+      window.PluralBridge.navigator = stubNavigator;
+
+      function assertClosed(root, label) {
+        check(dialogClosed(root), label + " dialog stayed open after the member was created");
+        const calls = apiCalls.length;
+        const save = root.querySelector(".save");
+        if (save) save.click();
+        check(apiCalls.length === calls, label + " draft submitted again after the dialog closed");
+      }
+
+      async function submit(options) {
+        const before = apiCalls.length;
+        const refreshBefore = window.testRefreshCount;
+        const root = await openDialog();
+        setField(root, "name", options.name);
+        setField(root, "pronouns", options.pronouns || "");
+        setField(root, "description", options.description || "");
+        if (options.destinationId) chooseDestination(root, options.destinationId);
+        if (options.visibilityLabel) choosePolicy(root, "visibility", options.visibilityLabel);
+        if (options.permissionLabel) choosePolicy(root, "permission", options.permissionLabel);
+        if (options.color) {
+          const color = root.querySelector(".color-input");
+          color.value = options.color;
+          color.dispatchEvent(new Event("input"));
+        }
+        if (options.avatar) setAvatar(root);
+        window.testSelectedPathKey = "nia";
+        if (options.beforeSave) options.beforeSave(root);
+        root.querySelector(".save").click();
+        if (options.settle) await options.settle(root, before);
+        else await waitFor(() => dialogClosed(root) || (root.querySelector(".status") && root.querySelector(".status").textContent));
+        return { root, before, refreshBefore };
+      }
+
+      const system = await submit({
+        name: "System Member",
+        pronouns: "they/them",
+        description: "Created on the system"
+      });
+      const systemCall = apiCalls[system.before];
+      check(systemCall && systemCall.url === "/api/me/anchor-members" && systemCall.method === "POST", "System save did not POST /api/me/anchor-members");
+      check(systemCall && systemCall.body.anchorObjectType === "system", "System save did not use the system destination");
+      check(systemCall && systemCall.body.anchorObjectId === "11111111-1111-1111-1111-111111111111", "System save did not use the system id");
+      check(systemCall && systemCall.body.branch === "system:11111111-1111-1111-1111-111111111111", "System branch did not start at the dialog destination");
+      check(window.testSelectedPathKey === "nia" && systemCall.body.branch.indexOf("member:") < 0, "System branch used the navigator selection");
+      check(systemCall && systemCall.body.displayName === "System Member" && systemCall.body.pronouns === "they/them" && systemCall.body.description === "Created on the system" && systemCall.body.color === "#3aa655", "System profile fields were not submitted");
+      check(systemCall && systemCall.body.visibilityMode === "inherit" && systemCall.body.visibilityTypeId === null && systemCall.body.permissionMode === "inherit" && systemCall.body.permissionCode === null, "System inherit policies were not mapped");
+      check(systemCall && !Object.prototype.hasOwnProperty.call(systemCall.body, "avatarContentType") && !Object.prototype.hasOwnProperty.call(systemCall.body, "fronting"), "System save included an avatar or Fronting field");
+      assertClosed(system.root, "System");
+      check(window.testRefreshCount === system.refreshBefore + 1 && window.testRefreshPaths[window.testRefreshPaths.length - 1] === "home", "System success did not refresh the dialog destination");
+      check(window.testSelectedPathKey === "nia", "System refresh read the navigator selection instead of the dialog destination");
+      check(window.testHoldCalls.length === 0, "System save stored a preview");
+
+      const group = await submit({
+        name: "Group Member",
+        description: "Created on the group",
+        destinationId: "household",
+        visibilityLabel: "Trusted friends",
+        permissionLabel: "Editor"
+      });
+      const groupCall = apiCalls[group.before];
+      check(groupCall && groupCall.body.anchorObjectType === "group" && groupCall.body.anchorObjectId === "22222222-2222-2222-2222-222222222222", "Group save did not use the group destination");
+      check(groupCall && groupCall.body.branch === "group:22222222-2222-2222-2222-222222222222", "Group branch included the heading or the navigator selection");
+      check(groupCall && groupCall.body.visibilityMode === "explicit" && groupCall.body.visibilityTypeId === 2 && groupCall.body.permissionMode === "explicit" && groupCall.body.permissionCode === "editor", "Group policies were not mapped");
+      assertClosed(group.root, "Group");
+      check(window.testRefreshPaths[window.testRefreshPaths.length - 1] === "household", "Group success did not refresh the dialog destination");
+
+      const otherAvatar = URL.createObjectURL(new Blob(["other"], { type: "image/png" }));
+      const place = await submit({
+        beforeSave: () => {
+          window.testDialogHost.trackAvatarUrl(otherAvatar);
+          window.testDialogHost.commitAvatarUrl(otherAvatar);
+        },
+        name: "Place Member",
+        pronouns: "she/her",
+        description: "Created in the room",
+        destinationId: "room",
+        visibilityLabel: "Only you",
+        permissionLabel: "Owner",
+        color: "#336699",
+        avatar: true
+      });
+      const placeCall = apiCalls[place.before];
+      const savedAvatar = window.testCreatedUrls[window.testCreatedUrls.length - 1];
+      check(placeCall && placeCall.url === "/api/me/anchor-members", "Place save used a route other than anchor-members");
+      check(placeCall && placeCall.body.anchorObjectType === "place" && placeCall.body.anchorObjectId === "33333333-3333-3333-3333-333333333333", "Place save did not use the place destination");
+      check(placeCall && placeCall.body.branch === "place:33333333-3333-3333-3333-333333333333,group:22222222-2222-2222-2222-222222222222", "Place branch did not follow the destination parents");
+      check(placeCall && placeCall.body.branch.indexOf("system:") < 0 && placeCall.body.branch.indexOf("member:") < 0, "Place branch used the navigator selection");
+      check(placeCall && placeCall.body.visibilityMode === "explicit" && placeCall.body.visibilityTypeId === 1 && placeCall.body.permissionMode === "explicit" && placeCall.body.permissionCode === "owner", "Place policies were not mapped");
+      check(placeCall && placeCall.body.color === "#336699" && placeCall.body.pronouns === "she/her", "Place color or pronouns were not submitted");
+      check(placeCall && placeCall.body.avatarContentType === "image/png" && placeCall.body.avatarImageBase64 === "AQIDBA==", "Place avatar was not encoded");
+      check(apiCalls.every(call => call.url === "/api/me/anchor-members"), "A create was followed by another API route");
+      assertClosed(place.root, "Place");
+      check(window.testRevoked.indexOf(savedAvatar) >= 0, "The database-saved avatar was retained after the dialog closed");
+      check(window.testRevoked.indexOf(otherAvatar) < 0, "Closing the dialog revoked an avatar owned by another preview");
+      check(window.testRefreshPaths[window.testRefreshPaths.length - 1] === "room", "Place success did not refresh the dialog destination");
+
+      const failedRefresh = window.testRefreshCount;
+      const failed = await submit({
+        name: "Kept Draft",
+        pronouns: "xe/xem",
+        description: "Keep this text",
+        beforeSave: () => {
+          nextPost = () => Promise.resolve(jsonResponse(403, { error: "An Owner grant is required." }));
+        }
+      });
+      check(failed.root.querySelector(".status").textContent === "An Owner grant is required.", "The API error was not shown");
+      check(failed.root.querySelector(".status").classList.contains("error"), "The API error was not marked as an error");
+      check(failed.root.querySelector("#new-member-name-reading").textContent === "Kept Draft", "The name draft was cleared after failure");
+      check(failed.root.querySelector("#new-member-pronouns-reading").textContent === "xe/xem", "The pronouns draft was cleared after failure");
+      check(failed.root.querySelector("#new-member-description-reading").textContent === "Keep this text", "The description draft was cleared after failure");
+      check(document.querySelector("[data-add-member-view]") === failed.root.host || document.querySelector("[data-add-member-view]"), "The dialog closed after a failed create");
+      check(window.testRefreshCount === failedRefresh, "A failed create refreshed the navigator");
+      check(window.testHoldCalls.length === 0, "A failed create stored a preview");
+      closeDialog(failed.root);
+
+      let releaseDuplicate = null;
+      const duplicate = await submit({
+        name: "One Member",
+        beforeSave: () => {
+          nextPost = () => new Promise(resolve => {
+            releaseDuplicate = () => resolve(jsonResponse(201, {
+              memberId: "66666666-6666-6666-6666-666666666666",
+              anchorObjectType: "system",
+              anchorObjectId: "11111111-1111-1111-1111-111111111111"
+            }));
+          });
+        },
+        settle: async (root, before) => {
+          await waitFor(() => apiCalls.length === before + 1);
+          const save = root.querySelector(".save");
+          save.disabled = false;
+          save.click();
+          await new Promise(resolve => window.setTimeout(resolve, 50));
+          check(apiCalls.length === before + 1, "A second click submitted another create");
+          check(!root.querySelector(".status").textContent, "Success was reported before the API responded");
+          releaseDuplicate();
+          await waitFor(() => dialogClosed(root));
+          const calls = apiCalls.length;
+          const closedSave = root.querySelector(".save");
+          if (closedSave) closedSave.click();
+          check(apiCalls.length === calls, "The confirmed draft submitted again after the dialog closed");
+        }
+      });
+
+      window.testWritesDisabled = true;
+      const refusedCalls = apiCalls.length;
+      const refusedRefresh = window.testRefreshCount;
+      const refused = await submit({ name: "Not Stored" });
+      check(apiCalls.length === refusedCalls, "A disabled write called the API");
+      check(window.testHoldCalls.length === 0, "A disabled write stored a preview");
+      check(refused.root.querySelector(".status").textContent === "Database writes are disabled, so this member was not created.", "A disabled write did not explain that creation was refused");
+      check(refused.root.querySelector("#new-member-name-reading").textContent === "Not Stored", "A disabled write cleared the draft");
+      check(window.testRefreshCount === refusedRefresh, "A disabled write refreshed the navigator");
+      closeDialog(refused.root);
+
+      window.testWritesDisabled = false;
+      window.testRefreshThrows = true;
+      const thrownCalls = apiCalls.length;
+      const thrown = await submit({ name: "Created Before Refresh" });
+      assertClosed(thrown.root, "Refresh-failure");
+      check(apiCalls.length === thrownCalls + 1, "A refresh failure submitted the member more than once");
+
+      window.testTreeRows = [
+        { pathKey: "other", parentPathKey: null, objectType: "system", objectId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", anchorName: "Other", nodeLabel: "System: Other" }
+      ].concat(window.testRows);
+      const navigatorView = await loadNavigator("mounted");
+      navigatorView.mount({
+        tree: document.getElementById("tree"),
+        detail: document.getElementById("detail")
+      });
+      await waitFor(() => navigatorView.getMapSnapshot().selectedPathKey === "other", 5000);
+      const destinations = [
+        ["home", "System"],
+        ["household", "Group"],
+        ["room", "Place"]
+      ];
+      for (let index = 0; index < destinations.length; index += 1) {
+        const pathKey = destinations[index][0];
+        const label = destinations[index][1];
+        const current = navigatorView.getMapSnapshot().selectedPathKey;
+        check(current !== pathKey, label + " selection started on the dialog destination");
+        navigatorView.refresh(pathKey);
+        await waitFor(() => navigatorView.getMapSnapshot().selectedPathKey === pathKey, 5000);
+        check(navigatorView.getMapSnapshot().selectedPathKey === pathKey, label + " destination was not retained after refresh");
+      }
+      navigatorView.refresh();
+      await waitFor(() => navigatorView.getMapSnapshot().selectedPathKey === "other", 5000);
+      check(navigatorView.getMapSnapshot().selectedPathKey === "other", "A refresh without a destination did not select the first top-level anchor");
+      const room = window.testRows.find(row => row.pathKey === "room");
+      const explicitBranch = navigatorView.selectedBranch(room, window.testRows);
+      check(navigatorView.getMapSnapshot().selectedPathKey === "other", "The branch check changed the navigator selection");
+      check(explicitBranch === "place:33333333-3333-3333-3333-333333333333,group:22222222-2222-2222-2222-222222222222", "The shared branch walk did not use the supplied destination rows");
+      check(explicitBranch.indexOf("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa") < 0, "The shared branch walk used the navigator's current selection");
+      check(navigatorView.selectedBranch(window.testTreeRows[0]) === "system:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "A navigator branch call without supplied rows changed its existing result");
+
+      if (failures.length) {
+        throw new Error(failures.join("\n"));
+      }
+    }
+
+    if (new URLSearchParams(location.search).get("run") === "1") {
+      const result = document.getElementById("result");
+      result.textContent = "RUNNING";
+      runChecks().then(() => {
+        result.textContent = "PASS";
+      }).catch(error => {
+        result.textContent = "FAIL\n" + (error && error.stack ? error.stack : error);
+      });
+    }
   </script>
 </body>
 </html>

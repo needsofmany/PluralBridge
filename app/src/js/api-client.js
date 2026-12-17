@@ -321,6 +321,48 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
+     * Creates one member on the selected anchor.
+     * The body already contains that anchor, its branch, the profile fields, and any avatar. This function does not read the current system and does not follow the create with a profile save.
+     * @param {object} [memberRequest] JSON body for POST /api/me/anchor-members. Null or omitted is sent as an empty object.
+     * @returns {Promise<object|null>} The creation response. The caller requires memberId before reporting success.
+     * @throws {Error} When the status is not OK. error.status is the HTTP status when the response was received. The message is payload.error when that text is present.
+     */
+    async function createAnchorMember(memberRequest) {
+        logUrl("createAnchorMember", apiUrl("/api/me/anchor-members"), "POST");
+        const response = await fetch(apiUrl("/api/me/anchor-members"), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(memberRequest || {})
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The member could not be created.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
+    /**
      * Puts an immediate Fronting change on its own route. It is not part of the profile Save body.
      * Failure rejects with payload.error when that text is present. The card turns that rejection into a saved:false outcome and keeps the marker.
      * @param {string} memberId Member id in the route. An empty id rejects before the request.
@@ -425,6 +467,7 @@ window.PluralBridge.apiClient = (function () {
     client.readWorkspaceMemberDetails = readWorkspaceMemberDetails;
     client.readWorkspaceMemberAvatars = readWorkspaceMemberAvatars;
     client.addMember = addMember;
+    client.createAnchorMember = createAnchorMember;
     client.saveAnchorMemberProfile = saveAnchorMemberProfile;
     client.saveMemberFronting = saveMemberFronting;
     client.editMember = editMember;

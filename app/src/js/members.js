@@ -407,6 +407,240 @@ window.PluralBridge.members = (function () {
     }
 
     /**
+     * Maps a visibility choice to the profile-save mode and type id.
+     * Inherit stays inherit. Type ids 1, 2, and 3 are explicit. Any other choice is unset.
+     * @param {*} value Dialog choice id.
+     * @returns {{visibilityMode: string, visibilityTypeId: number|null}} The fields sent on the creation body.
+     */
+    function visibilityPlacement(value) {
+        const choice = value == null ? "" : String(value);
+        if (choice === "inherit") {
+            return { visibilityMode: "inherit", visibilityTypeId: null };
+        }
+
+        const typeId = Number(choice);
+        if (typeId === 1 || typeId === 2 || typeId === 3) {
+            return { visibilityMode: "explicit", visibilityTypeId: typeId };
+        }
+
+        return { visibilityMode: "unset", visibilityTypeId: null };
+    }
+
+    /**
+     * Maps a permission choice to the profile-save mode and code.
+     * Inherit stays inherit. Viewer, editor, manager, and owner are explicit. Any other choice is unset.
+     * @param {*} value Dialog choice id.
+     * @returns {{permissionMode: string, permissionCode: string|null}} The fields sent on the creation body.
+     */
+    function permissionPlacement(value) {
+        const choice = value == null ? "" : String(value);
+        if (choice === "inherit") {
+            return { permissionMode: "inherit", permissionCode: null };
+        }
+
+        if (choice === "viewer" || choice === "editor" || choice === "manager" || choice === "owner") {
+            return { permissionMode: "explicit", permissionCode: choice };
+        }
+
+        return { permissionMode: "unset", permissionCode: null };
+    }
+
+    /**
+     * Reads one blob as base64 without the data-URL prefix.
+     * @param {Blob} blob Image blob.
+     * @returns {Promise<string>} The base64 payload.
+     */
+    function readBlobAsBase64(blob) {
+        return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function () {
+                const text = String(reader.result || "");
+                const comma = text.indexOf(",");
+                resolve(comma >= 0 ? text.slice(comma + 1) : text);
+            };
+            reader.onerror = function () {
+                reject(new Error("The image could not be read."));
+            };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    /**
+     * Encodes a dialog avatar object URL for the creation body.
+     * @param {string} url Object URL owned by the open dialog.
+     * @returns {Promise<{contentType: string, base64: string}>} The content type and base64 payload.
+     */
+    async function encodeAvatarObjectUrl(url) {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error("The image could not be read.");
+        }
+
+        const blob = await response.blob();
+        const base64 = await readBlobAsBase64(blob);
+        if (!base64) {
+            throw new Error("The image could not be read.");
+        }
+
+        return {
+            contentType: blob.type ? String(blob.type) : "",
+            base64: base64
+        };
+    }
+
+    /**
+     * Reloads the navigator after a confirmed create and keeps the dialog destination.
+     * The path is the occurrence captured with the draft. This does not read the navigator's current selection.
+     * @param {string} pathKey Destination path from the open dialog.
+     * @returns {void}
+     */
+    function refreshSelectedAnchor(pathKey) {
+        const navigatorView = window.PluralBridge && window.PluralBridge.navigator
+            ? window.PluralBridge.navigator
+            : null;
+        if (!navigatorView || typeof navigatorView.refresh !== "function") {
+            return;
+        }
+
+        navigatorView.refresh(pathKey);
+    }
+
+    /**
+     * Creates a member on the dialog's selected destination.
+     * Writes that are disabled return without an API call and without storing a preview. The branch comes from the destination row and the rows supplied with the request. Success requires the creation response's memberId. A failure keeps the caller's draft.
+     * @param {object} request Draft fields, destination row, and the snapshot rows used to build the branch.
+     * @returns {Promise<object>} A status outcome. created is true only after the API confirms memberId. error is true when the dialog should show the status as a failure.
+     */
+    async function createMember(request) {
+        if (databaseWritesAreDisabled()) {
+            return {
+                status: "Database writes are disabled, so this member was not created."
+            };
+        }
+
+        const accountId = currentAccountId();
+        if (!accountId) {
+            return {
+                status: "The signed-in account is not available, so this member was not created.",
+                error: true
+            };
+        }
+
+        const destination = request && request.destination ? request.destination : null;
+        const objectType = destination && destination.objectType ? String(destination.objectType) : "";
+        const objectId = destination && destination.objectId ? String(destination.objectId) : "";
+        if ((objectType !== "system" && objectType !== "group" && objectType !== "place") || !objectId) {
+            return {
+                status: "Select a system, group, or place before saving this member.",
+                error: true
+            };
+        }
+
+        const navigatorView = window.PluralBridge && window.PluralBridge.navigator
+            ? window.PluralBridge.navigator
+            : null;
+        const branch = navigatorView && typeof navigatorView.selectedBranch === "function"
+            ? navigatorView.selectedBranch(destination, request && request.rows)
+            : "";
+        if (!branch) {
+            return {
+                status: "The selected branch is not valid.",
+                error: true
+            };
+        }
+
+        const displayName = request && request.displayName ? String(request.displayName).trim() : "";
+        if (!displayName) {
+            return {
+                status: "Name is required.",
+                error: true
+            };
+        }
+
+        const apiClient = window.PluralBridge && window.PluralBridge.apiClient
+            ? window.PluralBridge.apiClient
+            : null;
+        if (!apiClient || typeof apiClient.createAnchorMember !== "function") {
+            return {
+                status: "Member creation is not available in the current browser session.",
+                error: true
+            };
+        }
+
+        const visibility = visibilityPlacement(request && request.visibility);
+        const permission = permissionPlacement(request && request.permission);
+        const body = {
+            anchorObjectType: objectType,
+            anchorObjectId: objectId,
+            branch: branch,
+            displayName: displayName,
+            pronouns: request && request.pronouns ? String(request.pronouns).trim() : "",
+            description: request && request.description ? String(request.description).trim() : "",
+            color: request && request.color ? String(request.color) : "",
+            visibilityMode: visibility.visibilityMode,
+            visibilityTypeId: visibility.visibilityTypeId,
+            permissionMode: permission.permissionMode,
+            permissionCode: permission.permissionCode
+        };
+
+        if (request && request.avatarObjectUrl) {
+            try {
+                const encoded = await encodeAvatarObjectUrl(request.avatarObjectUrl);
+                body.avatarContentType = encoded.contentType;
+                body.avatarImageBase64 = encoded.base64;
+            } catch (error) {
+                return {
+                    status: error && error.message ? error.message : "The image could not be read.",
+                    error: true
+                };
+            }
+        }
+
+        if (currentAccountId() !== accountId) {
+            return {
+                status: "The signed-in account changed, so this member was not created.",
+                error: true
+            };
+        }
+
+        try {
+            const payload = await apiClient.createAnchorMember(body);
+            if (currentAccountId() !== accountId) {
+                return {
+                    status: "The signed-in account changed after this member was created."
+                };
+            }
+
+            const anchorMatches = !payload || !payload.anchorObjectType || String(payload.anchorObjectType) === objectType;
+            const idMatches = !payload || !payload.anchorObjectId ||
+                String(payload.anchorObjectId).toLowerCase() === objectId.toLowerCase();
+            if (!payload || !payload.memberId || !anchorMatches || !idMatches) {
+                return {
+                    status: "The member was not created.",
+                    error: true
+                };
+            }
+
+            try {
+                refreshSelectedAnchor(destination && destination.pathKey ? String(destination.pathKey) : "");
+            } catch (refreshError) {
+                // The member is already created. A refresh failure does not undo that confirmation.
+            }
+
+            return {
+                status: "Member added.",
+                created: true,
+                memberId: String(payload.memberId)
+            };
+        } catch (error) {
+            return {
+                status: error && error.message ? error.message : "The member could not be created.",
+                error: true
+            };
+        }
+    }
+
+    /**
      * Builds the account or member key used by profile previews.
      *
      * @param {*} value Account or member id. A missing value becomes an empty string.
@@ -1616,6 +1850,7 @@ window.PluralBridge.members = (function () {
             paintInheritanceHint: paintInheritanceHint,
             closeDialog: closeAddMemberDialog,
             holdAccountPreview: holdAccountPreview,
+            createMember: createMember,
             setOpener: function (opener) { addMemberDialogOpener = opener; },
             setController: function (controller) { addMemberDialogController = controller; },
             setDialog: function (dialog) { addMemberDialog = dialog; },
@@ -1774,6 +2009,7 @@ window.PluralBridge.members = (function () {
         closeAddMemberDialog: closeAddMemberDialog,
         releaseHeldAccountMemory: releaseHeldAccountMemory,
         previewAddMember: previewAddMember,
+        createMember: createMember,
         readMemberProfilePreview: readMemberProfilePreview,
         saveMemberProfilePreview: saveMemberProfilePreview,
         saveMemberProfile: saveMemberProfile,

@@ -277,6 +277,351 @@ public sealed class MeController(
 
 	private const string AnchorMemberProfilesEndpoint = "/api/me/anchor-member-profiles";
 
+	private const string AnchorMembersEndpoint = "/api/me/anchor-members";
+
+	/// <summary>
+	/// Creates one member on the selected system, group, or place, including its visibility, permission, and optional avatar.
+	/// </summary>
+	/// <param name="request">Creation body. The selected anchor and branch are required. A blank or omitted name is HTTP 400.</param>
+	/// <param name="cancellationToken">Cancels the connection, creation, or authorization. A cancelled request is not returned as a created member.</param>
+	/// <returns>
+	/// HTTP 201 with the new member id and the selected anchor after the transaction commits.
+	/// HTTP 401 when the session has no account. Validation and SQL authorization failures use their mapped status codes.
+	/// </returns>
+	/// <remarks>
+	/// The procedure stores the member, destination row, settings, avatar, and member.add audit row. This action then runs the existing branch authorization on that same transaction. It does not edit the member or write member.edit.
+	/// </remarks>
+	[HttpPost("anchor-members")]
+	public async Task<IActionResult> CreateAnchorMember(
+		AnchorMemberProfileSaveRequest? request,
+		CancellationToken cancellationToken)
+	{
+		var requestTrace = RequestTraceContext.Create(HttpContext);
+		const string endpoint = AnchorMembersEndpoint;
+
+		if (!AnchorMemberProfileSave.TryPrepare(request, out var prepared, out var validationError) || prepared is null)
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				null,
+				request?.AnchorObjectType,
+				"DisplayName",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				validationError ?? "The member could not be created.");
+		}
+
+		if (!prepared.SetDisplayName || string.IsNullOrWhiteSpace(prepared.DisplayName))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"DisplayName",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				"Name is required.");
+		}
+
+		if (!AnchorMemberProfileSave.TryPreparePlacement(request!, out var placement, out var placementError))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Visibility,Permission",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				placementError ?? "The member could not be created.");
+		}
+
+		if (!AnchorMemberProfileSave.TryPrepareAvatar(request, out var avatar, out _, out var avatarError))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Avatar",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				avatarError ?? "The member could not be created.");
+		}
+
+		if (!AnchorWriteAuthorization.TryReadBranch(
+			request!.Branch,
+			prepared.AnchorObjectType,
+			prepared.AnchorObjectId,
+			out _))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Branch",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				"The selected branch is not valid.");
+		}
+
+		try
+		{
+			var connectionString = configuration.GetConnectionString(Globals.connectionString);
+			if (string.IsNullOrWhiteSpace(connectionString))
+			{
+				requestTrace.LogStage(
+					logger,
+					nameof(LogStageParts.error_path),
+					nameof(LogStageParts.reached));
+
+				return Problem(
+					title: Globals.missingConnectionString,
+					detail: Globals.missingConnStringDetail,
+					statusCode: StatusCodes.Status500InternalServerError);
+			}
+
+			await using SqlConnection connection = new(connectionString);
+			await connection.OpenAsync(cancellationToken);
+
+			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
+			if (account is null)
+			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					null,
+					null,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					null));
+				requestTrace.LogStage(
+					logger,
+					nameof(LogStageParts.error_path),
+					nameof(LogStageParts.reached));
+
+				return Unauthorized(new
+				{
+					api = Globals.apiName,
+					phase = Globals.projectPhase,
+					endpoint,
+					canWrite = true,
+					memberId = (Guid?)null,
+					error = Globals.cantResolveAccess
+				});
+			}
+
+			// The authorization walk reads these session tables. They must exist before the transaction starts.
+			await AnchorMemberProfileSave.CreateGraphTablesAsync(connection, cancellationToken);
+
+			var saveWatch = Stopwatch.StartNew();
+			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+			try
+			{
+				var traceId = requestTrace.TraceId;
+				if (traceId.Length > 100)
+				{
+					traceId = traceId[..100];
+				}
+
+				var createdMemberId = await CreateMemberAtDestinationAsync(
+					connection,
+					transaction,
+					account.AccountId,
+					prepared,
+					placement,
+					avatar,
+					traceId,
+					cancellationToken);
+
+				await AnchorMemberProfileSave.RequireMemberWriteAsync(
+					connection,
+					transaction,
+					account.AccountId,
+					createdMemberId,
+					prepared.AnchorObjectType,
+					prepared.AnchorObjectId,
+					request.Branch,
+					cancellationToken);
+
+				await transaction.CommitAsync(cancellationToken);
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.MemberChange(
+					"committed",
+					"add",
+					account.AccountId,
+					createdMemberId,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					saveWatch.Elapsed));
+
+				return StatusCode(StatusCodes.Status201Created, new
+				{
+					api = Globals.apiName,
+					phase = Globals.projectPhase,
+					endpoint,
+					canWrite = true,
+					memberId = createdMemberId,
+					anchorObjectType = prepared.AnchorObjectType,
+					anchorObjectId = prepared.AnchorObjectId
+				});
+			}
+			catch (Exception failure)
+			{
+				var rollbackConfirmed = false;
+				try
+				{
+					await transaction.RollbackAsync(CancellationToken.None);
+					rollbackConfirmed = true;
+				}
+				catch (Exception rollbackError)
+				{
+					logger.LogError(
+						rollbackError,
+						"Anchor member creation rollback failed. TraceId={TraceId}",
+						requestTrace.TraceId);
+				}
+
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.MemberChange(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					"add",
+					account.AccountId,
+					null,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					saveWatch.Elapsed));
+				throw;
+			}
+		}
+		catch (SqlException exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			requestTrace.LogStage(
+				logger,
+				nameof(LogStageParts.error_path),
+				nameof(LogStageParts.reached));
+
+			return MapAnchorProfileSaveSqlError(
+				exception,
+				endpoint,
+				null,
+				"The member could not be created.");
+		}
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			requestTrace.LogStage(
+				logger,
+				nameof(LogStageParts.error_path),
+				nameof(LogStageParts.reached));
+
+			return AnchorProfileSaveError(
+				StatusCodes.Status500InternalServerError,
+				endpoint,
+				"The member could not be created.");
+		}
+	}
+
+	/// <summary>
+	/// Inserts the member and its destination rows inside the caller's transaction.
+	/// </summary>
+	/// <param name="connection">Open connection that owns <paramref name="transaction"/>.</param>
+	/// <param name="transaction">The open creation transaction. This method does not commit or roll it back.</param>
+	/// <param name="accountId">Authenticated account stored on the audit row.</param>
+	/// <param name="prepared">Validated anchor and profile text. The name is present.</param>
+	/// <param name="placement">Validated visibility and permission. A null side is stored as inherit.</param>
+	/// <param name="avatar">Prepared image, or null when this member has no avatar.</param>
+	/// <param name="requestTraceId">Trace id of at most 100 characters.</param>
+	/// <param name="cancellationToken">Cancels the procedure. Cancellation does not commit.</param>
+	/// <returns>The provisional member id. It is durable only after the caller commits.</returns>
+	/// <exception cref="InvalidOperationException">The procedure returned no member id.</exception>
+	private static async Task<Guid> CreateMemberAtDestinationAsync(
+		SqlConnection connection,
+		SqlTransaction transaction,
+		Guid accountId,
+		AnchorMemberProfileSave.PreparedSave prepared,
+		AnchorMemberProfileSave.PreparedPlacement? placement,
+		AnchorMemberProfileSave.PreparedAvatar? avatar,
+		string requestTraceId,
+		CancellationToken cancellationToken)
+	{
+		const string procedure = "dbo.pb_create_member_with_destination";
+		await using var command = new SqlCommand(procedure, connection, transaction)
+		{
+			CommandType = CommandType.StoredProcedure
+		};
+
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+		command.Parameters.Add("@DestinationType", SqlDbType.NVarChar, -1).Value = prepared.AnchorObjectType;
+		command.Parameters.Add("@DestinationId", SqlDbType.UniqueIdentifier).Value = prepared.AnchorObjectId;
+		command.Parameters.Add("@DisplayName", SqlDbType.NVarChar, -1).Value = prepared.DisplayName;
+		AddNullableText(command, "@Pronouns", prepared.SetPronouns ? prepared.Pronouns : null);
+		AddNullableText(command, "@Description", prepared.SetDescription ? prepared.Description : null);
+		AddNullableText(command, "@Color", prepared.SetColor ? prepared.Color : null);
+		command.Parameters.Add("@VisibilityMode", SqlDbType.NVarChar, -1).Value =
+			placement is { SetVisibility: true, VisibilityMode: { } visibilityMode } ? visibilityMode : "inherit";
+		AddNullableInt(command, "@VisibilityTypeId", placement is { SetVisibility: true } ? placement.VisibilityTypeId : null);
+		command.Parameters.Add("@PermissionMode", SqlDbType.NVarChar, -1).Value =
+			placement is { SetPermission: true, PermissionMode: { } permissionMode } ? permissionMode : "inherit";
+		AddNullableText(command, "@PermissionCode", placement is { SetPermission: true } ? placement.PermissionCode : null);
+		AddNullableText(command, "@AvatarContentType", avatar?.ContentType);
+		AddNullableInt(command, "@AvatarWidth", avatar?.Width);
+		AddNullableInt(command, "@AvatarHeight", avatar?.Height);
+		command.Parameters.Add("@AvatarBytes", SqlDbType.VarBinary, -1).Value =
+			(object?)avatar?.Bytes ?? DBNull.Value;
+		AddNullableText(command, "@RequestTraceId", requestTraceId);
+
+		var memberId = command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier);
+		memberId.Direction = ParameterDirection.Output;
+
+		await command.ExecuteNonQueryAsync(cancellationToken);
+
+		if (memberId.Value is not Guid createdMemberId || createdMemberId == Guid.Empty)
+		{
+			throw new InvalidOperationException("Member creation did not return a member id.");
+		}
+
+		return createdMemberId;
+	}
+
+	/// <summary>Adds one nullable text parameter. A null or blank value is stored as SQL null.</summary>
+	private static void AddNullableText(SqlCommand command, string name, string? value)
+	{
+		command.Parameters.Add(name, SqlDbType.NVarChar, -1).Value =
+			string.IsNullOrEmpty(value) ? DBNull.Value : value;
+	}
+
+	/// <summary>Adds one nullable integer parameter.</summary>
+	private static void AddNullableInt(SqlCommand command, string name, int? value)
+	{
+		command.Parameters.Add(name, SqlDbType.Int).Value = (object?)value ?? DBNull.Value;
+	}
+
 	/// <summary>
 	/// Saves the submitted profile fields, placement settings, and avatar for one member on the selected anchor.
 	/// </summary>
@@ -547,7 +892,11 @@ public sealed class MeController(
 	/// <remarks>
 	/// A missing member is 404. A missing placement or a duplicate open front is 409. Missing storage and the unmapped numbers are 500. The remaining known authorization numbers are 403.
 	/// </remarks>
-	private IActionResult MapAnchorProfileSaveSqlError(SqlException exception, string endpoint, Guid memberId)
+	private IActionResult MapAnchorProfileSaveSqlError(
+		SqlException exception,
+		string endpoint,
+		Guid? memberId,
+		string unmappedMessage = "The member profile could not be saved.")
 	{
 		var message = exception.Number switch
 		{
@@ -572,7 +921,7 @@ public sealed class MeController(
 			return AnchorProfileSaveError(
 				StatusCodes.Status500InternalServerError,
 				endpoint,
-				"The member profile could not be saved.");
+				unmappedMessage);
 		}
 
 		var status = exception.Number switch
