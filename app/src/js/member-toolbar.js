@@ -485,9 +485,9 @@ window.PluralBridge.memberToolbar = (function () {
     }
 
     /**
-     * Builds the member toolbar, including the tree toggle, Add menu, planned presentation button, and theme button.
+     * Builds the member toolbar, including Settings, the tree toggle, Add menu, planned presentation button, and theme button.
      *
-     * @param {object} options isSystemPanelOpen and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
+     * @param {object} options Optional settingsButton, isSystemPanelOpen, and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
      * @returns {HTMLDivElement} The toolbar.
      */
     function createMemberToolbar(options) {
@@ -497,6 +497,9 @@ window.PluralBridge.memberToolbar = (function () {
 
         const primaryGroup = document.createElement("div");
         primaryGroup.className = "member-toolbar-group";
+        if (options && options.settingsButton) {
+            primaryGroup.appendChild(options.settingsButton);
+        }
 
         const viewGroup = document.createElement("div");
         viewGroup.className = "member-toolbar-group member-toolbar-view-group";

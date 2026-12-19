@@ -1836,6 +1836,76 @@ function releaseMembersTreeDismiss() {
     }
 }
 
+/** Creates the Members toolbar gear and its GUI-only Settings dialog. */
+function createMembersSettingsButton() {
+    let settingsDialog = null;
+    const settingsButton = document.createElement("button");
+    settingsButton.type = "button";
+    settingsButton.className = "member-toolbar-settings";
+    settingsButton.setAttribute("aria-label", "Members settings");
+    settingsButton.setAttribute("aria-haspopup", "dialog");
+    settingsButton.title = "Settings";
+    const gear = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    gear.setAttribute("class", "member-toolbar-settings-icon");
+    gear.setAttribute("viewBox", "0 0 24 24");
+    gear.setAttribute("aria-hidden", "true");
+    gear.setAttribute("focusable", "false");
+    const gearPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const teeth = [];
+    for (let tooth = 0; tooth < 8; tooth += 1) {
+        [-17, -10, 10, 17].forEach(function (offset, index) {
+            const angle = (tooth * 45 + offset) * Math.PI / 180;
+            const radius = index === 0 || index === 3 ? 7.5 : 10;
+            teeth.push((12 + radius * Math.cos(angle)).toFixed(2) + " " + (12 + radius * Math.sin(angle)).toFixed(2));
+        });
+    }
+    gearPath.setAttribute("d", "M" + teeth.join("L") + "Z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0Z");
+    gearPath.setAttribute("fill", "currentColor");
+    gearPath.setAttribute("fill-rule", "evenodd");
+    gear.appendChild(gearPath);
+    settingsButton.appendChild(gear);
+    settingsButton.addEventListener("click", function () {
+        if (!settingsDialog) {
+            settingsDialog = document.createElement("dialog");
+            settingsDialog.className = "member-tree-settings-dialog";
+            settingsDialog.setAttribute("aria-label", "Settings");
+            const dialogHeader = document.createElement("header");
+            dialogHeader.className = "member-tree-settings-dialog-heading";
+            const title = document.createElement("h2");
+            title.className = "member-tree-settings-dialog-title";
+            title.textContent = "Settings";
+            const close = document.createElement("button");
+            close.type = "button";
+            close.className = "member-tree-settings-dialog-close";
+            close.setAttribute("aria-label", "Close");
+            close.textContent = "×";
+            close.addEventListener("click", function () { settingsDialog.close(); });
+            dialogHeader.appendChild(title);
+            dialogHeader.appendChild(close);
+            const setting = document.createElement("label");
+            setting.className = "member-tree-settings-option";
+            const text = document.createElement("span");
+            text.textContent = "Show archived members in members list";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = false;
+            checkbox.autofocus = true;
+            // GUI-only preference control; list filtering and persistence come later.
+            setting.appendChild(text);
+            setting.appendChild(checkbox);
+            settingsDialog.appendChild(dialogHeader);
+            settingsDialog.appendChild(setting);
+            settingsDialog.addEventListener("close", function () {
+                if (settingsButton.isConnected) settingsButton.focus({ preventScroll: true });
+            });
+            // The toolbar owns this dialog independently of tree visibility.
+            settingsButton.closest(".member-toolbar").appendChild(settingsDialog);
+        }
+        if (!settingsDialog.open) settingsDialog.showModal();
+    });
+    return settingsButton;
+}
+
 function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGroup) {
     const panel = document.createElement("aside");
     panel.className = "member-systems-panel";
@@ -2144,10 +2214,6 @@ function createMembersScreenFrame() {
     header.appendChild(heading);
     header.appendChild(brand);
 
-    const memberAddContainer = document.createElement("div");
-    memberAddContainer.className = "member-add-container";
-    memberAddContainer.hidden = true;
-
     const memberScrollList = document.createElement("div");
     memberScrollList.className = "member-scroll-list";
 
@@ -2164,7 +2230,6 @@ function createMembersScreenFrame() {
 
     const memberContent = document.createElement("div");
     memberContent.className = "member-content-stack";
-    memberContent.appendChild(memberAddContainer);
     memberContent.appendChild(memberScrollList);
     membersWorkspace.appendChild(memberContent);
 
@@ -2174,7 +2239,6 @@ function createMembersScreenFrame() {
         heading: heading,
         note: note,
         logo: logo,
-        memberAddContainer: memberAddContainer,
         memberScrollList: memberScrollList,
         membersWorkspace: membersWorkspace,
         memberContent: memberContent
@@ -2200,7 +2264,6 @@ function renderMembers(payload) {
     const screen = createMembersScreenFrame();
     const wrapper = screen.wrapper;
     const note = screen.note;
-    const memberAddContainer = screen.memberAddContainer;
     const memberScrollList = screen.memberScrollList;
     const membersWorkspace = screen.membersWorkspace;
     const memberContent = screen.memberContent;
@@ -2476,14 +2539,6 @@ function renderMembers(payload) {
             });
     }
 
-    function hideAddMemberForm() {
-        memberAddContainer.hidden = true;
-    }
-
-    function toggleAddMemberForm() {
-        memberAddContainer.hidden = !memberAddContainer.hidden;
-    }
-
     if (
         window.PluralBridge &&
         window.PluralBridge.members &&
@@ -2509,20 +2564,9 @@ function renderMembers(payload) {
         }
 
         wrapper.appendChild(window.PluralBridge.members.createMemberToolbar({
-            toggleAddMember: toggleAddMemberForm,
+            settingsButton: createMembersSettingsButton(),
             toggleSystemPanel: toggleSystemPanel,
             isSystemPanelOpen: showSystemsPanel
-        }));
-    }
-
-    if (
-        window.PluralBridge &&
-        window.PluralBridge.members &&
-        typeof window.PluralBridge.members.createMemberAddForm === "function"
-    ) {
-        memberAddContainer.appendChild(window.PluralBridge.members.createMemberAddForm({
-            refreshMembers: refreshMembersFromApi,
-            cancelAddMember: hideAddMemberForm
         }));
     }
 
@@ -2890,6 +2934,7 @@ function showMembersWorkspace() {
         }
 
         toolbar = window.PluralBridge.members.createMemberToolbar({
+            settingsButton: createMembersSettingsButton(),
             toggleSystemPanel: toggleSystemPanel,
             toggleAddMember: function () {
                 openAddDialog("member");
@@ -2909,9 +2954,6 @@ function showMembersWorkspace() {
             isSystemPanelOpen: membersUiState.systemPanelPinned || membersUiState.systemPanelOpen
         });
     }
-
-    screen.memberAddContainer.hidden = true;
-    screen.memberAddContainer.replaceChildren();
 
     screen.wrapper.appendChild(screen.header);
     if (toolbar) {
@@ -2958,7 +3000,8 @@ function showMembersWorkspace() {
             return;
         }
 
-        if (target.closest(".member-systems-panel") || target.closest(".member-toolbar-tree-toggle")) {
+        if (target.closest(".member-systems-panel") || target.closest(".member-toolbar-tree-toggle") ||
+            target.closest(".member-toolbar-settings") || target.closest(".member-tree-settings-dialog")) {
             return;
         }
 
