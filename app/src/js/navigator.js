@@ -59,6 +59,8 @@ window.PluralBridge.navigator = (function () {
     let selectedAnchor = null;
     // Opaque server context id for this view. Cleared before release on clear, path switch, and sign-out.
     let contextId = null;
+    let memberContextMenu = null;
+    let memberContextMenuController = null;
     let rowTooltip = null;
     let tooltipAnchor = null;
     let tooltipDismissed = false;
@@ -481,6 +483,7 @@ window.PluralBridge.navigator = (function () {
             return;
         }
 
+        closeMemberContextMenu();
         tree.replaceChildren();
         hideRowTooltip();
 
@@ -2299,6 +2302,68 @@ window.PluralBridge.navigator = (function () {
         });
     }
 
+    /** Closes the member menu and removes its temporary document listeners. */
+    function closeMemberContextMenu() {
+        if (memberContextMenuController) {
+            memberContextMenuController.abort();
+            memberContextMenuController = null;
+        }
+        if (memberContextMenu) {
+            memberContextMenu.remove();
+            memberContextMenu = null;
+        }
+    }
+
+    /** Shows GUI-only actions for the member occurrence that opened the menu. */
+    function showMemberContextMenu(row, opener, x, y) {
+        closeMemberContextMenu();
+        hideRowTooltip();
+        const menu = document.createElement("div");
+        menu.className = "member-tree-context-menu";
+        menu.setAttribute("role", "menu");
+        menu.setAttribute("aria-label", "Member actions: " + (row.nodeLabel || row.anchorName || "Member"));
+        const deleteItem = document.createElement("button");
+        deleteItem.type = "button";
+        deleteItem.className = "member-tree-context-menu-item";
+        deleteItem.setAttribute("role", "menuitem");
+        deleteItem.textContent = "Delete member";
+        // Opens the shared confirmation UI; Apply has no persistence action.
+        deleteItem.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMemberContextMenu();
+            window.PluralBridge.memberDelete.openDialog(row, opener);
+        });
+        menu.appendChild(deleteItem);
+        document.body.appendChild(menu);
+        memberContextMenu = menu;
+        menu.style.left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + "px";
+        menu.style.top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4)) + "px";
+        memberContextMenuController = new AbortController();
+        const signal = memberContextMenuController.signal;
+        document.addEventListener("pointerdown", function (event) {
+            if (!menu.contains(event.target)) closeMemberContextMenu();
+        }, { capture: true, signal: signal });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMemberContextMenu();
+                if (opener.isConnected) opener.focus();
+            } else if (event.key === "Tab") {
+                closeMemberContextMenu();
+                if (opener.isConnected) opener.focus();
+            } else if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key) >= 0) {
+                event.preventDefault();
+                deleteItem.focus();
+            }
+        }, { capture: true, signal: signal });
+        window.addEventListener("resize", closeMemberContextMenu, { signal: signal });
+        window.addEventListener("scroll", closeMemberContextMenu, { capture: true, signal: signal });
+        window.addEventListener("blur", closeMemberContextMenu, { signal: signal });
+        deleteItem.focus({ preventScroll: true });
+    }
+
     /**
      * Appends one tree row and, when it is expanded, its children.
      * A selectable row selects that anchor. Expanding or collapsing updates the held expansion and redraws the tree.
@@ -2394,6 +2459,22 @@ window.PluralBridge.navigator = (function () {
             const label = document.createElement("span");
             label.className = "member-system-node-label";
             label.appendChild(createNodeLabel(iconFor(row), labelText));
+            if (row.objectType === "member") {
+                label.tabIndex = 0;
+                label.setAttribute("aria-haspopup", "menu");
+                nodeRow.addEventListener("contextmenu", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showMemberContextMenu(row, label, event.clientX, event.clientY);
+                });
+                label.addEventListener("keydown", function (event) {
+                    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const rect = label.getBoundingClientRect();
+                    showMemberContextMenu(row, label, rect.left, rect.bottom);
+                });
+            }
             /**
              * Shows the full header label when a touch taps a truncated row. Selection does not apply to headers.
              * @param {PointerEvent} event Pointer up event.
@@ -2475,6 +2556,7 @@ window.PluralBridge.navigator = (function () {
         }
 
         hideRowTooltip();
+        closeMemberContextMenu();
         tree.replaceChildren();
         /**
          * Draws a top-level row. Nested rows are drawn by their parent.
@@ -2588,6 +2670,7 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function clear() {
+        if (window.PluralBridge.memberDelete) window.PluralBridge.memberDelete.closeDialog();
         selectionGeneration += 1;
         beginRequest();
         activeController = null;
@@ -2597,6 +2680,7 @@ window.PluralBridge.navigator = (function () {
         selectedPathKey = null;
         clearDetail();
 
+        closeMemberContextMenu();
         if (tree) {
             tree.replaceChildren();
         }
@@ -2615,6 +2699,7 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function mount(containers) {
+        closeMemberContextMenu();
         selectionGeneration += 1;
         tree = containers && containers.tree ? containers.tree : null;
         detail = containers && containers.detail ? containers.detail : null;

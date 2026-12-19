@@ -157,24 +157,6 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
-     * Creates a member through the legacy current-system route.
-     * @param {object} [memberRequest] JSON body. Null or omitted is sent as an empty object.
-     * @returns {Promise<object|null>} The create response.
-     * @throws {Error} When no current system can be resolved or the request fails.
-     */
-    async function addMember(memberRequest) {
-        const systemId = await getCurrentSystemId();
-
-        return await fetchJson("/api/systems/" + encodeURIComponent(systemId) + "/members", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(memberRequest || {})
-        });
-    }
-
-    /**
      * Reads member profiles for one named anchor on the signed-in account.
      * objectId asks for placement, fronting, and avatar fields. branch is the selected occurrence chain. signal drops a load that a newer selection has already replaced.
      * A missing objectId or branch is omitted from the query. The server still receives a branch on its own default when this client sends one.
@@ -466,7 +448,6 @@ window.PluralBridge.apiClient = (function () {
     client.readAnchorMemberProfiles = readAnchorMemberProfiles;
     client.readWorkspaceMemberDetails = readWorkspaceMemberDetails;
     client.readWorkspaceMemberAvatars = readWorkspaceMemberAvatars;
-    client.addMember = addMember;
     client.createAnchorMember = createAnchorMember;
     client.saveAnchorMemberProfile = saveAnchorMemberProfile;
     client.saveMemberFronting = saveMemberFronting;

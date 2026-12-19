@@ -154,7 +154,7 @@ public sealed class MeControllerProofCountTests
 		var navigator = File.ReadAllText(AppSource("js", "navigator.js"));
 		var members = File.ReadAllText(AppSource("js", "members.js"));
 		var logout = ScriptBody(session, "async function logout()");
-		var refresh = ScriptBody(navigator, "function refresh()");
+		var refresh = ScriptBody(navigator, "function refresh(preferredPathKey)");
 		var clear = ScriptBody(navigator, "function clear()");
 		var forget = ScriptBody(navigator, "function forgetSignedInNavigation()");
 		var releaseMemory = ScriptBody(members, "function releaseHeldAccountMemory()");

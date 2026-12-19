@@ -44,7 +44,7 @@ function createMemberAccordion(member, options) {
     /**
      * Draws one visibility-menu outline icon.
      *
-     * @param {string} kind only-me, selected-people, all-connections, inherit, chevron, or any other value, which draws the unset mark.
+     * @param {string} kind only-me, selected-people, all-connections, inherit, archive, restore, chevron, or any other value, which draws the unset mark.
      * @returns {SVGElement} The icon.
      */
     function sharingOutlineIcon(kind) {
@@ -100,6 +100,10 @@ function createMemberAccordion(member, options) {
         } else if (kind === "inherit") {
             addShape("path", { d: "M7 7h8a4 4 0 0 1 0 8H9" });
             addShape("path", { d: "M11 13 8 16l3 3" });
+        } else if (kind === "archive" || kind === "restore") {
+            addShape("rect", { x: "3", y: "3", width: "18", height: "4", rx: "1" });
+            addShape("path", { d: "M5 7v13h14V7" });
+            addShape("path", { d: kind === "archive" ? "M12 10v7m-3-3 3 3 3-3" : "M12 17v-7m-3 3 3-3 3 3" });
         } else if (kind === "chevron") {
             svg.setAttribute("width", "16");
             svg.setAttribute("height", "16");
@@ -2042,8 +2046,10 @@ function createMemberAccordion(member, options) {
     const tabSequence = window.PluralBridge.memberSharingSequence;
     const profileTabId = "member-profile-tab-" + tabSequence;
     const notesTabId = "member-notes-tab-" + tabSequence;
+    const settingsTabId = "member-settings-tab-" + tabSequence;
     const profilePaneId = "member-profile-panel-" + tabSequence;
     const notesPaneId = "member-notes-panel-" + tabSequence;
+    const settingsPaneId = "member-settings-panel-" + tabSequence;
     const tabList = document.createElement("div");
     tabList.className = "member-card-tabs";
     tabList.setAttribute("role", "tablist");
@@ -2066,11 +2072,20 @@ function createMemberAccordion(member, options) {
     notesTab.setAttribute("aria-controls", notesPaneId);
     notesTab.tabIndex = -1;
     notesTab.textContent = "Notes";
-    const cardTabs = [profileTab, notesTab];
+    const settingsTab = document.createElement("button");
+    settingsTab.type = "button";
+    settingsTab.className = "member-card-tab";
+    settingsTab.id = settingsTabId;
+    settingsTab.setAttribute("role", "tab");
+    settingsTab.setAttribute("aria-selected", "false");
+    settingsTab.setAttribute("aria-controls", settingsPaneId);
+    settingsTab.tabIndex = -1;
+    settingsTab.textContent = "Settings";
+    const cardTabs = [profileTab, notesTab, settingsTab];
     /**
      * Shows one card tab and keeps the profile draft in place.
      *
-     * @param {HTMLButtonElement} tab Profile or Notes.
+     * @param {HTMLButtonElement} tab Profile, Notes, or Settings.
      * @returns {void} Nothing is returned.
      */
     function selectCardTab(tab) {
@@ -2123,6 +2138,7 @@ function createMemberAccordion(member, options) {
     });
     tabList.appendChild(profileTab);
     tabList.appendChild(notesTab);
+    tabList.appendChild(settingsTab);
 
     const profileFields = document.createElement("div");
     profileFields.className = "member-profile-fields";
@@ -2215,6 +2231,15 @@ function createMemberAccordion(member, options) {
     notesPane.setAttribute("aria-labelledby", notesTabId);
     notesPane.inert = true;
     notesPane.setAttribute("aria-hidden", "true");
+    const settingsPane = document.createElement("div");
+    settingsPane.className = "member-card-settings-pane";
+    settingsPane.id = settingsPaneId;
+    settingsPane.setAttribute("role", "tabpanel");
+    settingsPane.setAttribute("aria-labelledby", settingsTabId);
+    settingsPane.inert = true;
+    settingsPane.setAttribute("aria-hidden", "true");
+
+    settingsPane.appendChild(window.PluralBridge.memberDelete.createDangerZone());
     noteSession = window.PluralBridge.memberNotes.session(getMemberIdForSave());
     function notesChanged() {
         const changes = changeTracking();
@@ -2274,6 +2299,7 @@ function createMemberAccordion(member, options) {
     notesPane.appendChild(notesView.element);
     tabContent.appendChild(profilePane);
     tabContent.appendChild(notesPane);
+    tabContent.appendChild(settingsPane);
     tabContent.appendChild(profileFooter);
     profilePanel.appendChild(tabList);
     profilePanel.appendChild(tabContent);
@@ -2737,7 +2763,7 @@ function createMemberAccordion(member, options) {
     /**
      * Builds the visibility menu choices for the current draft.
      *
-     * @returns {Array<object>} Not loaded or Not set, Inherit, Only you, Trusted friends, All friends, and the disabled Selected people choice.
+     * @returns {Array<object>} Visibility policies followed by GUI-only Archive and Restore commands.
      */
     function visibilityChoices() {
         const choices = [];
@@ -2752,7 +2778,9 @@ function createMemberAccordion(member, options) {
             { id: 1, known: true, label: "Only you", icon: "only-me", disabled: false },
             { id: 2, known: true, label: "Trusted friends", icon: "selected-people", disabled: false },
             { id: 3, known: true, label: "All friends", icon: "all-connections", disabled: false },
-            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true }
+            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true },
+            { id: null, known: false, label: "Archive", icon: "archive", action: "archive", disabled: false },
+            { id: null, known: false, label: "Restore", icon: "restore", action: "restore", disabled: false }
         );
         return choices;
     }
@@ -2815,6 +2843,7 @@ function createMemberAccordion(member, options) {
             option.setAttribute("role", "option");
             option.tabIndex = -1;
             option.id = sharingList.id + "-option-" + index;
+            option.dataset.visibilityAction = item.action || "";
             option.dataset.visibilityId = item.id === null ? "" : String(item.id);
             option.dataset.visibilityKnown = item.known ? "true" : "false";
             option.dataset.visibilityInherit = item.inherit === true ? "true" : "false";
@@ -2938,6 +2967,13 @@ function createMemberAccordion(member, options) {
                 setSharingOpen(false);
                 sharingButton.focus();
             }
+            return;
+        }
+
+        if (option.dataset.visibilityAction) {
+            // GUI-only commands: leave the visibility draft and Save state untouched.
+            setSharingOpen(false);
+            sharingButton.focus();
             return;
         }
 
@@ -4118,3 +4154,113 @@ function createMemberAccordion(member, options) {
 
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.createMemberAccordion = createMemberAccordion;
+
+
+/** Shared GUI for the Member Settings tab and the tree's Delete member dialog. */
+window.PluralBridge.memberDelete = (function () {
+    let sequence = 0;
+    let activeDialog = null;
+
+    function createDangerZone() {
+        sequence += 1;
+        const dangerZone = document.createElement("section");
+        dangerZone.className = "member-settings-danger-zone";
+        const dangerHeading = document.createElement("h4");
+        dangerHeading.className = "member-settings-danger-heading";
+        dangerHeading.id = "member-danger-zone-" + sequence;
+        dangerHeading.textContent = "DANGER ZONE";
+        dangerZone.setAttribute("aria-labelledby", dangerHeading.id);
+        dangerZone.appendChild(dangerHeading);
+
+        const deleteRow = document.createElement("div");
+        deleteRow.className = "member-settings-delete-row";
+        const deleteLabel = document.createElement("span");
+        deleteLabel.className = "member-settings-delete-label";
+        deleteLabel.textContent = "Delete this member";
+        deleteRow.appendChild(deleteLabel);
+
+        const deleteConfirmation = document.createElement("div");
+        deleteConfirmation.className = "member-settings-delete-confirmation";
+        const deleteInput = document.createElement("input");
+        deleteInput.type = "text";
+        deleteInput.className = "member-settings-delete-input";
+        deleteInput.id = "member-delete-confirmation-" + sequence;
+        deleteInput.autocomplete = "off";
+        deleteInput.spellcheck = false;
+        deleteInput.placeholder = "Type DELETE";
+        const deleteInstruction = document.createElement("label");
+        deleteInstruction.htmlFor = deleteInput.id;
+        deleteInstruction.textContent = "Type 'DELETE' and click 'Apply'.";
+        deleteConfirmation.appendChild(deleteInstruction);
+        const deleteControls = document.createElement("div");
+        deleteControls.className = "member-settings-delete-controls";
+        const deleteApply = document.createElement("button");
+        deleteApply.type = "button";
+        deleteApply.className = "member-settings-delete-apply";
+        deleteApply.textContent = "Apply";
+        deleteApply.disabled = true;
+        // Confirmation is local command UI, separate from the saved profile draft.
+        deleteInput.addEventListener("input", function (event) {
+            event.stopPropagation();
+            deleteApply.disabled = deleteInput.value !== "DELETE";
+        });
+        deleteInput.addEventListener("change", function (event) {
+            event.stopPropagation();
+        });
+        deleteControls.appendChild(deleteInput);
+        deleteControls.appendChild(deleteApply);
+        deleteConfirmation.appendChild(deleteControls);
+        deleteRow.appendChild(deleteConfirmation);
+        dangerZone.appendChild(deleteRow);
+        return dangerZone;
+    }
+
+    function closeDialog() {
+        if (activeDialog) activeDialog.close();
+    }
+
+    function openDialog(row, opener) {
+        // Replacing a dialog removes it before a later close event can return focus.
+        if (activeDialog) {
+            const previous = activeDialog;
+            activeDialog = null;
+            previous.close();
+            previous.remove();
+        }
+        const zone = createDangerZone();
+        const headingId = zone.querySelector(".member-settings-danger-heading").id + "-dialog";
+        const dialog = document.createElement("dialog");
+        dialog.className = "member-delete-dialog";
+        dialog.setAttribute("aria-labelledby", headingId);
+        const header = document.createElement("header");
+        header.className = "member-delete-dialog-heading";
+        const title = document.createElement("h2");
+        title.id = headingId;
+        title.className = "member-delete-dialog-title";
+        const name = String(row.nodeLabel || row.anchorName || "Member").replace(/^Member:\s*/i, "");
+        title.textContent = "Delete member: " + name;
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "member-delete-dialog-close";
+        close.setAttribute("aria-label", "Close");
+        close.textContent = "×";
+        close.addEventListener("click", function () { dialog.close(); });
+        header.appendChild(title);
+        header.appendChild(close);
+        dialog.appendChild(header);
+        dialog.appendChild(zone);
+        zone.querySelector("input").autofocus = true;
+        dialog.addEventListener("close", function () {
+            dialog.remove();
+            if (activeDialog === dialog) {
+                activeDialog = null;
+                if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+            }
+        }, { once: true });
+        document.body.appendChild(dialog);
+        activeDialog = dialog;
+        dialog.showModal();
+    }
+
+    return { createDangerZone: createDangerZone, openDialog: openDialog, closeDialog: closeDialog };
+}());
