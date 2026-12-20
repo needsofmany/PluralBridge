@@ -17,7 +17,7 @@ namespace PluralBridge.Api.Controllers;
 /// Profile, placement, and avatar share the caller's transaction and one authorization. Fronting uses its own transaction and the same branch gate.
 /// Display inheritance is calculated here and does not grant write authority.
 /// </remarks>
-internal static class AnchorMemberProfileSave
+internal static partial class AnchorMemberProfileSave
 {
 	internal const int DisplayNameMaxLength = 510;
 	internal const int PronounsMaxLength = 510;

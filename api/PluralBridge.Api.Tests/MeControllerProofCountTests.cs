@@ -287,7 +287,7 @@ public sealed class MeControllerProofCountTests
 		var relationshipForward = ScriptBody(members, "function presentRelationshipDialog(opener)");
 		Assert.Contains("relationshipDialog.present(relationshipDialogHost(), opener)", relationshipForward, StringComparison.Ordinal);
 		Assert.True(openDialog.IndexOf("destroyAddMemberDialog()", StringComparison.Ordinal) < openDialog.IndexOf("presentRelationshipDialog(opener)", StringComparison.Ordinal));
-		Assert.DoesNotContain("inlineMembers: true", relationshipTree, StringComparison.Ordinal);
+		Assert.Contains("inlineMembers: true", relationshipTree, StringComparison.Ordinal);
 		Assert.DoesNotContain("data-add-mode", relationshipFile, StringComparison.Ordinal);
 		Assert.Contains("data-add-mode", addObject, StringComparison.Ordinal);
 		var policyFile = File.ReadAllText(AppSource("js", "policy-dropdown.js"));

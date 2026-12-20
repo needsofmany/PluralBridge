@@ -518,6 +518,7 @@ window.PluralBridge.policyDropdown = (function () {
         paint();
         return {
             root: root,
+            close: function () { setOpen(false); },
             refresh: paint
         };
     }

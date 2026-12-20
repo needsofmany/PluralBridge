@@ -111,6 +111,12 @@ else
 
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
+builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(services =>
+    new PluralBridge.Api.Relationships.SqlRelationshipSessionFactory(services.GetRequiredService<IConfiguration>(),
+        services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.SqlRelationshipSessionFactory>>()));
+builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipGateway>(services =>
+    new PluralBridge.Api.Relationships.RelationshipGateway(services.GetRequiredService<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(),
+        services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.RelationshipGateway>>()));
 // The workspace tree is a second opening path. The service constructs its SQL session.
 // Idle timeout and budget come from WorkspaceContext configuration, not from the browser flag.
 builder.Services.AddOptions<WorkspaceContextOptions>()
