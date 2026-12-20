@@ -41,7 +41,7 @@ internal readonly record struct AnchorWriteFact(
 /// <remarks>
 /// A permission code of owner is not a role. Explicit and Not set stop the walk. The account boundary denies when the root itself has no Owner grant.
 /// </remarks>
-internal static class AnchorWriteAuthorization
+internal static partial class AnchorWriteAuthorization
 {
 	/// <summary>
 	/// Decides whether the supplied branch facts grant an active Owner role for the selected anchor.

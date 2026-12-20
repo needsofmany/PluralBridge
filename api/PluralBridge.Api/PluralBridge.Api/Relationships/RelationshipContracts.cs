@@ -1,0 +1,105 @@
+// Copyright (c) 2026 Needs of the Many
+// SPDX-License-Identifier: GPL-3.0-or-later
+using System.Security.Claims;
+using PluralBridge.Api.Controllers;
+
+namespace PluralBridge.Api.Relationships;
+
+/// <summary>Object plus its selected anchor occurrence. Member branches start at the containing anchor.</summary>
+public sealed record RelationshipEndpoint(string? ObjectType, Guid ObjectId,
+    string? AnchorObjectType, Guid AnchorObjectId, string? Branch);
+public sealed record RelationshipPolicy(string? VisibilityMode, int? VisibilityTypeId, string? PermissionMode, string? PermissionCode);
+public sealed record RelationshipMyselfState(bool? IsEvolving, bool? IsUnknown, bool? IsArchived);
+public sealed record RelationshipMyselfReadRequest(RelationshipEndpoint? Source);
+public sealed record RelationshipMyselfSaveRequest(RelationshipEndpoint? Source, RelationshipMyselfState? State, RelationshipMyselfState? Expected);
+public sealed record RelationshipOtherReadRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target);
+public sealed record RelationshipOtherChange(string? RelationshipTypeCode, RelationshipPolicy? Policy);
+public sealed record RelationshipOtherExpected(Guid? AnchorRelationshipId, string? RelationshipTypeCode, RelationshipPolicy? Policy);
+public sealed record RelationshipOtherSaveRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target,
+    RelationshipOtherChange? State, RelationshipOtherExpected? Expected);
+public sealed record RelationshipMyselfSelection(string ObjectType, Guid ObjectId, string? ObjectName,
+    bool IsEvolving, bool IsUnknown, bool IsArchived);
+public sealed record RelationshipOtherSelection(Guid AccountId, string SourceObjectType, Guid SourceObjectId, string? SourceName,
+    string TargetObjectType, Guid TargetObjectId, string? TargetName, Guid? AnchorRelationshipId,
+    string RelationshipTypeCode, string RelationshipLabel, RelationshipPolicy? Policy, DateTime? CreatedAtUtc, DateTime? UpdatedAtUtc);
+
+public sealed class RelationshipException(int status, string message) : Exception(message)
+{
+    public int Status { get; } = status;
+}
+
+public interface IRelationshipGateway
+{
+    Task<RelationshipMyselfSelection> ReadMyselfAsync(ClaimsPrincipal user, RelationshipEndpoint source, CancellationToken token);
+    Task<RelationshipMyselfSelection> SaveMyselfAsync(ClaimsPrincipal user, RelationshipMyselfSaveRequest request, CancellationToken token);
+    Task<RelationshipOtherSelection> ReadOtherAsync(ClaimsPrincipal user, RelationshipOtherReadRequest request, CancellationToken token);
+    Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user, RelationshipOtherSaveRequest request, CancellationToken token);
+}
+
+internal static class RelationshipValidation
+{
+    internal static string? EndpointError(RelationshipEndpoint? endpoint)
+    {
+        if (endpoint is null || endpoint.ObjectType is not ("member" or "system" or "group" or "place") || endpoint.ObjectId == Guid.Empty)
+            return "A valid relationship object is required.";
+        if (endpoint.AnchorObjectType is not ("system" or "group" or "place") || endpoint.AnchorObjectId == Guid.Empty
+            || endpoint.Branch is null || endpoint.Branch.Length > 2048
+            || !AnchorWriteAuthorization.TryReadBranch(endpoint.Branch, endpoint.AnchorObjectType, endpoint.AnchorObjectId, out _))
+            return "A valid selected anchor and its complete branch are required.";
+        if (endpoint.ObjectType != "member" && (endpoint.ObjectType != endpoint.AnchorObjectType || endpoint.ObjectId != endpoint.AnchorObjectId))
+            return "An anchor relationship endpoint must match its selected anchor.";
+        return null;
+    }
+    internal static string? PairError(RelationshipEndpoint? source, RelationshipEndpoint? target)
+    {
+        var error = EndpointError(source) ?? EndpointError(target);
+        if (error is not null) return error;
+        if ((source!.ObjectType == "member") != (target!.ObjectType == "member"))
+            return "Anchors relate to anchors; Members relate to Members.";
+        return source.ObjectType == target.ObjectType && source.ObjectId == target.ObjectId
+            ? "Other requires two different objects." : null;
+    }
+    internal static string? PolicyError(RelationshipPolicy? policy)
+    {
+        if (policy is null) return "The relationship visibility and permissions are required.";
+        if (policy.VisibilityMode is not ("unset" or "inherit" or "explicit")) return "Invalid visibility mode.";
+        if (policy.VisibilityMode == "explicit" ? policy.VisibilityTypeId is not (1 or 2 or 3) : policy.VisibilityTypeId is not null)
+            return "Explicit visibility requires type 1, 2, or 3; other modes require no type.";
+        if (policy.PermissionMode is not ("unset" or "inherit" or "explicit")) return "Invalid permission mode.";
+        if (policy.PermissionMode == "explicit" ? policy.PermissionCode is not ("viewer" or "editor" or "manager" or "owner") : policy.PermissionCode is not null)
+            return "Explicit permission requires a valid code; other modes require no code.";
+        return null;
+    }
+    internal static bool Complete(RelationshipMyselfState? state)
+        => state?.IsEvolving is not null && state.IsUnknown is not null && state.IsArchived is not null;
+    internal static string? MyselfSaveError(RelationshipMyselfSaveRequest? request)
+        => EndpointError(request?.Source) ?? (!Complete(request?.State) || !Complete(request?.Expected)
+            ? "All new and expected Myself checkbox states are required." : null);
+    internal static bool OtherType(string? type) => type is "none" or "friend" or "sibling" or "associated" or "related";
+    internal static string? OtherSaveError(RelationshipOtherSaveRequest? request)
+    {
+        var error = PairError(request?.Source, request?.Target);
+        if (error is not null) return error;
+        if (request!.State is null || request.Expected is null || !OtherType(request.State.RelationshipTypeCode) || !OtherType(request.Expected.RelationshipTypeCode))
+            return "New and expected Other relationship states are required.";
+        if ((request.State.RelationshipTypeCode == "friend" || request.Expected.RelationshipTypeCode == "friend") && request.Source!.ObjectType != "member")
+            return "Friend is available only between Members.";
+        if (request.State.RelationshipTypeCode == "none")
+        {
+            if (request.State.Policy is not null) return "None removes the statement and requires no new policy.";
+        }
+        else if (PolicyError(request.State.Policy) is { } stateError) return stateError;
+        if (request.Expected.RelationshipTypeCode == "none")
+        {
+            if (request.Expected.AnchorRelationshipId is not null || request.Expected.Policy is not null)
+                return "Expected None requires no relationship ID or policy.";
+        }
+        else
+        {
+            if (request.Expected.AnchorRelationshipId is null || request.Expected.AnchorRelationshipId == Guid.Empty)
+                return "The loaded relationship ID is required.";
+            if (PolicyError(request.Expected.Policy) is { } expectedError) return expectedError;
+        }
+        return null;
+    }
+}

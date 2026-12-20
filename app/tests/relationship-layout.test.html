@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Relationship layout checks</title>
+  <link rel="stylesheet" href="../src/css/base.css">
+  <link rel="stylesheet" href="../src/css/members.css">
+</head>
+<body>
+  <h1>Relationship layout checks</h1>
+  <p id="result">Running...</p>
+  <script src="../src/js/dialog-tree.js"></script>
+  <script src="../src/js/policy-dropdown.js"></script>
+  <script src="../src/js/relationship-dialog.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const result = document.getElementById("result");
+      const checks = [];
+      function assert(value, name) { if (!value) throw new Error(name); checks.push(name); }
+      const rows = [
+        { objectType: "place", objectId: "place1", pathKey: "p", parentPathKey: null, anchorName: "Central Hub", nodeLabel: "Place: Central Hub" },
+        { objectType: "group", objectId: "group1", pathKey: "g", parentPathKey: "p", anchorName: "The Harbor", nodeLabel: "Group: The Harbor" },
+        { objectType: "member", objectId: "member1", pathKey: "m1", parentPathKey: "g", anchorName: "Annie", nodeLabel: "Member: Annie" },
+        { objectType: "member", objectId: "member2", pathKey: "m2", parentPathKey: "g", anchorName: "Zoe", nodeLabel: "Member: Zoe" },
+        { objectType: "member", objectId: "member3", pathKey: "m3", parentPathKey: "g", anchorName: "Beth", nodeLabel: "Member: Beth" },
+        { objectType: "system", objectId: "system1", pathKey: "s", parentPathKey: null, anchorName: "A", nodeLabel: "System: A" }
+      ];
+      let dialog, controller, previewCalls = 0, networkCalls = 0;
+      window.fetch = function () { networkCalls += 1; throw new Error("Step 1 must not make API calls."); };
+      const tree = window.PluralBridge.dialogTree;
+      const policy = window.PluralBridge.policyDropdown;
+      const host = {
+        readMapSnapshot: () => ({ accountId: "test", rows, selectedPathKey: "g" }),
+        currentAccountId: () => "test", containingAnchor: () => rows[1],
+        createTreeExpansion: tree.createTreeExpansion, renderDialogTree: tree.renderDialogTree,
+        createPolicyDropdown: policy.createPolicyDropdown, policyChoices: policy.policyChoices,
+        paintInheritanceHint: policy.paintInheritanceHint,
+        setDialog: value => { dialog = value; }, setController: value => { controller = value; }, setOpener: () => {},
+        holdAccountPreview: () => { previewCalls += 1; },
+        closeDialog: () => { controller.abort(); if (dialog.open) dialog.close(); dialog.remove(); }
+      };
+      try {
+        window.PluralBridge.relationshipDialog.present(host, null);
+        const myself = dialog.querySelector("#member-relationship-myself-tab");
+        const another = dialog.querySelector("#member-relationship-another-tab");
+        assert(myself.getAttribute("aria-selected") === "true", "Myself opens selected");
+        const targetColumn = dialog.querySelector(".member-relationship-target");
+        const initialSize = dialog.getBoundingClientRect();
+        const initialSavePosition = dialog.querySelector(".member-add-dialog-save").getBoundingClientRect();
+        assert(!targetColumn.hidden && getComputedStyle(targetColumn).display !== "none", "Myself keeps the second tree visible");
+        assert(targetColumn.inert && targetColumn.getAttribute("aria-disabled") === "true", "Myself makes the target tree unavailable to interaction and keyboard focus");
+        assert(Array.from(targetColumn.querySelectorAll("button")).every(button => button.disabled), "Myself natively disables every target tree button");
+        const inactiveToggle = targetColumn.querySelector("button.member-system-tree-toggle[data-path-key=g]");
+        inactiveToggle.click();
+        assert(inactiveToggle.getAttribute("aria-expanded") === "false", "Disabled target tree cannot expand on Myself");
+        assert(dialog.querySelectorAll("#member-relationship-myself-panel input[type=checkbox]").length === 3, "Three independent Myself checkboxes");
+        assert(dialog.querySelectorAll("#member-relationship-myself-panel [data-relationship-policy]").length === 2, "Myself has both policy controls");
+        assert(dialog.querySelectorAll("#member-relationship-another-panel [data-relationship-policy]").length === 2, "Another has both policy controls");
+        const policyHint = (tab, kind) => dialog.querySelector('[data-relationship-policy="' + tab + '-' + kind + '"]').parentElement.querySelector(".member-policy-hint");
+        assert(policyHint("myself", "visibility").textContent === "Visible to: Group: The Harbor", "Visibility always names the selected object type and name");
+        assert(policyHint("myself", "permission").textContent === "Inherited from Group: The Harbor", "Permission inheritance names the selected anchor type and name");
+        assert(getComputedStyle(dialog).backgroundColor === "rgb(232, 238, 248)", "Light dialog background matches Add Member");
+        assert(getComputedStyle(dialog.querySelector(".member-add-dialog-save")).backgroundColor === "rgb(36, 84, 155)", "Light Save button matches Add Member");
+        if (window.innerWidth > 900) assert(initialSize.width >= 819 && initialSize.width <= 821, "Both tabs reserve the same three-column width");
+        assert(dialog.querySelector(".member-relationship-tree").getBoundingClientRect().height <= 271, "Tree height matches Add Member");
+        document.documentElement.dataset.theme = "dark";
+        assert(getComputedStyle(dialog).backgroundColor === "rgb(35, 54, 79)", "Dark dialog background matches Add Member");
+        assert(getComputedStyle(dialog.querySelector(".member-add-dialog-save")).backgroundColor === "rgb(55, 114, 197)", "Dark Save button matches Add Member");
+        document.documentElement.dataset.theme = "light";
+        const evolving = dialog.querySelector("input[name=evolving]");
+        const unknown = dialog.querySelector("input[name=unknown]");
+        evolving.click(); unknown.click();
+        assert(evolving.checked && unknown.checked, "Myself checkboxes do not behave as radio buttons");
+        another.click();
+        assert(!dialog.querySelector(".member-relationship-target").hidden, "Another displays With who tree");
+        assert(!targetColumn.inert && targetColumn.getAttribute("aria-disabled") === "false", "Another restores target tree interaction");
+        const anotherSize = dialog.getBoundingClientRect();
+        assert(Math.abs(anotherSize.width - initialSize.width) < 1 && Math.abs(anotherSize.height - initialSize.height) < 1, "Tab switches preserve both dialog width and height");
+        if (window.innerWidth > 900 && window.innerHeight > 600) assert(Math.abs(dialog.querySelector(".member-add-dialog-save").getBoundingClientRect().top - initialSavePosition.top) < 1, "Action buttons keep their desktop position across tabs");
+        assert(dialog.querySelector("input[value=none]").checked, "Another starts at None in this layout preview");
+        assert(dialog.querySelector("input[value=friend]").closest("label").hidden, "Friend hidden for anchor source");
+        const anchorTargets = dialog.querySelector(".member-relationship-target .member-relationship-tree");
+        const targetSystem = anchorTargets.querySelector("button.member-system-node-button[data-path-key=s]");
+        const targetPlace = anchorTargets.querySelector("button.member-system-node-button[data-path-key=p]");
+        assert(anchorTargets.querySelector("button.member-system-node-button[data-path-key=g]").disabled, "Source anchor is unavailable as its own target");
+        targetSystem.click(); targetPlace.click(); targetSystem.click();
+        assert(targetSystem === anchorTargets.querySelector("button.member-system-node-button[data-path-key=s]"), "Changing target keeps the existing tree buttons");
+        assert(dialog.querySelector("h2").textContent === "Add Relationship between Group: The Harbor and System: A", "Repeated anchor selections update typed title");
+        anchorTargets.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        assert(Array.from(anchorTargets.querySelectorAll("button.member-system-node-button")).filter(button => ["m1", "m2", "m3"].includes(button.dataset.pathKey)).every(button => button.disabled && button.classList.contains("is-relationship-unavailable")), "Anchor source grays all Member targets");
+        anchorTargets.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        const sourceTree = dialog.querySelector(".member-relationship-source .member-relationship-tree");
+        sourceTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        sourceTree.querySelector("button.member-system-node-button[data-path-key=m1]").click();
+        assert(!dialog.querySelector("input[value=friend]").closest("label").hidden, "Member source shows Friend");
+        assert(policyHint("another", "visibility").textContent === "Visible to: Member: Annie", "Visibility names the selected Member itself");
+        assert(policyHint("another", "permission").textContent === "Inherited from Member: Annie", "Permission inheritance names the selected Member itself");
+        const targetTree = dialog.querySelector(".member-relationship-target .member-relationship-tree");
+        assert(["p", "g", "s"].every(key => targetTree.querySelector("button.member-system-node-button[data-path-key=" + key + "]").disabled), "Member source disables every anchor target");
+        assert(!targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").disabled, "Unavailable anchor keeps its expansion arrow usable");
+        assert(targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").getAttribute("aria-expanded") === "false", "Tree expansion is independent on each side");
+        targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        assert(targetTree.querySelector("button.member-system-node-button[data-path-key=m1]").getAttribute("aria-disabled") === "true", "Source Member cannot target itself");
+        assert(targetTree.querySelector("button.member-system-node-button[data-path-key=m2]"), "Another Member can be selected as target");
+        targetTree.querySelector("button.member-system-node-button[data-path-key=m2]").click();
+        targetTree.querySelector("button.member-system-node-button[data-path-key=m3]").click();
+        targetTree.querySelector("button.member-system-node-button[data-path-key=m2]").click();
+        assert(dialog.querySelector("h2").textContent === "Add Relationship between Member: Annie and Member: Zoe", "Repeated Member selections update typed title");
+        dialog.querySelector("input[value=friend]").click();
+        assert(dialog.querySelector(".member-relationship-preview").textContent === "Annie (Friend -> Zoe)", "Preview uses the selected source and target");
+        myself.click();
+        assert(targetColumn.inert && targetColumn.querySelector("button.member-system-node-button[data-path-key=m2]").disabled, "Returning to Myself disables the retained target selection");
+        assert(dialog.querySelector(".member-relationship-question").textContent === "About this member", "Myself describes a selected Member");
+        const firstPolicy = dialog.querySelector("#member-relationship-myself-panel .member-policy-button");
+        firstPolicy.click();
+        another.click();
+        assert(targetColumn.querySelector("button.member-system-node-button[data-path-key=m2]").getAttribute("aria-current") === "true", "Another restores the selected target occurrence");
+        assert(targetColumn.querySelector("button.member-system-tree-toggle[data-path-key=g]").getAttribute("aria-expanded") === "true", "Tab switches retain target tree expansion");
+        assert(dialog.querySelector("input[value=friend]").checked, "Tab switches retain the relationship choice");
+        assert(dialog.querySelector("#member-relationship-myself-panel [role=listbox]").hidden, "Changing tab closes policy popup");
+        another.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        assert(myself.getAttribute("aria-selected") === "true", "Arrow keys switch tabs");
+        assert(dialog.querySelector(".member-add-dialog-save").disabled, "Step 1 Save is unavailable");
+        dialog.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        assert(networkCalls === 0 && previewCalls === 0, "No API writes or preview storage");
+        dialog.querySelector(".member-add-dialog-cancel").click();
+        assert(!dialog.isConnected && controller.signal.aborted, "Cancel uses the dialog owner's cleanup");
+        window.PluralBridge.relationshipDialog.present(host, null);
+        result.textContent = "PASS: " + checks.length + " layout checks. The dialog remains open for visual review.";
+        result.dataset.result = "PASS";
+      } catch (error) {
+        result.textContent = "FAIL: " + error.message;
+        result.dataset.result = "FAIL";
+        if (dialog && dialog.open) dialog.close();
+        console.error(error);
+      }
+    })();
+  </script>
+</body>
+</html>

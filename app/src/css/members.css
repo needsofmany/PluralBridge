@@ -3447,111 +3447,230 @@
 	height: 1.5rem;
 }
 
-/* Relationship dialog. The center column shares the side columns' rows through subgrid.
-   Below 900px the subgrid is replaced by stacked columns and the trees shrink to 14rem. */
-.member-relationship-heading {
+/* Relationship dialog uses Add Member's palette, padding, tree height, and action geometry. */
+.member-relationship-dialog {
+	--pb-dialog-bg: #23364f;
+	--pb-text-strong: #f3f6fc;
+	--pb-text-muted: #b7c6dc;
+	--pb-text-faint: #b7c6dc;
+	--pb-surface: #142238;
+	--pb-card-control-bg: #142238;
+	--pb-button-bg: #3772c5;
+	--pb-button-text: #ffffff;
+	--pb-accent: #3772c5;
+	--pb-accent-16: #395775;
+	--pb-accent-22: #395775;
+	--pb-accent-45: #607b9f;
+	--pb-focus: #a9caff;
+	--relationship-border: #607b9f;
+	width: min(820px, calc(100vw - 16px));
+	height: min(535px, calc(100vh - 16px));
+	height: min(535px, calc(100dvh - 16px));
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	max-height: calc(100dvh - 16px);
+	padding: 10px 10px 12px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 14px;
+	background: var(--pb-dialog-bg);
+	color: var(--pb-text-strong);
+	font: 13px/1.3 "Segoe UI", Arial, sans-serif;
+}
+
+.member-relationship-dialog,
+.member-relationship-dialog *,
+.member-relationship-dialog *::before,
+.member-relationship-dialog *::after { box-sizing: border-box; }
+
+:root[data-theme="light"] .member-relationship-dialog {
+	--pb-dialog-bg: #e8eef8;
+	--pb-text-strong: #111820;
+	--pb-text-muted: #52637b;
+	--pb-text-faint: #52637b;
+	--pb-surface: #ffffff;
+	--pb-card-control-bg: #ffffff;
+	--pb-button-bg: #24549b;
+	--pb-accent: #24549b;
+	--pb-accent-16: #d5dfed;
+	--pb-accent-22: #d5dfed;
+	--pb-accent-45: #afc5e9;
+	--pb-focus: #24549b;
+	--relationship-border: #afc5e9;
+}
+
+.member-relationship-dialog::backdrop { background: rgb(20 32 49 / .38); }
+
+.member-relationship-dialog .member-add-dialog-form {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
+	flex-direction: column;
+	min-height: 100%;
 }
 
-.member-relationship-footer {
+.member-relationship-dialog .member-add-dialog-heading {
+	margin: 0 4px 8px;
+	gap: 8px;
+}
+
+.member-relationship-dialog .member-add-dialog-title {
+	min-width: 0;
+	font-size: 19px;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.member-relationship-dialog .member-add-dialog-close {
 	display: grid;
-	grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.4fr) minmax(9rem, 1fr);
-	align-items: center;
-	gap: 0.75rem;
-	margin-top: 1.25rem;
-	padding: 0.35rem 0.1rem 0.2rem;
-}
-
-.member-relationship-footer .member-add-dialog-actions {
-	margin-top: 0;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	min-height: 30px;
 	padding: 0;
+	border: 1px solid var(--relationship-border);
+	border-radius: 11px;
+	background: var(--pb-surface);
+	font-size: 18px;
 }
 
 .member-relationship-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 16.5rem minmax(0, 1fr);
-	grid-template-rows: auto auto;
-	column-gap: 0.85rem;
-	row-gap: 0.35rem;
+	flex: 1 0 auto;
+	grid-template-columns: 240px 240px minmax(0, 1fr);
+	gap: 14px;
 	align-items: start;
+	padding-inline: 4px;
+}
+
+.member-relationship-target.is-disabled {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.member-relationship-target .member-system-node-button.is-relationship-unavailable {
+	opacity: 0.45;
+	filter: grayscale(1);
+	cursor: default;
 }
 
 .member-relationship-column,
 .member-relationship-center {
-	display: grid;
-	grid-row: 1 / span 2;
-	grid-template-rows: subgrid;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
 	min-width: 0;
-	align-items: stretch;
 }
 
 .member-relationship-column-label {
 	margin: 0;
-	align-self: end;
-	font-weight: 800;
-	line-height: 1.2;
+	font-weight: 600;
+	line-height: 18px;
 }
 
-.member-relationship-center-body {
+.member-relationship-tabs { gap: 16px; min-height: 20px; }
+.member-relationship-tabs .member-card-tab { font-weight: 600; }
+.member-relationship-question { font-weight: 400; color: var(--pb-text-muted); }
+
+.member-relationship-tree {
+	flex: none;
+	box-sizing: border-box;
+	height: 270px;
+	min-height: 0;
+	max-height: 270px;
+	padding: 5px;
+	border-color: var(--relationship-border);
+	border-radius: 13px;
+	background: var(--pb-surface);
+}
+
+.member-relationship-tab-panel {
 	display: flex;
 	flex-direction: column;
-	gap: 1.35rem;
+	gap: 8px;
 	min-width: 0;
 }
 
-.member-relationship-kind-block {
-	display: grid;
-	gap: 0.25rem;
+.member-relationship-tab-panel[hidden],
+.member-relationship-choice[hidden],
+.member-relationship-preview[hidden] { display: none; }
+
+.member-relationship-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 128px;
+	margin: 0;
+	padding: 12px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 13px;
+	background: var(--pb-surface);
 }
 
-.member-relationship-tree {
-	height: 22rem;
-}
-
-.member-relationship-kind {
+.member-relationship-choice {
 	display: flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 6px;
+	margin: 0;
+	font-weight: 400;
+	line-height: 18px;
+	cursor: pointer;
 }
 
-.member-relationship-arrow {
+.member-relationship-choice input {
+	flex: 0 0 14px;
+	width: 14px;
+	height: 14px;
+	margin: 0;
+	padding: 0;
+	appearance: auto;
+	accent-color: var(--pb-button-bg);
+}
+
+.member-relationship-choice input:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-relationship-policies { display: flex; flex-direction: column; gap: 6px; }
+.member-relationship-policies .member-add-dialog-policy-field { grid-template-rows: auto 42px auto; row-gap: 2px; }
+.member-relationship-policies .member-policy-hint { margin: 0; min-height: 0; font-size: 12px; font-style: italic; line-height: 15px; overflow-wrap: anywhere; }
+.member-relationship-center .member-policy-button { width: 100%; max-width: none; }
+
+.member-relationship-preview {
+	margin: 6px 4px 0;
+	font-weight: 600;
+	text-align: right;
+	overflow-wrap: anywhere;
+}
+
+.member-relationship-dialog .member-add-dialog-actions { gap: 10px; margin-top: 12px; padding: 0 4px; }
+.member-relationship-dialog .member-add-dialog-save,
+.member-relationship-dialog .member-add-dialog-cancel {
 	display: inline-flex;
-	flex: 0 0 2.75rem;
 	align-items: center;
 	justify-content: center;
-	width: 2.75rem;
-	height: 2.75rem;
-	color: var(--pb-text-strong);
+	height: 42px;
+	min-height: 42px;
+	padding: 0 16px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 12px;
+	font-size: 12px;
+}
+.member-relationship-dialog .member-add-dialog-save { min-width: 88px; background: var(--pb-button-bg); border-color: var(--pb-button-bg); color: #ffffff; }
+/* Save remains natively disabled for the layout step, with the requested Add Member blue. */
+.member-relationship-dialog .member-add-dialog-save:disabled { opacity: 1; }
+.member-relationship-dialog .member-add-dialog-cancel { background: var(--pb-surface); }
+.member-relationship-dialog .member-add-dialog-status { margin: 6px 4px 0; color: var(--pb-text-muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+	.member-relationship-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
-.member-relationship-arrow-icon {
-	display: block;
-	width: 2.5rem;
-	height: 2.5rem;
-}
-
-.member-relationship-type-editor {
-	display: grid;
-	gap: 0.4rem;
-}
-
-.member-relationship-type-editor[hidden] {
-	display: none !important;
-}
-
-.member-relationship-type-actions {
-	display: flex;
-	gap: 0.45rem;
-}
-
-.member-relationship-type-status {
-	min-height: 1.15rem;
-	margin: 0;
-	color: var(--pb-warning);
-	font-size: 0.78rem;
+@media (max-width: 540px) {
+	.member-relationship-tree { height: 220px; max-height: 220px; }
+	.member-relationship-preview { text-align: left; }
 }
 
 .member-policy-custom {
@@ -3618,54 +3737,6 @@
 	height: 16px;
 	flex: 0 0 16px;
 	pointer-events: none;
-}
-
-.member-relationship-preview {
-	grid-column: 2;
-	margin: 0;
-	font-weight: 800;
-	text-align: center;
-	overflow-wrap: anywhere;
-}
-
-.member-relationship-footer .member-add-dialog-actions {
-	grid-column: 1;
-	justify-self: start;
-}
-
-.member-relationship-center .member-policy-button {
-	width: 100%;
-}
-
-@media (max-width: 900px) {
-	.member-relationship-layout {
-		grid-template-columns: 1fr;
-	}
-
-	.member-relationship-layout {
-		grid-template-rows: none;
-	}
-
-	.member-relationship-column,
-	.member-relationship-center {
-		display: flex;
-		flex-direction: column;
-		grid-row: auto;
-		gap: 0.35rem;
-	}
-
-	.member-relationship-tree {
-		height: 14rem;
-	}
-
-	.member-relationship-footer {
-		grid-template-columns: 1fr;
-	}
-
-	.member-relationship-preview,
-	.member-relationship-footer .member-add-dialog-actions {
-		grid-column: 1;
-	}
 }
 
 /* Devices that do not hover keep the avatar pencil hidden. The wrap :hover rule is more specific when :hover still matches. */
