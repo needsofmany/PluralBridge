@@ -1750,7 +1750,7 @@ window.PluralBridge.members = (function () {
     
 
     /**
-     * Opens the relationship dialog and holds a chosen relationship as a preview.
+     * Opens the relationship dialog.
      * The dialog module paints the form. This function supplies the shared host.
      * @param {Element} opener Element that opened the dialog.
      * @returns {void} The dialog is modal.
@@ -1760,8 +1760,8 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Supplies the relationship dialog with members-owned helpers, preview maps, custom types, and the shared slot.
-     * closeDialog is closeAddMemberDialog. relationshipPreviews reads the account preview list. customRelationshipTypes returns that account's stored custom types.
+     * Supplies the relationship dialog with members-owned helpers and the shared slot.
+     * closeDialog is closeAddMemberDialog.
      * @returns {object} The host passed to relationshipDialog.present.
      */
     function relationshipDialogHost() {
@@ -1773,24 +1773,7 @@ window.PluralBridge.members = (function () {
             renderDialogTree: renderDialogTree,
             createPolicyDropdown: createPolicyDropdown,
             policyChoices: policyChoices,
-            paintInheritanceHint: paintInheritanceHint,
-            dialogPencil: dialogPencil,
-            createStatusMessage: createStatusMessage,
-            holdAccountPreview: holdAccountPreview,
             closeDialog: closeAddMemberDialog,
-            relationshipObjectKey: relationshipObjectKey,
-            relationshipPreviews: function (accountId) {
-                return accountId && memberPreviewsByAccount[accountId] ? memberPreviewsByAccount[accountId] : [];
-            },
-            customRelationshipTypes: function (accountId) {
-                if (!accountId) {
-                    return [];
-                }
-                if (!customRelationshipTypesByAccount[accountId]) {
-                    customRelationshipTypesByAccount[accountId] = [];
-                }
-                return customRelationshipTypesByAccount[accountId];
-            },
             setOpener: function (opener) { addMemberDialogOpener = opener; },
             setController: function (controller) { addMemberDialogController = controller; },
             setDialog: function (dialog) { addMemberDialog = dialog; }

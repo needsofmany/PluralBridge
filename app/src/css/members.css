@@ -2192,8 +2192,7 @@
 }
 
 .member-add-dialog input[type="text"],
-.member-add-dialog textarea,
-.member-relationship-type-input {
+.member-add-dialog textarea {
 	width: 100%;
 	min-height: 2.5rem;
 	margin: 0;
@@ -3545,6 +3544,7 @@
 	filter: grayscale(1);
 }
 
+.member-relationship-source .member-system-node-button.is-relationship-unavailable,
 .member-relationship-target .member-system-node-button.is-relationship-unavailable {
 	opacity: 0.45;
 	filter: grayscale(1);

@@ -403,7 +403,8 @@ window.PluralBridge.dialogTree = (function () {
              * @returns {void} A row that cannot be selected does nothing.
              */
             selectButton.addEventListener("click", function () {
-                if (!selectable || !options || typeof options.onSelect !== "function") {
+                const allowed = options && typeof options.canSelect === "function" ? options.canSelect(row) === true : selectable;
+                if (!allowed || !options || typeof options.onSelect !== "function") {
                     return;
                 }
                 options.onSelect(row);

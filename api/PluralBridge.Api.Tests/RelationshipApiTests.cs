@@ -18,6 +18,7 @@ public sealed class RelationshipApiTests
     internal static readonly RelationshipEndpoint Source=new("member",Annie,"group",Anchor,"group:"+Anchor);
     internal static readonly RelationshipEndpoint Target=new("member",Zoe,"group",Anchor,"group:"+Anchor);
     internal static readonly RelationshipPolicy Private=new("explicit",1,"inherit",null);
+    internal static readonly RelationshipPolicy Inherited=new("inherit",null,"inherit",null);
     internal static RelationshipOtherSaveRequest Save => new(Source,Target,new("friend",Private),new(null,"none",null));
     internal static ClaimsPrincipal User => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,Account.ToString())],"test"));
 
@@ -28,6 +29,10 @@ public sealed class RelationshipApiTests
         internal Exception? SaveFailure, CommitFailure, RollbackFailure, DisposeFailure;
         internal CancellationToken RollbackToken;
         internal RelationshipOtherSaveRequest? SavedRequest;
+        internal RelationshipMyselfSaveRequest? SavedMyselfRequest;
+        internal IReadOnlyList<StoredOutgoingRelationship> Outgoing=[];
+        internal RelationshipPolicy DefaultPolicy=Inherited;
+        internal readonly Dictionary<string,RelationshipOtherSelection> Pairs=[];
         public Task RequireAsync(RelationshipEndpoint endpoint,bool write,CancellationToken token)
         {
             Events.Add((write?"write:":"read:")+endpoint.ObjectId);
@@ -36,11 +41,19 @@ public sealed class RelationshipApiTests
             return Task.CompletedTask;
         }
         public Task<RelationshipMyselfSelection> ReadMyselfAsync(RelationshipEndpoint source,CancellationToken token)
-        { Events.Add("read-myself"); return Task.FromResult(new RelationshipMyselfSelection(source.ObjectType!,source.ObjectId,"Test",false,false,false)); }
+        { Events.Add("read-myself"); return Task.FromResult(new RelationshipMyselfSelection(source.ObjectType!,source.ObjectId,"Test",false,false,false,Private)); }
         public Task<RelationshipMyselfSelection> SaveMyselfAsync(RelationshipMyselfSaveRequest request,CancellationToken token)
-        { Events.Add("save-myself"); return Task.FromResult(new RelationshipMyselfSelection(request.Source!.ObjectType!,request.Source.ObjectId,"Test",request.State!.IsEvolving!.Value,request.State.IsUnknown!.Value,request.State.IsArchived!.Value)); }
+        { Events.Add("save-myself"); SavedMyselfRequest=request; return Task.FromResult(new RelationshipMyselfSelection(request.Source!.ObjectType!,request.Source.ObjectId,"Test",request.State!.IsEvolving!.Value,request.State.IsUnknown!.Value,request.State.IsArchived!.Value,request.Policy ?? Private)); }
         public Task<RelationshipOtherSelection> ReadOtherAsync(RelationshipOtherReadRequest request,CancellationToken token)
-        { Events.Add("read-other"); return Task.FromResult(Other(request.Source!,request.Target!,null,"none",null)); }
+        {
+            Events.Add("read-other");
+            return Task.FromResult(Pairs.TryGetValue(request.Source!.ObjectId+"|"+request.Target!.ObjectId,out var pair)
+                ? pair : Other(request.Source!,request.Target!,null,"none",null) with { NewRelationshipPolicy=DefaultPolicy });
+        }
+        public Task<RelationshipPolicy> ReadDefaultPolicyAsync(CancellationToken token)
+        { Events.Add("read-defaults"); return Task.FromResult(DefaultPolicy); }
+        public Task<IReadOnlyList<StoredOutgoingRelationship>> ReadOutgoingAsync(RelationshipEndpoint source,CancellationToken token)
+        { Events.Add("read-outgoing"); return Task.FromResult(Outgoing); }
         public Task<RelationshipOtherSelection> SaveOtherAsync(RelationshipOtherSaveRequest request,CancellationToken token)
         {
             Events.Add("save-other"); SavedRequest=request;
@@ -95,6 +108,118 @@ public sealed class RelationshipApiTests
         var session=new Session();
         await Gateway(session).SaveMyselfAsync(User,new(Source,new(true,true,true),new(false,false,false)),default);
         Assert.Equal(new[]{"write:"+Annie,"save-myself","commit","dispose"},session.Events);
+    }
+    [Fact] public async Task MyselfReadReturnsTheCollectionPolicy()
+    {
+        var session=new Session();
+        var result=await Gateway(session).ReadMyselfAsync(User,Source,default);
+        Assert.Equal(Private,result.Policy);
+        Assert.Equal(new[]{"read:"+Annie,"read-myself","commit","dispose"},session.Events);
+    }
+    [Fact] public async Task MyselfSavePreservesNewAndExpectedSharedPolicies()
+    {
+        var policy=new RelationshipPolicy("explicit",3,"explicit","editor");
+        var request=new RelationshipMyselfSaveRequest(Source,new(true,true,true),new(false,false,false),policy,Private);
+        var session=new Session();
+        var result=await Gateway(session).SaveMyselfAsync(User,request,default);
+        Assert.Same(request,session.SavedMyselfRequest);
+        Assert.Equal(policy,result.Policy);
+        Assert.Equal(Private,session.SavedMyselfRequest!.ExpectedPolicy);
+    }
+    [Fact] public void MyselfPolicyChangesRequireBothCompletePolicies()
+    {
+        var request=new RelationshipMyselfSaveRequest(Source,new(true,false,false),new(false,false,false),Private,Private);
+        Assert.Null(RelationshipValidation.MyselfSaveError(request));
+        Assert.NotNull(RelationshipValidation.MyselfSaveError(request with { ExpectedPolicy=null }));
+        Assert.NotNull(RelationshipValidation.MyselfSaveError(request with { Policy=null }));
+        Assert.NotNull(RelationshipValidation.MyselfSaveError(request with { Policy=Private with { VisibilityTypeId=4 } }));
+        Assert.NotNull(RelationshipValidation.MyselfSaveError(request with { ExpectedPolicy=Private with { PermissionMode="explicit",PermissionCode=null } }));
+        Assert.Null(RelationshipValidation.MyselfSaveError(request with { Policy=null,ExpectedPolicy=null }));
+    }
+    [Fact] public void NewOtherPolicyComesFromDatabaseDefinitions()
+    {
+        var definitions=new Dictionary<string,string?>
+        {
+            ["VisibilityMode"]="(N'inherit')",["VisibilityTypeId"]="(NULL)",
+            ["PermissionMode"]="(N'inherit')",["PermissionCode"]=null
+        };
+        Assert.Equal(Inherited,SqlRelationshipSession.PolicyFromDatabaseDefaults(definitions));
+        definitions["VisibilityMode"]="(N'explicit')";
+        definitions["VisibilityTypeId"]="((2))";
+        definitions["PermissionMode"]="('explicit')";
+        definitions["PermissionCode"]="(N'editor')";
+        Assert.Equal(new RelationshipPolicy("explicit",2,"explicit","editor"),
+            SqlRelationshipSession.PolicyFromDatabaseDefaults(definitions));
+    }
+    [Fact] public void MissingOrInvalidDatabaseDefaultsAreNotReplacedWithInventedValues()
+    {
+        Assert.Throws<InvalidOperationException>(()=>SqlRelationshipSession.PolicyFromDatabaseDefaults(new Dictionary<string,string?>()));
+        var definitions=new Dictionary<string,string?>
+        {
+            ["VisibilityMode"]=null,["VisibilityTypeId"]="(NULL)",
+            ["PermissionMode"]="(N'inherit')",["PermissionCode"]=null
+        };
+        Assert.Throws<InvalidOperationException>(()=>SqlRelationshipSession.PolicyFromDatabaseDefaults(definitions));
+        definitions["VisibilityMode"]="(N'explicit')"; definitions["VisibilityTypeId"]="(4)";
+        Assert.Throws<InvalidOperationException>(()=>SqlRelationshipSession.PolicyFromDatabaseDefaults(definitions));
+    }
+    [Fact] public async Task SourceOutgoingReadReturnsItsReadableTargetOccurrence()
+    {
+        var session=new Session { Outgoing=[new("member",Zoe,"friend")] };
+        var request=new RelationshipOutgoingReadRequest(Source,[Target]);
+        var result=await Gateway(session).ReadOutgoingAsync(User,request,default);
+        var item=Assert.Single(result);
+        Assert.Equal(Target,item.Target); Assert.Equal("friend",item.RelationshipTypeCode);
+        Assert.Contains("read:"+Annie,session.Events); Assert.Contains("read:"+Zoe,session.Events);
+        Assert.DoesNotContain(session.Events,entry=>entry.StartsWith("write:"));
+    }
+    [Fact] public async Task SourceOutgoingReadDoesNotExposeUnreadableOrUnlistedTargets()
+    {
+        var session=new Session { Outgoing=[new("member",Zoe,"friend")],DenyRead=Zoe };
+        Assert.Empty(await Gateway(session).ReadOutgoingAsync(User,new(Source,[Target]),default));
+        Assert.Contains("rollback",session.Events);
+        var unlisted=new Session { Outgoing=[new("member",Zoe,"friend")] };
+        Assert.Empty(await Gateway(unlisted).ReadOutgoingAsync(User,new(Source,[]),default));
+        Assert.DoesNotContain("read:"+Zoe,unlisted.Events);
+    }
+    [Fact] public async Task DialogReadReturnsMyselfOutgoingPoliciesAndDatabaseDefaults()
+    {
+        var session=new Session { Outgoing=[new("member",Zoe,"friend")] };
+        session.Pairs[Annie+"|"+Zoe]=new(Account,"member",Annie,"Annie","member",Zoe,"Zoe",Guid.Parse("55555555-5555-4555-8555-555555555555"),"friend","Friend",Private,null,null);
+        var result=await Gateway(session).ReadDialogAsync(User,new([Source,Target]),default);
+        var source=Assert.Single(result.Sources, item=>item.Source.ObjectId==Annie);
+        Assert.Equal(Private,source.Myself.Policy);
+        var outgoing=Assert.Single(source.Outgoing);
+        Assert.Equal(Target,outgoing.Target); Assert.Equal("friend",outgoing.RelationshipTypeCode); Assert.Equal(Private,outgoing.Policy);
+        Assert.Equal(Inherited,result.NewRelationshipPolicy);
+        Assert.DoesNotContain(session.Events,entry=>entry.StartsWith("write:"));
+    }
+    [Fact] public async Task DialogReadOmitsUnreadableSourcesAndTargets()
+    {
+        var deniedSource=new Session { DenyRead=Annie, Outgoing=[new("member",Zoe,"friend")] };
+        Assert.DoesNotContain((await Gateway(deniedSource).ReadDialogAsync(User,new([Source,Target]),default)).Sources, item=>item.Source.ObjectId==Annie);
+        var deniedTarget=new Session { DenyRead=Zoe, Outgoing=[new("member",Zoe,"friend")] };
+        var readable=Assert.Single((await Gateway(deniedTarget).ReadDialogAsync(User,new([Source,Target]),default)).Sources, item=>item.Source.ObjectId==Annie);
+        Assert.Empty(readable.Outgoing);
+    }
+    [Fact] public void DialogOccurrencesMustBeValid()
+    {
+        Assert.Null(RelationshipValidation.DialogError(new([Source,Target])));
+        Assert.NotNull(RelationshipValidation.DialogError(new(null)));
+        Assert.NotNull(RelationshipValidation.DialogError(new([Source with { ObjectId=Guid.Empty }])));
+    }
+    [Fact] public async Task SourceOutgoingReadRejectsSourceDenialBeforeQueryingStatements()
+    {
+        var session=new Session { DenyRead=Annie,Outgoing=[new("member",Zoe,"friend")] };
+        await Assert.ThrowsAsync<RelationshipException>(()=>Gateway(session).ReadOutgoingAsync(User,new(Source,[Target]),default));
+        Assert.DoesNotContain("read-outgoing",session.Events);
+    }
+    [Fact] public void OutgoingCandidatesMustBeValidOccurrencesOfTheSameCategory()
+    {
+        Assert.Null(RelationshipValidation.OutgoingError(new(Source,[Target])));
+        Assert.NotNull(RelationshipValidation.OutgoingError(new(Source,[Source])));
+        Assert.NotNull(RelationshipValidation.OutgoingError(new(Source,[new("system",Anchor,"system",Anchor,"system:"+Anchor)])));
+        Assert.NotNull(RelationshipValidation.OutgoingError(new(Source,null)));
     }
     [Fact] public async Task CancellationCannotCancelRollback()
     {
