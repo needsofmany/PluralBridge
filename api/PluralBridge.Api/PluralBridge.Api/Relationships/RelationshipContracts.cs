@@ -11,17 +11,25 @@ public sealed record RelationshipEndpoint(string? ObjectType, Guid ObjectId,
 public sealed record RelationshipPolicy(string? VisibilityMode, int? VisibilityTypeId, string? PermissionMode, string? PermissionCode);
 public sealed record RelationshipMyselfState(bool? IsEvolving, bool? IsUnknown, bool? IsArchived);
 public sealed record RelationshipMyselfReadRequest(RelationshipEndpoint? Source);
-public sealed record RelationshipMyselfSaveRequest(RelationshipEndpoint? Source, RelationshipMyselfState? State, RelationshipMyselfState? Expected);
+public sealed record RelationshipMyselfSaveRequest(RelationshipEndpoint? Source, RelationshipMyselfState? State, RelationshipMyselfState? Expected,
+    RelationshipPolicy? Policy = null, RelationshipPolicy? ExpectedPolicy = null);
 public sealed record RelationshipOtherReadRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target);
+public sealed record RelationshipOutgoingReadRequest(RelationshipEndpoint? Source, IReadOnlyList<RelationshipEndpoint>? Candidates);
+public sealed record RelationshipOutgoingSelection(RelationshipEndpoint Target, string RelationshipTypeCode);
+public sealed record RelationshipDialogReadRequest(IReadOnlyList<RelationshipEndpoint>? Occurrences);
+public sealed record RelationshipDialogOutgoing(RelationshipEndpoint Target, string RelationshipTypeCode, Guid AnchorRelationshipId, RelationshipPolicy Policy);
+public sealed record RelationshipDialogSource(RelationshipEndpoint Source, RelationshipMyselfSelection Myself, IReadOnlyList<RelationshipDialogOutgoing> Outgoing);
+public sealed record RelationshipDialogSelection(IReadOnlyList<RelationshipDialogSource> Sources, RelationshipPolicy NewRelationshipPolicy);
 public sealed record RelationshipOtherChange(string? RelationshipTypeCode, RelationshipPolicy? Policy);
 public sealed record RelationshipOtherExpected(Guid? AnchorRelationshipId, string? RelationshipTypeCode, RelationshipPolicy? Policy);
 public sealed record RelationshipOtherSaveRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target,
     RelationshipOtherChange? State, RelationshipOtherExpected? Expected);
 public sealed record RelationshipMyselfSelection(string ObjectType, Guid ObjectId, string? ObjectName,
-    bool IsEvolving, bool IsUnknown, bool IsArchived);
+    bool IsEvolving, bool IsUnknown, bool IsArchived, RelationshipPolicy? Policy = null);
 public sealed record RelationshipOtherSelection(Guid AccountId, string SourceObjectType, Guid SourceObjectId, string? SourceName,
     string TargetObjectType, Guid TargetObjectId, string? TargetName, Guid? AnchorRelationshipId,
-    string RelationshipTypeCode, string RelationshipLabel, RelationshipPolicy? Policy, DateTime? CreatedAtUtc, DateTime? UpdatedAtUtc);
+    string RelationshipTypeCode, string RelationshipLabel, RelationshipPolicy? Policy, DateTime? CreatedAtUtc, DateTime? UpdatedAtUtc,
+    RelationshipPolicy? NewRelationshipPolicy = null);
 
 public sealed class RelationshipException(int status, string message) : Exception(message)
 {
@@ -33,6 +41,8 @@ public interface IRelationshipGateway
     Task<RelationshipMyselfSelection> ReadMyselfAsync(ClaimsPrincipal user, RelationshipEndpoint source, CancellationToken token);
     Task<RelationshipMyselfSelection> SaveMyselfAsync(ClaimsPrincipal user, RelationshipMyselfSaveRequest request, CancellationToken token);
     Task<RelationshipOtherSelection> ReadOtherAsync(ClaimsPrincipal user, RelationshipOtherReadRequest request, CancellationToken token);
+    Task<IReadOnlyList<RelationshipOutgoingSelection>> ReadOutgoingAsync(ClaimsPrincipal user, RelationshipOutgoingReadRequest request, CancellationToken token);
+    Task<RelationshipDialogSelection> ReadDialogAsync(ClaimsPrincipal user, RelationshipDialogReadRequest request, CancellationToken token);
     Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user, RelationshipOtherSaveRequest request, CancellationToken token);
 }
 
@@ -59,6 +69,24 @@ internal static class RelationshipValidation
         return source.ObjectType == target.ObjectType && source.ObjectId == target.ObjectId
             ? "Other requires two different objects." : null;
     }
+    internal static string? OutgoingError(RelationshipOutgoingReadRequest? request)
+    {
+        var error=EndpointError(request?.Source);
+        if (error is not null) return error;
+        if (request!.Candidates is null || request.Candidates.Count > 4096)
+            return "Supply the target occurrences from the current map.";
+        foreach (var candidate in request.Candidates)
+            if (PairError(request.Source,candidate) is { } candidateError) return candidateError;
+        return null;
+    }
+    internal static string? DialogError(RelationshipDialogReadRequest? request)
+    {
+        if (request?.Occurrences is null || request.Occurrences.Count > 4096)
+            return "Supply the occurrences from the current map.";
+        foreach (var occurrence in request.Occurrences)
+            if (EndpointError(occurrence) is { } error) return error;
+        return null;
+    }
     internal static string? PolicyError(RelationshipPolicy? policy)
     {
         if (policy is null) return "The relationship visibility and permissions are required.";
@@ -73,8 +101,15 @@ internal static class RelationshipValidation
     internal static bool Complete(RelationshipMyselfState? state)
         => state?.IsEvolving is not null && state.IsUnknown is not null && state.IsArchived is not null;
     internal static string? MyselfSaveError(RelationshipMyselfSaveRequest? request)
-        => EndpointError(request?.Source) ?? (!Complete(request?.State) || !Complete(request?.Expected)
-            ? "All new and expected Myself checkbox states are required." : null);
+    {
+        var error = EndpointError(request?.Source);
+        if (error is not null) return error;
+        if (!Complete(request?.State) || !Complete(request?.Expected))
+            return "All new and expected Myself checkbox states are required.";
+        // Older flag-only callers preserve the collection's current policy.
+        if (request!.Policy is null && request.ExpectedPolicy is null) return null;
+        return PolicyError(request.Policy) ?? PolicyError(request.ExpectedPolicy);
+    }
     internal static bool OtherType(string? type) => type is "none" or "friend" or "sibling" or "associated" or "related";
     internal static string? OtherSaveError(RelationshipOtherSaveRequest? request)
     {

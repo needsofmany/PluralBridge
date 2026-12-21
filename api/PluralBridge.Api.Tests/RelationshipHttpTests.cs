@@ -21,12 +21,21 @@ public sealed class RelationshipHttpTests
     private sealed class Gateway : IRelationshipGateway
     {
         internal int Calls; internal int? RejectStatus; internal RelationshipOtherSaveRequest? Seen;
+        internal RelationshipMyselfSaveRequest? SeenMyself;
+        internal RelationshipOutgoingReadRequest? SeenOutgoing;
+        internal RelationshipDialogReadRequest? SeenDialog;
+        internal IReadOnlyList<RelationshipOutgoingSelection> OutgoingResult=[];
+        internal RelationshipDialogSelection DialogResult=new([],RelationshipApiTests.Inherited);
         public Task<RelationshipMyselfSelection> ReadMyselfAsync(ClaimsPrincipal user,RelationshipEndpoint source,CancellationToken token)
-        { Calls++; return Task.FromResult(new RelationshipMyselfSelection(source.ObjectType!,source.ObjectId,"Test",false,false,false)); }
+        { Calls++; return Task.FromResult(new RelationshipMyselfSelection(source.ObjectType!,source.ObjectId,"Test",false,false,false,RelationshipApiTests.Private)); }
         public Task<RelationshipMyselfSelection> SaveMyselfAsync(ClaimsPrincipal user,RelationshipMyselfSaveRequest request,CancellationToken token)
-        { Calls++; return Task.FromResult(new RelationshipMyselfSelection(request.Source!.ObjectType!,request.Source.ObjectId,"Test",request.State!.IsEvolving!.Value,request.State.IsUnknown!.Value,request.State.IsArchived!.Value)); }
+        { Calls++; SeenMyself=request; return Task.FromResult(new RelationshipMyselfSelection(request.Source!.ObjectType!,request.Source.ObjectId,"Test",request.State!.IsEvolving!.Value,request.State.IsUnknown!.Value,request.State.IsArchived!.Value,request.Policy ?? RelationshipApiTests.Private)); }
         public Task<RelationshipOtherSelection> ReadOtherAsync(ClaimsPrincipal user,RelationshipOtherReadRequest request,CancellationToken token)
-        { Calls++; return Task.FromResult(Selection(request.Source!,request.Target!,null,"none",null)); }
+        { Calls++; return Task.FromResult(Selection(request.Source!,request.Target!,null,"none",null) with { NewRelationshipPolicy=RelationshipApiTests.Inherited }); }
+        public Task<IReadOnlyList<RelationshipOutgoingSelection>> ReadOutgoingAsync(ClaimsPrincipal user,RelationshipOutgoingReadRequest request,CancellationToken token)
+        { Calls++; SeenOutgoing=request; return Task.FromResult(OutgoingResult); }
+        public Task<RelationshipDialogSelection> ReadDialogAsync(ClaimsPrincipal user,RelationshipDialogReadRequest request,CancellationToken token)
+        { Calls++; SeenDialog=request; return Task.FromResult(DialogResult); }
         public Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user,RelationshipOtherSaveRequest request,CancellationToken token)
         {
             Calls++; Seen=request; if (RejectStatus is { } status) throw new RelationshipException(status,"Rejected");
@@ -82,6 +91,105 @@ public sealed class RelationshipHttpTests
         var gateway=new Gateway(); await using var factory=new Factory(gateway);
         using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")}); client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
         var response=await client.PutAsJsonAsync("/api/me/relationships/other",RelationshipApiTests.Save with { State=new("none",RelationshipApiTests.Private) });
+        Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode); Assert.Equal(0,gateway.Calls);
+    }
+    [Fact] public async Task MyselfPolicyReadAndSaveRoundTripThroughJson()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var read=await client.PostAsJsonAsync("/api/me/relationships/myself/read",new RelationshipMyselfReadRequest(RelationshipApiTests.Source));
+        Assert.Equal(HttpStatusCode.OK,read.StatusCode); Assert.True(read.Headers.CacheControl!.NoStore);
+        using var readJson=System.Text.Json.JsonDocument.Parse(await read.Content.ReadAsStringAsync());
+        Assert.Equal("explicit",readJson.RootElement.GetProperty("selection").GetProperty("policy").GetProperty("visibilityMode").GetString());
+        Assert.Equal(1,readJson.RootElement.GetProperty("selection").GetProperty("policy").GetProperty("visibilityTypeId").GetInt32());
+        var policy=new RelationshipPolicy("explicit",2,"explicit","manager");
+        var request=new RelationshipMyselfSaveRequest(RelationshipApiTests.Source,new(true,true,false),new(false,false,false),policy,RelationshipApiTests.Private);
+        var save=await client.PutAsJsonAsync("/api/me/relationships/myself",request);
+        Assert.Equal(HttpStatusCode.OK,save.StatusCode); Assert.Equal(request,gateway.SeenMyself);
+        using var savedJson=System.Text.Json.JsonDocument.Parse(await save.Content.ReadAsStringAsync());
+        var savedPolicy=savedJson.RootElement.GetProperty("selection").GetProperty("policy");
+        Assert.Equal(2,savedPolicy.GetProperty("visibilityTypeId").GetInt32());
+        Assert.Equal("manager",savedPolicy.GetProperty("permissionCode").GetString());
+    }
+    [Fact] public async Task IncompleteMyselfPolicyNeverReachesGateway()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var request=new RelationshipMyselfSaveRequest(RelationshipApiTests.Source,new(true,false,false),new(false,false,false),RelationshipApiTests.Private);
+        var response=await client.PutAsJsonAsync("/api/me/relationships/myself",request);
+        Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode); Assert.Equal(0,gateway.Calls);
+    }
+    [Fact] public async Task AbsentOtherRelationshipReturnsDraftPolicySeparatelyFromStoredPolicy()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var response=await client.PostAsJsonAsync("/api/me/relationships/other/read",
+            new RelationshipOtherReadRequest(RelationshipApiTests.Source,RelationshipApiTests.Target));
+        Assert.Equal(HttpStatusCode.OK,response.StatusCode);
+        using var json=System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var selection=json.RootElement.GetProperty("selection");
+        Assert.Equal("none",selection.GetProperty("relationshipTypeCode").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null,selection.GetProperty("policy").ValueKind);
+        Assert.Equal("inherit",selection.GetProperty("newRelationshipPolicy").GetProperty("visibilityMode").GetString());
+        Assert.Equal("inherit",selection.GetProperty("newRelationshipPolicy").GetProperty("permissionMode").GetString());
+    }
+    [Fact] public async Task OutgoingReadReturnsTheTargetAndItsType()
+    {
+        var gateway=new Gateway { OutgoingResult=[new(RelationshipApiTests.Target,"friend")] };
+        await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var response=await client.PostAsJsonAsync("/api/me/relationships/other/outgoing/read",
+            new RelationshipOutgoingReadRequest(RelationshipApiTests.Source,[RelationshipApiTests.Target]));
+        Assert.Equal(HttpStatusCode.OK,response.StatusCode); Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Equal(RelationshipApiTests.Source,gateway.SeenOutgoing!.Source);
+        using var json=System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var item=json.RootElement.GetProperty("selection")[0];
+        Assert.Equal("friend",item.GetProperty("relationshipTypeCode").GetString());
+        Assert.Equal(RelationshipApiTests.Zoe,item.GetProperty("target").GetProperty("objectId").GetGuid());
+    }
+    [Fact] public async Task DialogReadReturnsTheCombinedPayload()
+    {
+        var gateway=new Gateway { DialogResult=new([new(RelationshipApiTests.Source,new("member",RelationshipApiTests.Annie,"Annie",false,false,false,RelationshipApiTests.Private),[new(RelationshipApiTests.Target,"friend",Guid.NewGuid(),RelationshipApiTests.Private)])],RelationshipApiTests.Inherited) };
+        await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var response=await client.PostAsJsonAsync("/api/me/relationships/dialog/read",
+            new RelationshipDialogReadRequest([RelationshipApiTests.Source,RelationshipApiTests.Target]));
+        Assert.Equal(HttpStatusCode.OK,response.StatusCode); Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Equal(2,gateway.SeenDialog!.Occurrences!.Count);
+        using var json=System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var selection=json.RootElement.GetProperty("selection");
+        Assert.Equal("friend",selection.GetProperty("sources")[0].GetProperty("outgoing")[0].GetProperty("relationshipTypeCode").GetString());
+        Assert.Equal("inherit",selection.GetProperty("newRelationshipPolicy").GetProperty("visibilityMode").GetString());
+    }
+    [Fact] public async Task UnauthenticatedDialogReadNeverReachesGateway()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost"),AllowAutoRedirect=false});
+        var response=await client.PostAsJsonAsync("/api/me/relationships/dialog/read",
+            new RelationshipDialogReadRequest([RelationshipApiTests.Source]));
+        Assert.Equal(HttpStatusCode.Unauthorized,response.StatusCode); Assert.Equal(0,gateway.Calls);
+    }
+    [Fact] public async Task InvalidDialogRequestNeverReachesGateway()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var response=await client.PostAsJsonAsync("/api/me/relationships/dialog/read",
+            new RelationshipDialogReadRequest(null));
+        Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode); Assert.Equal(0,gateway.Calls);
+    }
+    [Fact] public async Task InvalidOutgoingRequestNeverReachesGateway()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var response=await client.PostAsJsonAsync("/api/me/relationships/other/outgoing/read",
+            new RelationshipOutgoingReadRequest(RelationshipApiTests.Source,[RelationshipApiTests.Source]));
         Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode); Assert.Equal(0,gateway.Calls);
     }
     [Theory] [InlineData(403)] [InlineData(404)] [InlineData(409)]

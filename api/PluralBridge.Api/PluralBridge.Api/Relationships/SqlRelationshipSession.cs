@@ -106,7 +106,10 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
         await using var reader=await command.ExecuteReaderAsync(token);
         if (!await reader.ReadAsync(token)) throw new InvalidOperationException("Myself procedure returned no selection.");
         return new(reader.GetString(reader.GetOrdinal("ObjectType")),reader.GetGuid(reader.GetOrdinal("ObjectId")),NullableText(reader,"ObjectName"),
-            reader.GetBoolean(reader.GetOrdinal("IsEvolving")),reader.GetBoolean(reader.GetOrdinal("IsUnknown")),reader.GetBoolean(reader.GetOrdinal("IsArchived")));
+            reader.GetBoolean(reader.GetOrdinal("IsEvolving")),reader.GetBoolean(reader.GetOrdinal("IsUnknown")),reader.GetBoolean(reader.GetOrdinal("IsArchived")),
+            new RelationshipPolicy(NullableText(reader,"VisibilityMode"),
+                reader.IsDBNull(reader.GetOrdinal("VisibilityTypeId")) ? null : reader.GetInt32(reader.GetOrdinal("VisibilityTypeId")),
+                NullableText(reader,"PermissionMode"),NullableText(reader,"PermissionCode")));
     }
     public async Task<RelationshipMyselfSelection> ReadMyselfAsync(RelationshipEndpoint source,CancellationToken token)
     {
@@ -124,13 +127,85 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
         command.Parameters.Add("@ExpectedIsEvolving",SqlDbType.Bit).Value=request.Expected!.IsEvolving!.Value;
         command.Parameters.Add("@ExpectedIsUnknown",SqlDbType.Bit).Value=request.Expected.IsUnknown!.Value;
         command.Parameters.Add("@ExpectedIsArchived",SqlDbType.Bit).Value=request.Expected.IsArchived!.Value;
+        if (request.Policy is not null)
+        {
+            Policy(command,request.Policy);
+            Policy(command,request.ExpectedPolicy,"Expected");
+        }
         return await ReadMyselfResult(command,token);
     }
     public async Task<RelationshipOtherSelection> ReadOtherAsync(RelationshipOtherReadRequest request,CancellationToken token)
     {
         await using var command=Command("dbo.pb_read_relationship_other");
         Pair(command,request.Source!,request.Target!);
-        return await ReadOtherResult(command,token);
+        var selection=await ReadOtherResult(command,token);
+        return selection.RelationshipTypeCode=="none"
+            ? selection with { NewRelationshipPolicy=await ReadDefaultPolicyAsync(token) }
+            : selection;
+    }
+    public async Task<IReadOnlyList<StoredOutgoingRelationship>> ReadOutgoingAsync(RelationshipEndpoint source,CancellationToken token)
+    {
+        // Source-owned statements only. Incoming projections are never treated as outgoing.
+        await using var command=new SqlCommand("""
+            SELECT TargetObjectType, TargetObjectId, RelationshipTypeCode
+            FROM dbo.pb_anchor_relationships
+            WHERE AccountId=@AccountId AND SourceObjectType=@SourceObjectType
+              AND SourceObjectId=@SourceObjectId AND TargetObjectId IS NOT NULL
+            ORDER BY TargetObjectType, TargetObjectId;
+            """,connection,transaction);
+        Id(command,"@AccountId",accountId);
+        Text(command,"@SourceObjectType",source.ObjectType);
+        Id(command,"@SourceObjectId",source.ObjectId);
+        var result=new List<StoredOutgoingRelationship>();
+        await using var reader=await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token)) result.Add(new(reader.GetString(0),reader.GetGuid(1),reader.GetString(2)));
+        return result;
+    }
+    public async Task<RelationshipPolicy> ReadDefaultPolicyAsync(CancellationToken token)
+    {
+        // Read database metadata only. No policy is invented in the dialog or API.
+        await using var command=new SqlCommand("""
+            SELECT c.name, d.definition
+            FROM sys.columns AS c
+            LEFT JOIN sys.default_constraints AS d
+              ON d.parent_object_id=c.object_id AND d.parent_column_id=c.column_id
+            WHERE c.object_id=OBJECT_ID(N'dbo.pb_anchor_relationships')
+              AND c.name IN (N'VisibilityMode',N'VisibilityTypeId',N'PermissionMode',N'PermissionCode');
+            """,connection,transaction);
+        var definitions=new Dictionary<string,string?>(StringComparer.Ordinal);
+        await using var reader=await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+            definitions[reader.GetString(0)]=reader.IsDBNull(1)?null:reader.GetString(1);
+        return PolicyFromDatabaseDefaults(definitions);
+    }
+    internal static RelationshipPolicy PolicyFromDatabaseDefaults(IReadOnlyDictionary<string,string?> definitions)
+    {
+        string? Literal(string column)
+        {
+            if (!definitions.TryGetValue(column,out var expression))
+                throw new InvalidOperationException("Relationship policy column is missing: "+column);
+            if (expression is null) return null;
+            var value=expression.Trim();
+            while (value.StartsWith('(') && value.EndsWith(')')) value=value[1..^1].Trim();
+            if (value.Equals("NULL",StringComparison.OrdinalIgnoreCase)) return null;
+            if (value.StartsWith("N'",StringComparison.OrdinalIgnoreCase)) value=value[1..];
+            if (value.StartsWith('\'') && value.EndsWith('\'')) value=value[1..^1].Replace("''","'");
+            return value;
+        }
+        var typeLiteral=Literal("VisibilityTypeId");
+        int? visibilityType=null;
+        if (typeLiteral is not null)
+        {
+            if (!int.TryParse(typeLiteral,System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,out var parsed))
+                throw new InvalidOperationException("Unsupported database visibility default.");
+            visibilityType=parsed;
+        }
+        var policy=new RelationshipPolicy(Literal("VisibilityMode"),visibilityType,
+            Literal("PermissionMode"),Literal("PermissionCode"));
+        if (RelationshipValidation.PolicyError(policy) is { } error)
+            throw new InvalidOperationException("Invalid database relationship defaults: "+error);
+        return policy;
     }
     public async Task<RelationshipOtherSelection> SaveOtherAsync(RelationshipOtherSaveRequest request,CancellationToken token)
     {

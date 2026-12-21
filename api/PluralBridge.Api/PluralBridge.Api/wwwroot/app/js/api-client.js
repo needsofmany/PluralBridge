@@ -441,7 +441,52 @@ window.PluralBridge.apiClient = (function () {
     client.readMemberNotes = (memberId, anchor, signal) => memberNotesRequest(memberId, anchor, null, signal);
     client.saveMemberNote = (memberId, anchor, note) => memberNotesRequest(memberId, anchor, note);
 
+    /**
+     * Reads the Add Relationship dialog payload for the current map occurrences.
+     * Failure rejects with payload.error when that text is present.
+     * @param {object} dialogRequest JSON body for POST /api/me/relationships/dialog/read.
+     * @param {AbortSignal} [signal] Abort signal for the dialog read.
+     * @returns {Promise<object|null>} The parsed success body.
+     * @throws {Error} When the status is not OK. The message is payload.error when that text is present.
+     */
+    async function readRelationshipDialog(dialogRequest, signal) {
+        logUrl("readRelationshipDialog", apiUrl("/api/me/relationships/dialog/read"), "POST");
+        const response = await fetch(apiUrl("/api/me/relationships/dialog/read"), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dialogRequest || {}),
+            signal: signal
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The relationship could not be loaded.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
     client.fetchJson = fetchJson;
+    client.readRelationshipDialog = readRelationshipDialog;
     client.getCurrentSystemId = getCurrentSystemId;
     client.setCurrentSystemId = setCurrentSystemId;
     client.readMembers = readMembers;

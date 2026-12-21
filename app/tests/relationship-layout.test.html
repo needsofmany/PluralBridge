@@ -14,7 +14,7 @@
   <script src="../src/js/policy-dropdown.js"></script>
   <script src="../src/js/relationship-dialog.js"></script>
   <script>
-    (function () {
+    (async function () {
       "use strict";
       const result = document.getElementById("result");
       const checks = [];
@@ -25,10 +25,46 @@
         { objectType: "member", objectId: "member1", pathKey: "m1", parentPathKey: "g", anchorName: "Annie", nodeLabel: "Member: Annie" },
         { objectType: "member", objectId: "member2", pathKey: "m2", parentPathKey: "g", anchorName: "Zoe", nodeLabel: "Member: Zoe" },
         { objectType: "member", objectId: "member3", pathKey: "m3", parentPathKey: "g", anchorName: "Beth", nodeLabel: "Member: Beth" },
-        { objectType: "system", objectId: "system1", pathKey: "s", parentPathKey: null, anchorName: "A", nodeLabel: "System: A" }
+        { objectType: "system", objectId: "system1", pathKey: "s", parentPathKey: null, anchorName: "A", nodeLabel: "System: A" },
+        { objectType: "system", objectId: "system2", pathKey: "s2", parentPathKey: null, anchorName: "B", nodeLabel: "System: B" },
+        { objectType: "system", objectId: "system3", pathKey: "s3", parentPathKey: null, anchorName: "C", nodeLabel: "System: C" }
       ];
-      let dialog, controller, previewCalls = 0, networkCalls = 0;
-      window.fetch = function () { networkCalls += 1; throw new Error("Step 1 must not make API calls."); };
+      let dialog, controller, networkCalls = 0;
+      const inherit = { visibilityMode: "inherit", visibilityTypeId: null, permissionMode: "inherit", permissionCode: null };
+      window.fetch = function () { throw new Error("Browser checks must not reach a live API."); };
+      window.PluralBridge.apiClient = { readRelationshipDialog: async function (request) {
+        networkCalls += 1;
+        assert(Array.isArray(request.occurrences) && request.occurrences.length > 0, "Dialog read includes map occurrences");
+        assert(request.occurrences.every(item => item.branch && item.anchorObjectId && item.anchorObjectType), "Read includes selected occurrence context");
+        const sources = request.occurrences.map(source => {
+          const outgoing = [];
+          const friendTarget = request.occurrences.find(item => item.objectId === "member2");
+          const siblingTarget = request.occurrences.find(item => item.objectId === "system3");
+          if (source.objectId === "member1" && friendTarget) outgoing.push({
+            target: friendTarget, relationshipTypeCode: "friend", anchorRelationshipId: "relationship1",
+            policy: { visibilityMode: "explicit", visibilityTypeId: 2, permissionMode: "explicit", permissionCode: "editor" }
+          });
+          if (source.objectId === "system2" && siblingTarget) outgoing.push({
+            target: siblingTarget, relationshipTypeCode: "sibling", anchorRelationshipId: "relationship2", policy: inherit
+          });
+          return {
+            source: source,
+            myself: { objectType: source.objectType, objectId: source.objectId,
+              isEvolving: false, isUnknown: source.objectId === "member1", isArchived: source.objectId === "member1", policy: inherit },
+            outgoing: outgoing
+          };
+        });
+        return { selection: { sources: sources, newRelationshipPolicy: inherit } };
+      } };
+      window.PluralBridge.navigator = { selectedBranch: function (row, sourceRows) {
+        const parts = [];
+        while (row) {
+          parts.push(row.objectType + ":" + row.objectId);
+          row = sourceRows.find(parent => parent.pathKey === row.parentPathKey);
+        }
+        return parts.join(",");
+      } };
+      const settle = () => new Promise(resolve => setTimeout(resolve, 0));
       const tree = window.PluralBridge.dialogTree;
       const policy = window.PluralBridge.policyDropdown;
       const host = {
@@ -38,11 +74,13 @@
         createPolicyDropdown: policy.createPolicyDropdown, policyChoices: policy.policyChoices,
         paintInheritanceHint: policy.paintInheritanceHint,
         setDialog: value => { dialog = value; }, setController: value => { controller = value; }, setOpener: () => {},
-        holdAccountPreview: () => { previewCalls += 1; },
         closeDialog: () => { controller.abort(); if (dialog.open) dialog.close(); dialog.remove(); }
       };
       try {
         window.PluralBridge.relationshipDialog.present(host, null);
+        assert(dialog.querySelector("input[name=unknown]").disabled, "Myself checkboxes are unavailable while loading");
+        await settle();
+        assert(!dialog.querySelector("input[name=unknown]").disabled, "Successful read enables the Myself checkboxes");
         const myself = dialog.querySelector("#member-relationship-myself-tab");
         const another = dialog.querySelector("#member-relationship-another-tab");
         assert(myself.getAttribute("aria-selected") === "true", "Myself opens selected");
@@ -58,9 +96,9 @@
         assert(dialog.querySelectorAll("#member-relationship-myself-panel input[type=checkbox]").length === 3, "Three independent Myself checkboxes");
         assert(dialog.querySelectorAll("#member-relationship-myself-panel [data-relationship-policy]").length === 2, "Myself has both policy controls");
         assert(dialog.querySelectorAll("#member-relationship-another-panel [data-relationship-policy]").length === 2, "Another has both policy controls");
-        const policyHint = (tab, kind) => dialog.querySelector('[data-relationship-policy="' + tab + '-' + kind + '"]').parentElement.querySelector(".member-policy-hint");
-        assert(policyHint("myself", "visibility").textContent === "Visible to: Group: The Harbor", "Visibility always names the selected object type and name");
-        assert(policyHint("myself", "permission").textContent === "Inherited from Group: The Harbor", "Permission inheritance names the selected anchor type and name");
+        const policyValue = (tab, kind) => dialog.querySelector('[data-relationship-policy="' + tab + '-' + kind + '"] .member-policy-value').textContent;
+        assert(dialog.querySelectorAll(".member-policy-hint").length === 0, "Source anchor and Member policies are not displayed");
+        assert(policyValue("myself", "visibility") === "Inherit" && policyValue("myself", "permission") === "Inherit", "Myself controls load the relationship policy");
         assert(getComputedStyle(dialog).backgroundColor === "rgb(232, 238, 248)", "Light dialog background matches Add Member");
         assert(getComputedStyle(dialog.querySelector(".member-add-dialog-save")).backgroundColor === "rgb(36, 84, 155)", "Light Save button matches Add Member");
         if (window.innerWidth > 900) assert(initialSize.width >= 819 && initialSize.width <= 821, "Both tabs reserve the same three-column width");
@@ -71,6 +109,17 @@
         document.documentElement.dataset.theme = "light";
         const evolving = dialog.querySelector("input[name=evolving]");
         const unknown = dialog.querySelector("input[name=unknown]");
+        const archived = dialog.querySelector("input[name=archived]");
+        const dialogTitle = () => dialog.querySelector("h2").textContent;
+        assert(dialogTitle() === "Add Relationship to: Group: The Harbor", "Myself title has no parentheses with no choices");
+        unknown.click();
+        assert(dialogTitle() === "Add Relationship to: Group: The Harbor (unknown)", "Myself title updates immediately for Unknown");
+        archived.click();
+        assert(dialogTitle() === "Add Relationship to: Group: The Harbor (unknown,archived)", "Myself title lists both checked choices");
+        unknown.click();
+        assert(dialogTitle() === "Add Relationship to: Group: The Harbor (archived)", "Unchecking removes only that choice from the title");
+        archived.click();
+        assert(dialogTitle() === "Add Relationship to: Group: The Harbor", "Clearing all choices removes the parentheses");
         evolving.click(); unknown.click();
         assert(evolving.checked && unknown.checked, "Myself checkboxes do not behave as radio buttons");
         another.click();
@@ -79,38 +128,52 @@
         const anotherSize = dialog.getBoundingClientRect();
         assert(Math.abs(anotherSize.width - initialSize.width) < 1 && Math.abs(anotherSize.height - initialSize.height) < 1, "Tab switches preserve both dialog width and height");
         if (window.innerWidth > 900 && window.innerHeight > 600) assert(Math.abs(dialog.querySelector(".member-add-dialog-save").getBoundingClientRect().top - initialSavePosition.top) < 1, "Action buttons keep their desktop position across tabs");
-        assert(dialog.querySelector("input[value=none]").checked, "Another starts at None in this layout preview");
+        assert(!Array.from(dialog.querySelectorAll("input[name=relationshipType]")).some(input => input.checked), "Another waits for a database read before selecting a type");
         assert(dialog.querySelector("input[value=friend]").closest("label").hidden, "Friend hidden for anchor source");
         const anchorTargets = dialog.querySelector(".member-relationship-target .member-relationship-tree");
         const targetSystem = anchorTargets.querySelector("button.member-system-node-button[data-path-key=s]");
         const targetPlace = anchorTargets.querySelector("button.member-system-node-button[data-path-key=p]");
         assert(anchorTargets.querySelector("button.member-system-node-button[data-path-key=g]").disabled, "Source anchor is unavailable as its own target");
+        const rightStarted = performance.now();
         targetSystem.click(); targetPlace.click(); targetSystem.click();
+        await settle();
+        const rightElapsed = performance.now() - rightStarted;
         assert(targetSystem === anchorTargets.querySelector("button.member-system-node-button[data-path-key=s]"), "Changing target keeps the existing tree buttons");
-        assert(dialog.querySelector("h2").textContent === "Add Relationship between Group: The Harbor and System: A", "Repeated anchor selections update typed title");
+        assert(dialog.querySelector("h2").textContent === "Add Relationship between Group: The Harbor (none->A)", "Repeated anchor selections update typed title");
+        assert(networkCalls === 1, "Right-hand selection does not start another relationship request");
+        assert(rightElapsed >= 0, "Right-hand selection-to-render time is measured");
         anchorTargets.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
         assert(Array.from(anchorTargets.querySelectorAll("button.member-system-node-button")).filter(button => ["m1", "m2", "m3"].includes(button.dataset.pathKey)).every(button => button.disabled && button.classList.contains("is-relationship-unavailable")), "Anchor source grays all Member targets");
         anchorTargets.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
         const sourceTree = dialog.querySelector(".member-relationship-source .member-relationship-tree");
         sourceTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        const leftStarted = performance.now();
         sourceTree.querySelector("button.member-system-node-button[data-path-key=m1]").click();
+        await settle();
+        const leftElapsed = performance.now() - leftStarted;
+        assert(networkCalls === 1, "Left-hand selection does not start another relationship request");
+        assert(leftElapsed >= 0, "Left-hand selection-to-render time is measured");
         assert(!dialog.querySelector("input[value=friend]").closest("label").hidden, "Member source shows Friend");
-        assert(policyHint("another", "visibility").textContent === "Visible to: Member: Annie", "Visibility names the selected Member itself");
-        assert(policyHint("another", "permission").textContent === "Inherited from Member: Annie", "Permission inheritance names the selected Member itself");
         const targetTree = dialog.querySelector(".member-relationship-target .member-relationship-tree");
         assert(["p", "g", "s"].every(key => targetTree.querySelector("button.member-system-node-button[data-path-key=" + key + "]").disabled), "Member source disables every anchor target");
         assert(!targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").disabled, "Unavailable anchor keeps its expansion arrow usable");
-        assert(targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").getAttribute("aria-expanded") === "false", "Tree expansion is independent on each side");
-        targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").click();
+        assert(targetTree.querySelector("button.member-system-tree-toggle[data-path-key=g]").getAttribute("aria-expanded") === "true", "Outgoing auto-select expands the target path");
         assert(targetTree.querySelector("button.member-system-node-button[data-path-key=m1]").getAttribute("aria-disabled") === "true", "Source Member cannot target itself");
         assert(targetTree.querySelector("button.member-system-node-button[data-path-key=m2]"), "Another Member can be selected as target");
         targetTree.querySelector("button.member-system-node-button[data-path-key=m2]").click();
         targetTree.querySelector("button.member-system-node-button[data-path-key=m3]").click();
         targetTree.querySelector("button.member-system-node-button[data-path-key=m2]").click();
-        assert(dialog.querySelector("h2").textContent === "Add Relationship between Member: Annie and Member: Zoe", "Repeated Member selections update typed title");
+        await settle();
+        assert(dialog.querySelector("h2").textContent === "Add Relationship between Member: Annie (friend->Zoe)", "Repeated Member selections update typed title and saved relationship");
+        assert(dialog.querySelector("input[value=friend]").checked, "Another loads the saved relationship type");
+        assert(policyValue("another", "visibility") === "Trusted friends" && policyValue("another", "permission") === "Editor", "Another loads its own saved policies");
+        assert(!Array.from(dialog.querySelectorAll("#member-relationship-another-panel .member-sharing-option")).some(option => option.dataset.policyId === ""), "Another does not offer Not set");
         dialog.querySelector("input[value=friend]").click();
         assert(dialog.querySelector(".member-relationship-preview").textContent === "Annie (Friend -> Zoe)", "Preview uses the selected source and target");
         myself.click();
+        await settle();
+        assert(unknown.checked && archived.checked && !evolving.checked, "Selected Member loads its saved flags including Archived");
+        assert(dialogTitle() === "Add Relationship to: Member: Annie (unknown,archived)", "Loaded flags update the Myself title");
         assert(targetColumn.inert && targetColumn.querySelector("button.member-system-node-button[data-path-key=m2]").disabled, "Returning to Myself disables the retained target selection");
         assert(dialog.querySelector(".member-relationship-question").textContent === "About this member", "Myself describes a selected Member");
         const firstPolicy = dialog.querySelector("#member-relationship-myself-panel .member-policy-button");
@@ -124,10 +187,23 @@
         assert(myself.getAttribute("aria-selected") === "true", "Arrow keys switch tabs");
         assert(dialog.querySelector(".member-add-dialog-save").disabled, "Step 1 Save is unavailable");
         dialog.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-        assert(networkCalls === 0 && previewCalls === 0, "No API writes or preview storage");
+        assert(networkCalls === 1, "The open dialog uses one relationship request and no writes");
         dialog.querySelector(".member-add-dialog-cancel").click();
         assert(!dialog.isConnected && controller.signal.aborted, "Cancel uses the dialog owner's cleanup");
+        networkCalls = 0;
         window.PluralBridge.relationshipDialog.present(host, null);
+        await settle();
+        assert(networkCalls === 1, "Reopening the dialog makes one relationship request");
+        dialog.querySelector("#member-relationship-another-tab").click();
+        const reopenLeftStarted = performance.now();
+        dialog.querySelector(".member-relationship-source button.member-system-node-button[data-path-key=s2]").click();
+        await settle();
+        const reopenLeftElapsed = performance.now() - reopenLeftStarted;
+        assert(networkCalls === 1, "Selecting B does not start another relationship request");
+        assert(reopenLeftElapsed >= 0, "Selecting B selection-to-render time is measured");
+        assert(dialog.querySelector(".member-relationship-target button.member-system-node-button[data-path-key=s3]").getAttribute("aria-current") === "true", "Selecting B automatically selects its outgoing target C");
+        assert(dialog.querySelector("input[value=sibling]").checked, "Selecting B loads Sibling without a manual target selection");
+        assert(dialog.querySelector("h2").textContent === "Add Relationship between System: B (sibling->C)", "B to C title reflects the saved outgoing relationship");
         result.textContent = "PASS: " + checks.length + " layout checks. The dialog remains open for visual review.";
         result.dataset.result = "PASS";
       } catch (error) {

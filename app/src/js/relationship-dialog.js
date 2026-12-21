@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Approved relationship layout. Step 1 keeps all choices local; Save is unavailable. */
+/** Relationship choices and policies load from selected occurrences. Save remains unavailable. */
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.relationshipDialog = (function () {
     "use strict";
@@ -35,6 +35,24 @@ window.PluralBridge.relationshipDialog = (function () {
         let target = null;
         let activeTab = "myself";
         let otherType = "none";
+        let myselfReadVersion = 0;
+        let myselfReadPath = "";
+        let myselfReadState = "idle";
+        let myselfReadError = "";
+        let anotherReadVersion = 0;
+        let anotherReadPair = "";
+        let anotherReadState = "idle";
+        let anotherReadError = "";
+        let outgoingReadVersion = 0;
+        let outgoingReadPath = "";
+        let outgoingReadState = "idle";
+        let outgoingMessage = "";
+        let dialogReadVersion = 0;
+        let dialogReadController = null;
+        let dialogReadPromise = null;
+        let dialogReadState = "idle";
+        let dialogReadError = "";
+        let dialogPayload = null;
         const controller = new AbortController();
         const signal = controller.signal;
         host.setOpener(opener);
@@ -42,15 +60,15 @@ window.PluralBridge.relationshipDialog = (function () {
         const sourceExpansion = host.createTreeExpansion(rows);
         const targetExpansion = host.createTreeExpansion(rows);
         const policyMenus = [];
+        const policyRoots = { myself: [], another: [] };
         const flags = {};
         const radios = {};
         const policyState = {
-            myself: { visibility: "1", permission: "inherit" },
-            another: { visibility: "1", permission: "inherit" }
+            myself: { visibility: "", permission: "" },
+            another: { visibility: "", permission: "" }
         };
 
         const dialog = element("dialog", "member-add-dialog member-relationship-dialog");
-        dialog.dataset.relationshipStep = "layout";
         dialog.dataset.relationshipTab = activeTab;
         dialog.setAttribute("aria-labelledby", "member-relationship-title");
         host.setDialog(dialog);
@@ -120,6 +138,7 @@ window.PluralBridge.relationshipDialog = (function () {
             input.type = "checkbox";
             input.name = item[0];
             flags[item[0]] = input;
+            input.addEventListener("change", paintTitle, { signal });
             label.append(input, element("span", "", item[1]));
             myselfChoices.appendChild(label);
         }
@@ -133,7 +152,12 @@ window.PluralBridge.relationshipDialog = (function () {
             input.name = "relationshipType";
             input.value = item[0];
             input.addEventListener("change", function () {
-                if (input.checked) { otherType = input.value; paintPreview(); }
+                if (input.checked) {
+                    otherType = input.value;
+                    paintTitle();
+                    paintPreview();
+                    paintPolicyState();
+                }
             }, { signal });
             radios[item[0]] = input;
             label.append(input, element("span", "", item[1]));
@@ -142,28 +166,25 @@ window.PluralBridge.relationshipDialog = (function () {
         }
         panels.another.appendChild(anotherChoices);
 
-        const hints = {};
         for (const tab of ["myself", "another"]) {
             const policies = element("div", "member-relationship-policies");
-            hints[tab] = {};
             for (const kind of ["visibility", "permission"]) {
                 const label = kind === "visibility" ? "Visible to:" : "Permissions:";
                 const field = element("div", "member-add-dialog-policy-field");
                 const caption = element("span", "member-add-dialog-label", label);
                 const menu = host.createPolicyDropdown({
                     label: label,
-                    choices: host.policyChoices(kind, true),
+                    choices: host.policyChoices(kind, tab === "myself"),
                     getValue: function () { return policyState[tab][kind]; },
                     setValue: function (value) {
+                        if (!policyReady(tab)) return;
                         policyState[tab][kind] = value;
-                        paintHints();
                     }
                 });
                 menu.root.setAttribute("data-relationship-policy", tab + "-" + kind);
                 policyMenus.push(menu);
-                const hint = element("p", "member-policy-hint");
-                hints[tab][kind] = hint;
-                field.append(caption, menu.root, hint);
+                policyRoots[tab].push(menu.root);
+                field.append(caption, menu.root);
                 policies.appendChild(field);
             }
             panels[tab].appendChild(policies);
@@ -189,15 +210,293 @@ window.PluralBridge.relationshipDialog = (function () {
         function current() {
             return !signal.aborted && (!accountId || host.currentAccountId() === accountId);
         }
+        function occurrenceKey(endpoint) {
+            return [endpoint.objectType, endpoint.objectId, endpoint.anchorObjectType,
+                endpoint.anchorObjectId, endpoint.branch].map(value => String(value).toLowerCase()).join("|");
+        }
+        function relationshipEndpoint(row) {
+            let anchor = row;
+            const seen = new Set();
+            while (anchor && (!isEndpoint(anchor) || anchor.objectType === "member")) {
+                if (!anchor.pathKey || seen.has(anchor.pathKey)) throw new Error("The selected branch is not valid.");
+                seen.add(anchor.pathKey);
+                anchor = rows.find(item => item.pathKey === anchor.parentPathKey);
+            }
+            const navigatorView = window.PluralBridge.navigator;
+            if (!anchor || !navigatorView || typeof navigatorView.selectedBranch !== "function") {
+                throw new Error("The selected anchor context is unavailable.");
+            }
+            const branch = navigatorView.selectedBranch(anchor, rows);
+            if (!branch) throw new Error("The selected branch is not valid.");
+            return {
+                objectType: row.objectType, objectId: row.objectId,
+                anchorObjectType: anchor.objectType, anchorObjectId: anchor.objectId, branch: branch
+            };
+        }
+        function dialogOccurrences() {
+            const occurrences = [];
+            const seen = new Set();
+            for (const row of rows) {
+                if (!isEndpoint(row)) continue;
+                const endpoint = relationshipEndpoint(row);
+                const key = occurrenceKey(endpoint);
+                if (seen.has(key)) continue;
+                seen.add(key);
+                occurrences.push(endpoint);
+            }
+            return occurrences;
+        }
+        function startDialogRead() {
+            if (dialogReadPromise && ["loading", "loaded"].includes(dialogReadState)) return dialogReadPromise;
+            dialogReadVersion += 1;
+            if (dialogReadController) dialogReadController.abort();
+            const version = dialogReadVersion;
+            const request = new AbortController();
+            dialogReadController = request;
+            dialogReadState = "loading";
+            dialogReadError = "";
+            dialogPayload = null;
+            dialogReadPromise = (async function () {
+                const api = window.PluralBridge.apiClient;
+                if (!api || typeof api.readRelationshipDialog !== "function") throw new Error("The API client is unavailable.");
+                const payload = await api.readRelationshipDialog({ occurrences: dialogOccurrences() }, request.signal);
+                if (!current() || version !== dialogReadVersion || request.signal.aborted) return null;
+                const selection = payload && payload.selection;
+                if (!selection || !Array.isArray(selection.sources) || !selection.newRelationshipPolicy) {
+                    throw new Error("The API returned an invalid relationship dialog selection.");
+                }
+                dialogPayload = selection;
+                dialogReadState = "loaded";
+                return selection;
+            })().catch(function (error) {
+                if (!current() || version !== dialogReadVersion || request.signal.aborted) throw error;
+                dialogReadState = "error";
+                dialogReadError = error && error.message ? error.message : "The relationship could not be loaded.";
+                throw error;
+            }).finally(function () {
+                if (current() && version === dialogReadVersion) dialogReadController = null;
+            });
+            return dialogReadPromise;
+        }
+        function sourceEntry(row) {
+            if (!dialogPayload || !row) return null;
+            const key = occurrenceKey(relationshipEndpoint(row));
+            return dialogPayload.sources.find(item => item && item.source && occurrenceKey(item.source) === key) || null;
+        }
+        function invalidateMyself() {
+            myselfReadVersion += 1;
+            myselfReadPath = "";
+            myselfReadState = "idle";
+            myselfReadError = "";
+            policyState.myself.visibility = "";
+            policyState.myself.permission = "";
+            Object.values(flags).forEach(input => { input.checked = false; });
+        }
+        function paintMyselfReadState() {
+            Object.values(flags).forEach(input => { input.disabled = myselfReadState !== "loaded"; });
+            panels.myself.setAttribute("aria-busy", myselfReadState === "loading" ? "true" : "false");
+            status.textContent = activeTab !== "myself" ?
+                (anotherReadState === "loading" ? "Loading relationship..."
+                : anotherReadState === "error" ? "Could not load relationship. " + anotherReadError
+                : anotherReadState === "loaded" ? "Relationship loaded. Saving is not available yet."
+                : outgoingReadState === "loading" ? "Loading source relationships..."
+                : outgoingMessage || "Select a source and target to load their relationship.")
+                : myselfReadState === "loading" ? "Loading Myself choices..."
+                : myselfReadState === "error" ? "Could not load Myself choices. " + myselfReadError
+                : myselfReadState === "loaded" ? "Myself choices loaded. Saving is not available yet."
+                : "Select an anchor or Member to load Myself choices.";
+            paintPolicyState();
+        }
+        async function loadMyself() {
+            if (!current() || activeTab !== "myself" || !isEndpoint(source)) return;
+            if (myselfReadPath === source.pathKey && ["loading", "loaded"].includes(myselfReadState)) return;
+            invalidateMyself();
+            const version = myselfReadVersion;
+            const selectedSource = source;
+            myselfReadPath = selectedSource.pathKey;
+            myselfReadState = "loading";
+            paintMyselfReadState();
+            paintTitle();
+            try {
+                await startDialogRead();
+                if (!current() || version !== myselfReadVersion) return;
+                const entry = sourceEntry(selectedSource);
+                const state = entry && entry.myself;
+                if (!state || state.objectType !== selectedSource.objectType ||
+                    String(state.objectId).toLowerCase() !== String(selectedSource.objectId).toLowerCase() ||
+                    [state.isEvolving, state.isUnknown, state.isArchived].some(value => typeof value !== "boolean")) {
+                    throw new Error(dialogReadError || "The API returned an invalid Myself selection.");
+                }
+                applyPolicy("myself", state.policy);
+                flags.evolving.checked = state.isEvolving;
+                flags.unknown.checked = state.isUnknown;
+                flags.archived.checked = state.isArchived;
+                myselfReadState = "loaded";
+            } catch (error) {
+                if (!current() || version !== myselfReadVersion) return;
+                myselfReadState = "error";
+                myselfReadError = error && error.message ? error.message : "Please select the row again to retry.";
+            } finally {
+                if (current() && version === myselfReadVersion) {
+                    paintMyselfReadState();
+                    paintTitle();
+                }
+            }
+        }
         function closeMenus() { policyMenus.forEach(menu => menu.close()); }
-        function paintHints() {
-            const context = endpointContext(source);
+        function applyPolicy(tab, policy) {
+            if (!policy || !["inherit", "unset", "explicit"].includes(policy.visibilityMode) ||
+                !["inherit", "unset", "explicit"].includes(policy.permissionMode) ||
+                (policy.visibilityMode === "explicit" ? ![1, 2, 3].includes(policy.visibilityTypeId) : policy.visibilityTypeId != null) ||
+                (policy.permissionMode === "explicit" ? !["viewer", "editor", "manager", "owner"].includes(policy.permissionCode) : policy.permissionCode != null)) {
+                throw new Error("The API returned invalid relationship policies.");
+            }
+            if (tab === "another" && (policy.visibilityMode === "unset" || policy.permissionMode === "unset")) {
+                throw new Error("This relationship has an unset policy in the database. No replacement value was selected.");
+            }
+            policyState[tab].visibility = policy.visibilityMode === "explicit" ? String(policy.visibilityTypeId)
+                : policy.visibilityMode === "unset" ? "" : "inherit";
+            policyState[tab].permission = policy.permissionMode === "explicit" ? policy.permissionCode
+                : policy.permissionMode === "unset" ? "" : "inherit";
+        }
+        function policyReady(tab) {
+            return tab === "myself" ? myselfReadState === "loaded"
+                : anotherReadState === "loaded" && otherType !== "none";
+        }
+        function paintPolicyState() {
+            policyMenus.forEach(menu => menu.refresh());
             for (const tab of ["myself", "another"]) {
-                const visibilityHint = hints[tab].visibility;
-                visibilityHint.textContent = context ? "Visible to: " + context : "";
-                visibilityHint.classList.toggle("is-quiet", !context);
-                visibilityHint.setAttribute("aria-hidden", context ? "false" : "true");
-                host.paintInheritanceHint(hints[tab].permission, policyState[tab].permission === "inherit", context);
+                const disabled = !policyReady(tab);
+                policyRoots[tab].forEach(root => {
+                    root.inert = disabled;
+                    root.setAttribute("aria-disabled", disabled ? "true" : "false");
+                    root.querySelectorAll("button").forEach(button => { button.disabled = disabled; });
+                    if (tab === "another" && anotherReadState !== "loaded") {
+                        const message = anotherReadState === "loading" ? "Loading..."
+                            : anotherReadState === "error" ? "Unavailable" : "Select a target";
+                        root.querySelectorAll(".member-policy-value").forEach(value => { value.textContent = message; });
+                        root.querySelectorAll("button").forEach(button => { button.setAttribute("aria-label", message); });
+                    }
+                });
+            }
+            Object.values(radios).forEach(input => { input.disabled = anotherReadState !== "loaded"; });
+        }
+        function invalidateAnother() {
+            anotherReadVersion += 1;
+            anotherReadPair = "";
+            anotherReadState = "idle";
+            anotherReadError = "";
+            otherType = "none";
+            policyState.another.visibility = "";
+            policyState.another.permission = "";
+        }
+        function invalidateOutgoing() {
+            outgoingReadVersion += 1;
+            outgoingReadPath = "";
+            outgoingReadState = "idle";
+            outgoingMessage = "";
+        }
+        function outgoingRows(entry, selectedSource) {
+            const byOccurrence = new Map();
+            for (const row of rows) {
+                if (!isEndpoint(row) || objectKey(source) === objectKey(row)) continue;
+                if ((selectedSource.objectType === "member") !== (row.objectType === "member")) continue;
+                const key = occurrenceKey(relationshipEndpoint(row));
+                if (!byOccurrence.has(key)) byOccurrence.set(key, row);
+            }
+            return (entry.outgoing || []).map(item => {
+                const row = item && item.target ? byOccurrence.get(occurrenceKey(item.target)) : null;
+                if (!row || !["friend", "sibling", "associated", "related"].includes(item.relationshipTypeCode) ||
+                    (item.relationshipTypeCode === "friend" && selectedSource.objectType !== "member")) {
+                    throw new Error("The API returned an invalid outgoing target.");
+                }
+                return { row: row, type: item.relationshipTypeCode, item: item };
+            });
+        }
+        async function loadOutgoing() {
+            if (!current() || activeTab !== "another" || !isEndpoint(source) || target) return;
+            if (outgoingReadPath === source.pathKey && ["loading", "loaded"].includes(outgoingReadState)) return;
+            invalidateOutgoing();
+            const version = outgoingReadVersion;
+            const selectedSource = source;
+            outgoingReadPath = selectedSource.pathKey;
+            outgoingReadState = "loading";
+            paintMyselfReadState();
+            try {
+                await startDialogRead();
+                if (!current() || version !== outgoingReadVersion) return;
+                const entry = sourceEntry(selectedSource);
+                if (!entry || !Array.isArray(entry.outgoing)) throw new Error(dialogReadError || "The API returned invalid outgoing relationships.");
+                const outgoing = outgoingRows(entry, selectedSource);
+                outgoingReadState = "loaded";
+                if (target) return;
+                if (outgoing.length === 1) {
+                    target = outgoing[0].row;
+                    let row = target;
+                    const seen = new Set();
+                    let expanded = false;
+                    while (row && row.parentPathKey && !seen.has(row.parentPathKey)) {
+                        seen.add(row.parentPathKey);
+                        if (targetExpansion.structureOpen[row.parentPathKey] !== true) {
+                            targetExpansion.structureOpen[row.parentPathKey] = true;
+                            expanded = true;
+                        }
+                        row = rows.find(parent => parent.pathKey === row.parentPathKey);
+                    }
+                    if (expanded) paintTree(right.tree, "target");
+                    paint(false);
+                    void loadAnother();
+                } else {
+                    outgoingMessage = outgoing.length
+                        ? outgoing.map(item => item.type + " -> " + endpointContext(item.row)).join("; ") + ". Select a target."
+                        : "No outgoing relationship. Select a target to add one.";
+                }
+            } catch (error) {
+                if (!current() || version !== outgoingReadVersion) return;
+                outgoingReadState = "error";
+                outgoingMessage = "Could not load source relationships. " +
+                    (error && error.message ? error.message : "Select the source again to retry.");
+            } finally {
+                if (current() && version === outgoingReadVersion) paintMyselfReadState();
+            }
+        }
+        async function loadAnother() {
+            if (!current() || activeTab !== "another" || !source || !canSelectTarget(target)) return;
+            const pair = source.pathKey + "\n" + target.pathKey;
+            if (anotherReadPair === pair && ["loading", "loaded"].includes(anotherReadState)) return;
+            invalidateAnother();
+            const version = anotherReadVersion;
+            const selectedSource = source;
+            const selectedTarget = target;
+            anotherReadPair = pair;
+            anotherReadState = "loading";
+            paint(false);
+            try {
+                await startDialogRead();
+                if (!current() || version !== anotherReadVersion) return;
+                const entry = sourceEntry(selectedSource);
+                if (!entry || !Array.isArray(entry.outgoing)) throw new Error(dialogReadError || "The API returned an invalid relationship selection.");
+                const targetKey = occurrenceKey(relationshipEndpoint(selectedTarget));
+                const match = entry.outgoing.find(item => item && item.target && occurrenceKey(item.target) === targetKey);
+                if (match) {
+                    if (!["friend", "sibling", "associated", "related"].includes(match.relationshipTypeCode) ||
+                        (match.relationshipTypeCode === "friend" && selectedSource.objectType !== "member") ||
+                        !match.anchorRelationshipId) {
+                        throw new Error("The API returned an invalid relationship selection.");
+                    }
+                    applyPolicy("another", match.policy);
+                    otherType = match.relationshipTypeCode;
+                } else {
+                    applyPolicy("another", dialogPayload.newRelationshipPolicy);
+                    otherType = "none";
+                }
+                anotherReadState = "loaded";
+            } catch (error) {
+                if (!current() || version !== anotherReadVersion) return;
+                anotherReadState = "error";
+                anotherReadError = error && error.message ? error.message : "Please select the target again to retry.";
+            } finally {
+                if (current() && version === anotherReadVersion) paint(false);
             }
         }
         function paintPreview() {
@@ -218,13 +517,11 @@ window.PluralBridge.relationshipDialog = (function () {
                 button.classList.toggle("is-active", selected);
                 if (selected) button.setAttribute("aria-current", "true");
                 else button.removeAttribute("aria-current");
-                if (side === "target") {
-                    const selectable = canSelectTarget(row);
-                    button.disabled = !selectable;
-                    button.setAttribute("aria-disabled", selectable ? "false" : "true");
-                    button.classList.toggle("is-not-destination", !selectable);
-                    button.classList.toggle("is-relationship-unavailable", !selectable);
-                }
+                const selectable = side === "source" ? isEndpoint(row) : canSelectTarget(row);
+                button.disabled = !selectable;
+                button.setAttribute("aria-disabled", selectable ? "false" : "true");
+                button.classList.toggle("is-not-destination", !selectable);
+                button.classList.toggle("is-relationship-unavailable", !selectable);
             });
             if (side === "target") {
                 tree.querySelectorAll(".member-system-tree-toggle").forEach(button => {
@@ -246,19 +543,23 @@ window.PluralBridge.relationshipDialog = (function () {
                 },
                 onSelect: function (row) {
                     if (side === "target" && !canSelectTarget(row)) return;
+                    if (side === "source" && !isEndpoint(row)) return;
                     if (!current()) { host.closeDialog(); return; }
                     closeMenus();
                     if (side === "source") {
+                        invalidateOutgoing();
                         source = row;
                         target = null;
-                        otherType = "none";
-                        Object.values(flags).forEach(input => { input.checked = false; });
-                        for (const tab of ["myself", "another"]) {
-                            policyState[tab].visibility = "1";
-                            policyState[tab].permission = "inherit";
-                        }
-                    } else target = row;
-                    paint(side === "source");
+                        invalidateAnother();
+                        invalidateMyself();
+                    } else {
+                        if (!target || target.pathKey !== row.pathKey) invalidateAnother();
+                        target = row;
+                    }
+                    paint(false);
+                    if (side === "source" && activeTab === "myself") void loadMyself();
+                    if (side === "source" && activeTab === "another") void loadOutgoing();
+                    if (activeTab === "another") void loadAnother();
                 },
                 onChange: function () {
                     if (side === "source" || activeTab === "another") paintTree(tree, side);
@@ -266,11 +567,17 @@ window.PluralBridge.relationshipDialog = (function () {
             });
             paintTreeState(tree, side);
         }
-        function paint(rebuildTrees = true) {
+        function paintTitle() {
+            const myselfTypes = Object.keys(flags).filter(type => flags[type].checked);
+            const myselfSuffix = source && myselfTypes.length ? " (" + myselfTypes.join(",") + ")" : "";
             title.textContent = activeTab === "myself"
-                ? "Add Relationship to:" + (source ? " " + endpointContext(source) : "")
+                ? "Add Relationship to:" + (source ? " " + endpointContext(source) : "") + myselfSuffix
                 : "Add Relationship between" + (source ? " " + endpointContext(source) : "") +
-                    (source && target ? " and " + endpointContext(target) : "");
+                    (source && target && anotherReadState === "loaded"
+                        ? " (" + otherType + "->" + endpointName(target) + ")" : "");
+        }
+        function paint(rebuildTrees = true) {
+            paintTitle();
             sectionLabel.textContent = activeTab === "another" ? "What kind of relationship?" : source && source.objectType === "member" ? "About this member" : "About this anchor";
             const targetDisabled = activeTab === "myself";
             right.column.inert = targetDisabled;
@@ -283,9 +590,7 @@ window.PluralBridge.relationshipDialog = (function () {
                 tabButtons[tab].tabIndex = tab === activeTab ? 0 : -1;
             }
             friendChoice.hidden = !source || source.objectType !== "member";
-            Object.keys(radios).forEach(type => { radios[type].checked = type === otherType; });
-            policyMenus.forEach(menu => menu.refresh());
-            paintHints();
+            Object.keys(radios).forEach(type => { radios[type].checked = anotherReadState === "loaded" && type === otherType; });
             if (rebuildTrees) {
                 paintTree(left.tree, "source");
                 paintTree(right.tree, "target");
@@ -294,23 +599,38 @@ window.PluralBridge.relationshipDialog = (function () {
                 paintTreeState(right.tree, "target");
             }
             paintPreview();
+            paintMyselfReadState();
         }
         function selectTab(tab) {
             if (!current()) { host.closeDialog(); return; }
             closeMenus();
             activeTab = tab;
             dialog.dataset.relationshipTab = tab;
-            paint();
+            paint(false);
+            if (activeTab === "myself") void loadMyself();
+            if (activeTab === "another") {
+                void loadOutgoing();
+                void loadAnother();
+            }
         }
         closeButton.addEventListener("click", function () { host.closeDialog(); }, { signal });
         cancelButton.addEventListener("click", function () { host.closeDialog(); }, { signal });
         dialog.addEventListener("cancel", function (event) { event.preventDefault(); host.closeDialog(); }, { signal });
         form.addEventListener("submit", function (event) { event.preventDefault(); }, { signal });
         signal.addEventListener("abort", closeMenus, { once: true });
+        signal.addEventListener("abort", function () {
+            dialogReadVersion += 1;
+            if (dialogReadController) dialogReadController.abort();
+            myselfReadVersion += 1;
+            anotherReadVersion += 1;
+            outgoingReadVersion += 1;
+        }, { once: true });
         document.body.appendChild(dialog);
         paint();
         dialog.showModal();
         tabButtons.myself.focus();
+        void startDialogRead().catch(function () {});
+        void loadMyself();
     }
     return { present: present };
 })();

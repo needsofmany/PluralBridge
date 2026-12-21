@@ -26,6 +26,14 @@ public sealed class RelationshipsController(IRelationshipGateway gateway, ILogge
     public Task<IActionResult> ReadOther(RelationshipOtherReadRequest? request, CancellationToken token)
         => Execute(RelationshipValidation.PairError(request?.Source, request?.Target),
             async () => await gateway.ReadOtherAsync(User, request!, token), token);
+    [HttpPost("other/outgoing/read")]
+    public Task<IActionResult> ReadOutgoing(RelationshipOutgoingReadRequest? request, CancellationToken token)
+        => Execute(RelationshipValidation.OutgoingError(request),
+            async () => await gateway.ReadOutgoingAsync(User, request!, token), token);
+    [HttpPost("dialog/read")]
+    public Task<IActionResult> ReadDialog(RelationshipDialogReadRequest? request, CancellationToken token)
+        => Execute(RelationshipValidation.DialogError(request),
+            async () => await gateway.ReadDialogAsync(User, request!, token), token);
     [HttpPut("other")]
     public Task<IActionResult> SaveOther(RelationshipOtherSaveRequest? request, CancellationToken token)
         => Execute(RelationshipValidation.OtherSaveError(request),
