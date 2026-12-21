@@ -67,6 +67,13 @@ window.PluralBridge.relationshipDialog = (function () {
             myself: { visibility: "", permission: "" },
             another: { visibility: "", permission: "" }
         };
+        const myselfSnapshots = {};
+        const myselfDrafts = {};
+        const anotherSnapshots = {};
+        const anotherDrafts = {};
+        const targetSnapshots = {};
+        const targetDrafts = {};
+        const modifiedClass = (window.PluralBridge.memberChanges && window.PluralBridge.memberChanges.modifiedClass) || "pb-control-modified";
 
         const dialog = element("dialog", "member-add-dialog member-relationship-dialog");
         dialog.dataset.relationshipTab = activeTab;
@@ -138,7 +145,11 @@ window.PluralBridge.relationshipDialog = (function () {
             input.type = "checkbox";
             input.name = item[0];
             flags[item[0]] = input;
-            input.addEventListener("change", paintTitle, { signal });
+            input.addEventListener("change", function () {
+                rememberMyselfDraft();
+                paintTitle();
+                paintDirty();
+            }, { signal });
             label.append(input, element("span", "", item[1]));
             myselfChoices.appendChild(label);
         }
@@ -154,9 +165,11 @@ window.PluralBridge.relationshipDialog = (function () {
             input.addEventListener("change", function () {
                 if (input.checked) {
                     otherType = input.value;
+                    rememberAnotherDraft();
                     paintTitle();
                     paintPreview();
                     paintPolicyState();
+                    paintDirty();
                 }
             }, { signal });
             radios[item[0]] = input;
@@ -179,6 +192,9 @@ window.PluralBridge.relationshipDialog = (function () {
                     setValue: function (value) {
                         if (!policyReady(tab)) return;
                         policyState[tab][kind] = value;
+                        if (tab === "myself") rememberMyselfDraft();
+                        else rememberAnotherDraft();
+                        paintDirty();
                     }
                 });
                 menu.root.setAttribute("data-relationship-policy", tab + "-" + kind);
@@ -214,6 +230,25 @@ window.PluralBridge.relationshipDialog = (function () {
             return [endpoint.objectType, endpoint.objectId, endpoint.anchorObjectType,
                 endpoint.anchorObjectId, endpoint.branch].map(value => String(value).toLowerCase()).join("|");
         }
+        function relationshipBranch(anchor) {
+            const chain = [];
+            const seen = new Set();
+            let current = anchor;
+            while (current && chain.length < 32) {
+                if (current.pathKey) {
+                    if (seen.has(current.pathKey)) break;
+                    seen.add(current.pathKey);
+                }
+                const id = current.objectId ? String(current.objectId) : "";
+                if (current.header !== true && id && id.toLowerCase() !== "00000000-0000-0000-0000-000000000000" &&
+                    ["system", "group", "place"].includes(current.objectType)) {
+                    chain.push(String(current.objectType) + ":" + id);
+                }
+                if (!current.parentPathKey) break;
+                current = rows.find(item => item.pathKey === current.parentPathKey) || null;
+            }
+            return chain.join(",");
+        }
         function relationshipEndpoint(row) {
             let anchor = row;
             const seen = new Set();
@@ -222,11 +257,8 @@ window.PluralBridge.relationshipDialog = (function () {
                 seen.add(anchor.pathKey);
                 anchor = rows.find(item => item.pathKey === anchor.parentPathKey);
             }
-            const navigatorView = window.PluralBridge.navigator;
-            if (!anchor || !navigatorView || typeof navigatorView.selectedBranch !== "function") {
-                throw new Error("The selected anchor context is unavailable.");
-            }
-            const branch = navigatorView.selectedBranch(anchor, rows);
+            if (!anchor) throw new Error("The selected anchor context is unavailable.");
+            const branch = relationshipBranch(anchor);
             if (!branch) throw new Error("The selected branch is not valid.");
             return {
                 objectType: row.objectType, objectId: row.objectId,
@@ -283,7 +315,101 @@ window.PluralBridge.relationshipDialog = (function () {
             const key = occurrenceKey(relationshipEndpoint(row));
             return dialogPayload.sources.find(item => item && item.source && occurrenceKey(item.source) === key) || null;
         }
+        function copyMyself(view) {
+            return {
+                evolving: view.evolving === true,
+                unknown: view.unknown === true,
+                archived: view.archived === true,
+                visibility: view.visibility || "",
+                permission: view.permission || ""
+            };
+        }
+        function currentMyself() {
+            return copyMyself({
+                evolving: flags.evolving.checked,
+                unknown: flags.unknown.checked,
+                archived: flags.archived.checked,
+                visibility: policyState.myself.visibility,
+                permission: policyState.myself.permission
+            });
+        }
+        function applyMyself(view) {
+            flags.evolving.checked = view.evolving === true;
+            flags.unknown.checked = view.unknown === true;
+            flags.archived.checked = view.archived === true;
+            policyState.myself.visibility = view.visibility || "";
+            policyState.myself.permission = view.permission || "";
+        }
+        function rememberMyselfDraft() {
+            if (!source || myselfReadState !== "loaded" || !myselfSnapshots[source.pathKey]) return;
+            myselfDrafts[source.pathKey] = currentMyself();
+        }
+        function pairKey(sourceRow, targetRow) {
+            return sourceRow && targetRow ? sourceRow.pathKey + "\n" + targetRow.pathKey : "";
+        }
+        function copyAnother(view) {
+            return {
+                type: view.type || "none",
+                visibility: view.visibility || "",
+                permission: view.permission || ""
+            };
+        }
+        function currentAnother() {
+            return copyAnother({
+                type: otherType,
+                visibility: policyState.another.visibility,
+                permission: policyState.another.permission
+            });
+        }
+        function applyAnother(view) {
+            otherType = view.type || "none";
+            policyState.another.visibility = view.visibility || "";
+            policyState.another.permission = view.permission || "";
+        }
+        function rememberAnotherDraft() {
+            const key = pairKey(source, target);
+            if (!key || anotherReadState !== "loaded" || !anotherSnapshots[key]) return;
+            anotherDrafts[key] = currentAnother();
+        }
+        function rememberTargetDraft() {
+            if (!source || targetSnapshots[source.pathKey] === undefined) return;
+            targetDrafts[source.pathKey] = target ? target.pathKey : "";
+        }
+        function markModified(node, dirty) {
+            if (node) node.classList.toggle(modifiedClass, dirty === true);
+        }
+        function paintDirty() {
+            const myselfSnap = source ? myselfSnapshots[source.pathKey] : null;
+            const myselfView = currentMyself();
+            markModified(flags.evolving, Boolean(myselfSnap) && myselfView.evolving !== myselfSnap.evolving);
+            markModified(flags.unknown, Boolean(myselfSnap) && myselfView.unknown !== myselfSnap.unknown);
+            markModified(flags.archived, Boolean(myselfSnap) && myselfView.archived !== myselfSnap.archived);
+            const myselfVisibility = policyRoots.myself[0];
+            const myselfPermission = policyRoots.myself[1];
+            markModified(myselfVisibility, Boolean(myselfSnap) && myselfView.visibility !== myselfSnap.visibility);
+            markModified(myselfPermission, Boolean(myselfSnap) && myselfView.permission !== myselfSnap.permission);
+            const anotherSnap = anotherSnapshots[pairKey(source, target)];
+            const anotherView = currentAnother();
+            Object.keys(radios).forEach(type => {
+                markModified(radios[type], Boolean(anotherSnap) && anotherView.type !== anotherSnap.type && type === otherType);
+            });
+            markModified(anotherChoices, Boolean(anotherSnap) && anotherView.type !== anotherSnap.type);
+            markModified(policyRoots.another[0], Boolean(anotherSnap) && anotherView.visibility !== anotherSnap.visibility);
+            markModified(policyRoots.another[1], Boolean(anotherSnap) && anotherView.permission !== anotherSnap.permission);
+            const targetSnap = source ? targetSnapshots[source.pathKey] : undefined;
+            markModified(right.column, targetSnap !== undefined && (target ? target.pathKey : "") !== targetSnap);
+            saveButton.disabled = true;
+        }
+        function nodeTitle(row, selectable) {
+            const label = row && row.nodeLabel ? String(row.nodeLabel) : "";
+            if (selectable) return label;
+            const explanation = row && row.objectType === "member"
+                ? "Select a Member to describe a Member relationship."
+                : "This heading cannot be selected.";
+            return label ? label + ". " + explanation : explanation;
+        }
         function invalidateMyself() {
+            rememberMyselfDraft();
             myselfReadVersion += 1;
             myselfReadPath = "";
             myselfReadState = "idle";
@@ -306,6 +432,7 @@ window.PluralBridge.relationshipDialog = (function () {
                 : myselfReadState === "loaded" ? "Myself choices loaded. Saving is not available yet."
                 : "Select an anchor or Member to load Myself choices.";
             paintPolicyState();
+            paintDirty();
         }
         async function loadMyself() {
             if (!current() || activeTab !== "myself" || !isEndpoint(source)) return;
@@ -328,9 +455,15 @@ window.PluralBridge.relationshipDialog = (function () {
                     throw new Error(dialogReadError || "The API returned an invalid Myself selection.");
                 }
                 applyPolicy("myself", state.policy);
-                flags.evolving.checked = state.isEvolving;
-                flags.unknown.checked = state.isUnknown;
-                flags.archived.checked = state.isArchived;
+                const loadedMyself = copyMyself({
+                    evolving: state.isEvolving,
+                    unknown: state.isUnknown,
+                    archived: state.isArchived,
+                    visibility: policyState.myself.visibility,
+                    permission: policyState.myself.permission
+                });
+                myselfSnapshots[selectedSource.pathKey] = loadedMyself;
+                applyMyself(myselfDrafts[selectedSource.pathKey] || loadedMyself);
                 myselfReadState = "loaded";
             } catch (error) {
                 if (!current() || version !== myselfReadVersion) return;
@@ -382,6 +515,7 @@ window.PluralBridge.relationshipDialog = (function () {
             Object.values(radios).forEach(input => { input.disabled = anotherReadState !== "loaded"; });
         }
         function invalidateAnother() {
+            rememberAnotherDraft();
             anotherReadVersion += 1;
             anotherReadPair = "";
             anotherReadState = "idle";
@@ -429,6 +563,18 @@ window.PluralBridge.relationshipDialog = (function () {
                 if (!entry || !Array.isArray(entry.outgoing)) throw new Error(dialogReadError || "The API returned invalid outgoing relationships.");
                 const outgoing = outgoingRows(entry, selectedSource);
                 outgoingReadState = "loaded";
+                if (targetDrafts[selectedSource.pathKey] !== undefined) {
+                    const draftPath = targetDrafts[selectedSource.pathKey];
+                    target = draftPath ? rows.find(row => row.pathKey === draftPath) || null : null;
+                    if (targetSnapshots[selectedSource.pathKey] === undefined) {
+                        targetSnapshots[selectedSource.pathKey] = outgoing.length === 1 ? outgoing[0].row.pathKey : "";
+                    }
+                    if (target) {
+                        paint(false);
+                        void loadAnother();
+                    }
+                    return;
+                }
                 if (target) return;
                 if (outgoing.length === 1) {
                     target = outgoing[0].row;
@@ -444,9 +590,13 @@ window.PluralBridge.relationshipDialog = (function () {
                         row = rows.find(parent => parent.pathKey === row.parentPathKey);
                     }
                     if (expanded) paintTree(right.tree, "target");
+                    targetSnapshots[selectedSource.pathKey] = target.pathKey;
+                    targetDrafts[selectedSource.pathKey] = target.pathKey;
                     paint(false);
                     void loadAnother();
                 } else {
+                    targetSnapshots[selectedSource.pathKey] = "";
+                    if (targetDrafts[selectedSource.pathKey] === undefined) targetDrafts[selectedSource.pathKey] = "";
                     outgoingMessage = outgoing.length
                         ? outgoing.map(item => item.type + " -> " + endpointContext(item.row)).join("; ") + ". Select a target."
                         : "No outgoing relationship. Select a target to add one.";
@@ -490,6 +640,10 @@ window.PluralBridge.relationshipDialog = (function () {
                     applyPolicy("another", dialogPayload.newRelationshipPolicy);
                     otherType = "none";
                 }
+                const loadedAnother = currentAnother();
+                const loadedPair = pairKey(selectedSource, selectedTarget);
+                anotherSnapshots[loadedPair] = loadedAnother;
+                applyAnother(anotherDrafts[loadedPair] || loadedAnother);
                 anotherReadState = "loaded";
             } catch (error) {
                 if (!current() || version !== anotherReadVersion) return;
@@ -522,6 +676,9 @@ window.PluralBridge.relationshipDialog = (function () {
                 button.setAttribute("aria-disabled", selectable ? "false" : "true");
                 button.classList.toggle("is-not-destination", !selectable);
                 button.classList.toggle("is-relationship-unavailable", !selectable);
+                const title = nodeTitle(row, selectable);
+                button.title = title;
+                if (button.parentElement) button.parentElement.title = title;
             });
             if (side === "target") {
                 tree.querySelectorAll(".member-system-tree-toggle").forEach(button => {
@@ -536,6 +693,7 @@ window.PluralBridge.relationshipDialog = (function () {
                 selectedPathKey: selectedRow ? selectedRow.pathKey : "",
                 memberTitle: "Select a Member to describe a Member relationship.",
                 headingTitle: "This heading cannot be selected.",
+                nodeTitle: nodeTitle,
                 canSelect: function (row) {
                     if (!isEndpoint(row)) return false;
                     if (side === "source") return true;
@@ -547,6 +705,9 @@ window.PluralBridge.relationshipDialog = (function () {
                     if (!current()) { host.closeDialog(); return; }
                     closeMenus();
                     if (side === "source") {
+                        rememberMyselfDraft();
+                        rememberAnotherDraft();
+                        rememberTargetDraft();
                         invalidateOutgoing();
                         source = row;
                         target = null;
@@ -555,6 +716,7 @@ window.PluralBridge.relationshipDialog = (function () {
                     } else {
                         if (!target || target.pathKey !== row.pathKey) invalidateAnother();
                         target = row;
+                        rememberTargetDraft();
                     }
                     paint(false);
                     if (side === "source" && activeTab === "myself") void loadMyself();
@@ -600,6 +762,7 @@ window.PluralBridge.relationshipDialog = (function () {
             }
             paintPreview();
             paintMyselfReadState();
+            paintDirty();
         }
         function selectTab(tab) {
             if (!current()) { host.closeDialog(); return; }

@@ -385,9 +385,16 @@ window.PluralBridge.dialogTree = (function () {
             if (!selectable) {
                 selectButton.classList.add("is-not-destination");
                 selectButton.setAttribute("aria-disabled", "true");
-                selectButton.title = row.objectType === "member"
-                    ? (options && options.memberTitle ? options.memberTitle : "Members stay visible and cannot be the destination.")
-                    : (options && options.headingTitle ? options.headingTitle : "This heading cannot be the destination.");
+            }
+            const unavailableTitle = row.objectType === "member"
+                ? (options && options.memberTitle ? options.memberTitle : "Members stay visible and cannot be the destination.")
+                : (options && options.headingTitle ? options.headingTitle : "This heading cannot be the destination.");
+            const nodeTitle = options && typeof options.nodeTitle === "function"
+                ? options.nodeTitle(row, selectable)
+                : (!selectable ? unavailableTitle : "");
+            if (nodeTitle) {
+                selectButton.title = nodeTitle;
+                nodeRow.title = nodeTitle;
             }
             const icon = dialogOutlineIcon(row.objectType);
             if (icon) {

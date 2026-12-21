@@ -20,14 +20,16 @@
       const checks = [];
       function assert(value, name) { if (!value) throw new Error(name); checks.push(name); }
       const rows = [
-        { objectType: "place", objectId: "place1", pathKey: "p", parentPathKey: null, anchorName: "Central Hub", nodeLabel: "Place: Central Hub" },
-        { objectType: "group", objectId: "group1", pathKey: "g", parentPathKey: "p", anchorName: "The Harbor", nodeLabel: "Group: The Harbor" },
-        { objectType: "member", objectId: "member1", pathKey: "m1", parentPathKey: "g", anchorName: "Annie", nodeLabel: "Member: Annie" },
-        { objectType: "member", objectId: "member2", pathKey: "m2", parentPathKey: "g", anchorName: "Zoe", nodeLabel: "Member: Zoe" },
-        { objectType: "member", objectId: "member3", pathKey: "m3", parentPathKey: "g", anchorName: "Beth", nodeLabel: "Member: Beth" },
-        { objectType: "system", objectId: "system1", pathKey: "s", parentPathKey: null, anchorName: "A", nodeLabel: "System: A" },
-        { objectType: "system", objectId: "system2", pathKey: "s2", parentPathKey: null, anchorName: "B", nodeLabel: "System: B" },
-        { objectType: "system", objectId: "system3", pathKey: "s3", parentPathKey: null, anchorName: "C", nodeLabel: "System: C" }
+        { objectType: "place", objectId: "place1", pathKey: "p", parentPathKey: null, anchorName: "Central Hub", nodeLabel: "Place: Central Hub (related->A)", header: false },
+        { objectType: "group", objectId: "group1", pathKey: "g", parentPathKey: "p", anchorName: "The Harbor", nodeLabel: "Group: The Harbor (sibling->B)", header: false },
+        { objectType: "member", objectId: "member1", pathKey: "m1", parentPathKey: "g", anchorName: "Annie", nodeLabel: "Member: Annie", header: false },
+        { objectType: "member", objectId: "member2", pathKey: "m2", parentPathKey: "g", anchorName: "Zoe", nodeLabel: "Member: Zoe", header: false },
+        { objectType: "member", objectId: "member3", pathKey: "m3", parentPathKey: "g", anchorName: "Beth", nodeLabel: "Member: Beth", header: false },
+        { objectType: "system", objectId: "system1", pathKey: "s", parentPathKey: null, anchorName: "A", nodeLabel: "System: A (friend->C)", header: false },
+        { objectType: "system", objectId: "system2", pathKey: "s2", parentPathKey: null, anchorName: "B", nodeLabel: "System: B", header: false },
+        { objectType: "groups", objectId: "00000000-0000-0000-0000-000000000000", pathKey: "gh", parentPathKey: "s2", anchorName: "", nodeLabel: "Groups", header: true },
+        { objectType: "group", objectId: "group2", pathKey: "g2", parentPathKey: "gh", anchorName: "Inner", nodeLabel: "Group: Inner (related->B)", header: false },
+        { objectType: "system", objectId: "system3", pathKey: "s3", parentPathKey: null, anchorName: "C", nodeLabel: "System: C", header: false }
       ];
       let dialog, controller, networkCalls = 0;
       const inherit = { visibilityMode: "inherit", visibilityTypeId: null, permissionMode: "inherit", permissionCode: null };
@@ -36,6 +38,8 @@
         networkCalls += 1;
         assert(Array.isArray(request.occurrences) && request.occurrences.length > 0, "Dialog read includes map occurrences");
         assert(request.occurrences.every(item => item.branch && item.anchorObjectId && item.anchorObjectType), "Read includes selected occurrence context");
+        assert(request.occurrences.every(item => item.branch.split(",").every(part => /^(system|group|place):/.test(part) && part.indexOf("00000000-0000-0000-0000-000000000000") < 0)), "Occurrence branches skip Groups headers");
+        assert(request.occurrences.some(item => item.objectId === "group2" && item.branch === "group:group2,system:system2"), "Nested group branch continues through the Groups header");
         const sources = request.occurrences.map(source => {
           const outgoing = [];
           const friendTarget = request.occurrences.find(item => item.objectId === "member2");
@@ -59,6 +63,7 @@
       window.PluralBridge.navigator = { selectedBranch: function (row, sourceRows) {
         const parts = [];
         while (row) {
+          if (!row.objectType || !row.objectId) break;
           parts.push(row.objectType + ":" + row.objectId);
           row = sourceRows.find(parent => parent.pathKey === row.parentPathKey);
         }
@@ -81,6 +86,16 @@
         assert(dialog.querySelector("input[name=unknown]").disabled, "Myself checkboxes are unavailable while loading");
         await settle();
         assert(!dialog.querySelector("input[name=unknown]").disabled, "Successful read enables the Myself checkboxes");
+        const sourceTreeOpen = dialog.querySelector(".member-relationship-source .member-relationship-tree");
+        const harborButton = sourceTreeOpen.querySelector("button.member-system-node-button[data-path-key=g]");
+        const placeButton = sourceTreeOpen.querySelector("button.member-system-node-button[data-path-key=p]");
+        assert(harborButton.title === "Group: The Harbor (sibling->B)", "Source node tooltip is the complete annotated label");
+        assert(placeButton.title === "Place: Central Hub (related->A)", "Every source node exposes its complete label");
+        const targetTreeOpen = dialog.querySelector(".member-relationship-target .member-relationship-tree");
+        const disabledHarbor = targetTreeOpen.querySelector("button.member-system-node-button[data-path-key=g]");
+        assert(disabledHarbor.disabled && disabledHarbor.title === "Group: The Harbor (sibling->B). This heading cannot be selected.", "Disabled target node keeps the full label and unavailable explanation");
+        assert(disabledHarbor.parentElement.title === disabledHarbor.title, "Disabled node tooltip is reachable from the row");
+        assert(!sourceTreeOpen.querySelector("button.member-system-tree-toggle[data-path-key=p]").disabled, "Myself keeps source expansion arrows usable");
         const myself = dialog.querySelector("#member-relationship-myself-tab");
         const another = dialog.querySelector("#member-relationship-another-tab");
         assert(myself.getAttribute("aria-selected") === "true", "Myself opens selected");
@@ -112,6 +127,10 @@
         const archived = dialog.querySelector("input[name=archived]");
         const dialogTitle = () => dialog.querySelector("h2").textContent;
         assert(dialogTitle() === "Add Relationship to: Group: The Harbor", "Myself title has no parentheses with no choices");
+        unknown.click();
+        assert(unknown.classList.contains("pb-control-modified"), "Myself checkbox change is dirty");
+        unknown.click();
+        assert(!unknown.classList.contains("pb-control-modified"), "Restoring the Myself checkbox clears dirty");
         unknown.click();
         assert(dialogTitle() === "Add Relationship to: Group: The Harbor (unknown)", "Myself title updates immediately for Unknown");
         archived.click();
@@ -176,6 +195,46 @@
         assert(dialogTitle() === "Add Relationship to: Member: Annie (unknown,archived)", "Loaded flags update the Myself title");
         assert(targetColumn.inert && targetColumn.querySelector("button.member-system-node-button[data-path-key=m2]").disabled, "Returning to Myself disables the retained target selection");
         assert(dialog.querySelector(".member-relationship-question").textContent === "About this member", "Myself describes a selected Member");
+        const myselfVisibility = dialog.querySelector('[data-relationship-policy="myself-visibility"]');
+        myselfVisibility.querySelector(".member-policy-button").click();
+        myselfVisibility.querySelector('[data-policy-id="1"]').click();
+        assert(myselfVisibility.classList.contains("pb-control-modified"), "Myself Visible to change is dirty");
+        myselfVisibility.querySelector(".member-policy-button").click();
+        myselfVisibility.querySelector('[data-policy-id="inherit"]').click();
+        assert(!myselfVisibility.classList.contains("pb-control-modified"), "Restoring Myself Visible to clears dirty");
+        const myselfPermission = dialog.querySelector('[data-relationship-policy="myself-permission"]');
+        myselfPermission.querySelector(".member-policy-button").click();
+        myselfPermission.querySelector('[data-policy-id="editor"]').click();
+        assert(myselfPermission.classList.contains("pb-control-modified"), "Myself Permissions change is dirty");
+        myselfPermission.querySelector(".member-policy-button").click();
+        myselfPermission.querySelector('[data-policy-id="inherit"]').click();
+        assert(!myselfPermission.classList.contains("pb-control-modified"), "Restoring Myself Permissions clears dirty");
+        evolving.click();
+        myself.click();
+        another.click();
+        myself.click();
+        assert(evolving.checked && evolving.classList.contains("pb-control-modified"), "Myself drafts survive tab changes");
+        sourceTree.querySelector("button.member-system-node-button[data-path-key=g]").click();
+        await settle();
+        assert(unknown.checked && evolving.checked && unknown.classList.contains("pb-control-modified"), "Myself drafts survive selection changes");
+        unknown.click();
+        evolving.click();
+        assert(!unknown.checked && !evolving.checked && !unknown.classList.contains("pb-control-modified"), "Restoring Harbor choices clears dirty");
+        unknown.click();
+        sourceTree.querySelector("button.member-system-node-button[data-path-key=m1]").click();
+        await settle();
+        sourceTree.querySelector("button.member-system-node-button[data-path-key=g]").click();
+        await settle();
+        assert(unknown.checked && unknown.classList.contains("pb-control-modified"), "Harbor draft remains after another selection change");
+        unknown.click();
+        sourceTree.querySelector("button.member-system-node-button[data-path-key=m1]").click();
+        await settle();
+        another.click();
+        await settle();
+        dialog.querySelector(".member-relationship-target button.member-system-node-button[data-path-key=m2]").click();
+        await settle();
+        myself.click();
+        await settle();
         const firstPolicy = dialog.querySelector("#member-relationship-myself-panel .member-policy-button");
         firstPolicy.click();
         another.click();
@@ -204,6 +263,35 @@
         assert(dialog.querySelector(".member-relationship-target button.member-system-node-button[data-path-key=s3]").getAttribute("aria-current") === "true", "Selecting B automatically selects its outgoing target C");
         assert(dialog.querySelector("input[value=sibling]").checked, "Selecting B loads Sibling without a manual target selection");
         assert(dialog.querySelector("h2").textContent === "Add Relationship between System: B (sibling->C)", "B to C title reflects the saved outgoing relationship");
+        assert(!dialog.querySelector(".member-relationship-target").classList.contains("pb-control-modified"), "Automatic target selection stays clean");
+        assert(!dialog.querySelector("#member-relationship-another-panel .member-relationship-choices").classList.contains("pb-control-modified"), "Loaded Another choice stays clean");
+        dialog.querySelector(".member-relationship-target button.member-system-node-button[data-path-key=s]").click();
+        await settle();
+        assert(dialog.querySelector(".member-relationship-target").classList.contains("pb-control-modified"), "Manual With who selection is dirty");
+        dialog.querySelector(".member-relationship-target button.member-system-node-button[data-path-key=s3]").click();
+        await settle();
+        assert(!dialog.querySelector(".member-relationship-target").classList.contains("pb-control-modified"), "Restoring the automatic target clears dirty");
+        dialog.querySelector("input[value=none]").click();
+        assert(dialog.querySelector("#member-relationship-another-panel .member-relationship-choices").classList.contains("pb-control-modified"), "Another radio change is dirty");
+        dialog.querySelector("input[value=sibling]").click();
+        assert(!dialog.querySelector("#member-relationship-another-panel .member-relationship-choices").classList.contains("pb-control-modified"), "Restoring the Another radio clears dirty");
+        const anotherVisibility = dialog.querySelector('[data-relationship-policy="another-visibility"]');
+        anotherVisibility.querySelector(".member-policy-button").click();
+        anotherVisibility.querySelector('[data-policy-id="1"]').click();
+        assert(anotherVisibility.classList.contains("pb-control-modified"), "Another Visible to change is dirty");
+        anotherVisibility.querySelector(".member-policy-button").click();
+        anotherVisibility.querySelector('[data-policy-id="inherit"]').click();
+        assert(!anotherVisibility.classList.contains("pb-control-modified"), "Restoring Another Visible to clears dirty");
+        dialog.querySelector("input[value=none]").click();
+        dialog.querySelector("#member-relationship-myself-tab").click();
+        dialog.querySelector("#member-relationship-another-tab").click();
+        assert(dialog.querySelector("input[value=none]").checked, "Another radio draft survives tab changes");
+        dialog.querySelector(".member-relationship-source button.member-system-node-button[data-path-key=s]").click();
+        await settle();
+        dialog.querySelector(".member-relationship-source button.member-system-node-button[data-path-key=s2]").click();
+        await settle();
+        assert(dialog.querySelector("input[value=none]").checked, "Another radio draft survives selection changes");
+        assert(dialog.querySelector(".member-add-dialog-save").disabled, "Save stays disabled while drafts are dirty");
         result.textContent = "PASS: " + checks.length + " layout checks. The dialog remains open for visual review.";
         result.dataset.result = "PASS";
       } catch (error) {
