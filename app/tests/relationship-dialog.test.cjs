@@ -59,23 +59,25 @@ const endpoint = r => {
 };
 const outgoing = (target, type, policy = explicit) => ({target:endpoint(target),relationshipTypeCode:type,anchorRelationshipId:'rel-'+type+'-'+target.objectId,policy});
 const source = (r, edges = []) => ({source:endpoint(r),myself:{objectType:r.objectType,objectId:r.objectId,objectName:r.objectId,isEvolving:r===a,isUnknown:false,isArchived:r===b,policy:r===a?explicit:inherit},outgoing:edges});
-const detail = (r, other, labelText, relationshipRowRank, isIncoming=false) => ({objectType:r.objectType,objectId:r.objectId,otherObjectType:other?.objectType??null,otherObjectId:other?.objectId??null,labelText,relationshipRowRank,isIncoming,anchorRelationshipId:other?'rel-'+labelText.split(/->|<-/)[0]+'-'+(isIncoming?r:other).objectId:null});
+const detail = (r, other, labelText, relationshipRowRank, isIncoming=false) => ({objectType:r.objectType,objectId:r.objectId,otherObjectType:other?.objectType??null,otherObjectId:other?.objectId??null,labelText,relationshipRowRank,isIncoming,relationshipTypeCode:labelText.split(/->|<-/)[0],fieldName:labelText.split(/->|<-/)[0],anchorRelationshipId:other?'rel-'+labelText.split(/->|<-/)[0]+'-'+(isIncoming?r:other).objectId:null});
 function fixture() {
     return {selection:{newRelationshipPolicy:inherit,sources:[source(a,[outgoing(b,'related')]),source(b,[outgoing(c,'sibling'),outgoing(a,'associated')]),source(c),source(group),source(m,[outgoing(n,'friend')]),source(mAlias,[outgoing(n,'friend')]),source(n),source(nAlias)],
         relationshipRows:[detail(a,b,'related->B',2),detail(a,b,'associated<-B',1,true),detail(b,a,'related<-A',1,true),detail(b,c,'sibling->C',2),detail(b,a,'associated->A',3),detail(c,b,'sibling<-B',1,true),detail(m,n,'friend->N',1),detail(n,m,'friend<-M',1,true)]}};
 }
 function setup(initial = a) {
     const body = new Node('body'), alerts = [], menus = [], renders = {};
+    let saveResolve, saveReject, saves = [], refreshes = [];
     let resolve, reject, requestSignal, requestBody, count = 0, account = 'acct', dialog, controller;
     const window = {alert: msg => alerts.push(msg), PluralBridge:{apiClient:{readRelationshipDialog: (request, signal) => {
         count++; requestBody=request; requestSignal=signal; return new Promise((res,rej)=>{resolve=res;reject=rej;});
-    }}}};
+    }, saveRelationshipDialog: request => { saves.push(JSON.parse(JSON.stringify(request))); return new Promise((res,rej)=>{saveResolve=res;saveReject=rej;}); }}}};
     const context = vm.createContext({window, document:{body,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)}, AbortController});
     vm.runInContext(policyScript, context); vm.runInContext(treeScript, context); vm.runInContext(script, context);
     const treeModule = window.PluralBridge.dialogTree;
     const host = {
         readMapSnapshot:()=>({rows:allRows,accountId:'acct',selectedPathKey:initial?.pathKey}), currentAccountId:()=>account,
         containingAnchor:()=>initial,createTreeExpansion:rows=>{const expansion=treeModule.createTreeExpansion(rows);treeModule.setTreeFullyOpen(expansion,true);return expansion;},setOpener(){},setController:c=>controller=c,setDialog:d=>dialog=d,
+        refreshAfterSave(key){refreshes.push(key);},
         closeDialog(){controller.abort();dialog.close();dialog.remove();}, policyChoices:window.PluralBridge.policyDropdown.policyChoices,
         createPolicyDropdown(options){const root=new Node('div'), button=new Node('button'), value=new Node('span');value.className='member-policy-value';root.append(button,value);
             const menu={root,options,value,button,refresh(){value.textContent=options.getValue();},close(){}};menus.push(menu);return menu;},
@@ -88,7 +90,9 @@ function setup(initial = a) {
     const input=key=>dialog.querySelectorAll('input').find(n=>n.name===key||n.value===key);
     const tree=side=>dialog.querySelectorAll('.member-relationship-tree')[side==='source'?0:1];
     const treeButton=(side,key)=>tree(side).querySelectorAll('.member-system-node-button').find(n=>n.dataset.pathKey===key);
-    return {body,alerts,menus,dialog,host,resolve,reject,requestSignal,requestBody,renders,changeAccount:()=>account='new',count:()=>count,
+    return {body,alerts,menus,dialog,host,resolve,reject,saves,refreshes,
+        submit:()=>dialog.querySelectorAll("form")[0].listeners.submit({preventDefault(){}}),
+        saveResolve:value=>saveResolve(value),saveReject:error=>saveReject(error),requestSignal,requestBody,renders,changeAccount:()=>account='new',count:()=>count,
         tab:t=>buttons().find(n=>n.textContent===t).listeners.click(),select:(side,key)=>treeButton(side,key).listeners.click(),tree,treeButton,input,
         edit:(key,value)=>{const node=input(key);node.checked=value;node.listeners.change();},policy:(tab,kind,value)=>menus[(tab==='myself'?0:2)+(kind==='visibility'?0:1)].options.setValue(value),
         value:(tab,kind)=>menus[(tab==='myself'?0:2)+(kind==='visibility'?0:1)].options.getValue(),
@@ -106,14 +110,56 @@ const dirty = n => n.classList.contains('pb-control-modified');
 const rowDirty = n => n.classList.contains('is-relationship-dirty');
 const relationshipLine = (s,side,key,label) => s.details(side,key).find(n=>n.textContent===label);
 const assertNoRectangles = s => assert.equal(s.dialog.querySelectorAll('.pb-control-modified').length,0);
+const changesSection = s => s.dialog.querySelectorAll('.member-relationship-changes')[0];
+const changesToggle = s => s.dialog.querySelectorAll('.member-relationship-changes-toggle')[0];
+function changesEntries(s) {
+    const subjects=s.dialog.querySelectorAll('.member-relationship-change-subject');
+    return s.dialog.querySelectorAll('.member-relationship-change-row').map((row,i)=>({
+        subject:subjects[i].textContent,
+        original:row.children[0].children.map(n=>n.textContent),
+        proposed:row.children[1].children.map(n=>n.textContent)
+    }));
+}
+test('changes table groups actual Myself changes and removes reverted fields or entire entries',async()=>{
+    const s=await opened();assert.equal(changesSection(s).hidden,true);
+    assert.deepEqual(s.dialog.querySelectorAll('th').map(n=>n.textContent),['Original','Proposed']);
+    s.edit('unknown',true);s.policy('myself','visibility','1');s.select('source','b');
+    assert.deepEqual(changesEntries(s),[{subject:'System: A',original:['Unknown: No','Visible to: Trusted friends'],proposed:['Unknown: Yes','Visible to: Only you']}]);
+    s.select('source','a');s.edit('unknown',false);
+    assert.deepEqual(changesEntries(s)[0].proposed,['Visible to: Only you']);
+    s.policy('myself','visibility','2');assert.equal(changesSection(s).hidden,true);assert.deepEqual(changesEntries(s),[]);
+});
+test('changes audit covers new, removed and policy-only directional relationships without claiming absent policies',async()=>{
+    const s=await opened(c);s.tab('Another');s.select('target','b');s.edit('associated',true);s.policy('another','permission','manager');
+    assert.deepEqual(changesEntries(s)[0],{subject:'System: C \u2192 System: B',original:['Relationship: None'],proposed:['Relationship: Associated','Visible to: Inherit','Permissions: Manager']});
+    s.select('source','b');s.select('target','c');s.edit('none',true);
+    assert.deepEqual(changesEntries(s)[1],{subject:'System: B \u2192 System: C',original:['Relationship: Sibling','Visible to: Trusted friends','Permissions: Editor'],proposed:['Relationship: None']});
+    assert.equal(s.dialog.querySelectorAll('.member-add-dialog-title')[0].textContent,'Add Relationship between System: B and System: C');
+    assert.equal(s.dialog.querySelectorAll('.member-relationship-preview').length,0);
+    s.edit('sibling',true);s.policy('another','permission','viewer');
+    assert.deepEqual(changesEntries(s)[1],{subject:'System: B \u2192 System: C',original:['Relationship: Sibling','Permissions: Editor'],proposed:['Relationship: Sibling','Permissions: Viewer']});
+    s.policy('another','permission','editor');s.select('source','c');s.edit('none',true);assert.equal(changesSection(s).hidden,true);
+});
+test('More and Less show complete net changes across selections without duplicate occurrences',async()=>{
+    const s=await opened(m);s.edit('unknown',true);s.select('source','mg');s.edit('evolving',true);
+    s.select('source','a');s.edit('unknown',true);s.select('source','b');s.edit('unknown',true);
+    s.tab('Another');s.select('target','c');s.edit('associated',true);
+    const toggle=changesToggle(s);assert.equal(toggle.hidden,false);assert.equal(toggle.getAttribute('aria-expanded'),'false');assert.equal(changesEntries(s).length,2);
+    toggle.listeners.click();assert.equal(toggle.getAttribute('aria-expanded'),'true');assert.equal(changesEntries(s).length,4);
+    assert.equal(changesEntries(s).filter(e=>e.subject==='Member: M').length,1);
+    s.select('source','c');assert.equal(changesEntries(s).length,4);toggle.listeners.click();assert.equal(changesEntries(s).length,2);
+    assert.equal(s.count(),1);assert.equal(s.save().disabled,false);
+});
 
 test('directional dirty relationship colors both endpoints in both trees without affecting the reverse edge',async()=>{
     const s=await opened();s.tab('Another');s.edit('sibling',true);
     for(const side of ['source','target']){
         assert.equal(rowDirty(s.treeButton(side,'a')),true);
         assert.equal(rowDirty(s.treeButton(side,'b')),true);
-        assert.equal(rowDirty(relationshipLine(s,side,'a','related->B')),true);
-        assert.equal(rowDirty(relationshipLine(s,side,'b','related<-A')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','sibling->B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','sibling<-A')),true);
+        assert.equal(relationshipLine(s,side,'a','related->B'),undefined);
+        assert.equal(relationshipLine(s,side,'b','related<-A'),undefined);
         assert.equal(rowDirty(relationshipLine(s,side,'a','associated<-B')),false);
         assert.equal(rowDirty(relationshipLine(s,side,'b','associated->A')),false);
     }
@@ -129,7 +175,8 @@ test('dirty relationship color survives hiding, re-expanding, navigation and sta
     s.toggle('source').listeners.click();assert.equal(s.details('source','m').length,0);s.toggle('source').listeners.click();
     assert.equal(rowDirty(relationshipLine(s,'source','mg','friend->N')),true);
     s.expand('source','a');s.expand('source','a');assert.equal(rowDirty(relationshipLine(s,'source','m','friend->N')),true);
-    s.edit('none',true);assert.equal(rowDirty(relationshipLine(s,'target','n','friend<-M')),true);
+    s.edit('none',true);assert.equal(relationshipLine(s,'target','n','friend<-M'),undefined);
+    assert.equal(relationshipLine(s,'source','mg','friend->N'),undefined);assert.equal(rowDirty(s.treeButton('target','n')),true);
     s.select('source','mg');s.edit('friend',true);s.policy('another','permission','editor');
     assert.equal(rowDirty(relationshipLine(s,'target','ng','friend<-M')),false);assertNoRectangles(s);
 });
@@ -140,11 +187,43 @@ test('Myself drafts color the anchor or member name in both trees until fully re
     s.select('source','mg');s.edit('unknown',false);assert.equal(rowDirty(s.treeButton('source','m')),true);
     s.policy('myself','permission','inherit');assert.equal(rowDirty(s.treeButton('source','m')),false);assertNoRectangles(s);
 });
-test('new pair marks both endpoint names without synthesizing relationship rows before Step 5',async()=>{
+test('Myself flag rows update dynamically for all aliases and restore original stored labels',async()=>{
+    const data=fixture();
+    data.selection.relationshipRows.push({...detail(a,null,'Growing',3),relationshipTypeCode:'evolving',fieldName:'Growing'});
+    const s=await opened(a,data);s.edit('evolving',false);
+    for(const side of ['source','target'])assert.equal(relationshipLine(s,side,'a','Growing'),undefined);
+    s.edit('evolving',true);assert.equal(rowDirty(relationshipLine(s,'source','a','Growing')),false);
+    s.select('source','m');s.edit('evolving',true);s.edit('unknown',true);
+    for(const side of ['source','target'])for(const key of ['m','mg']){
+        assert.equal(rowDirty(relationshipLine(s,side,key,'Growing')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,key,'unknown')),true);
+    }
+    s.select('source','mg');s.edit('evolving',false);s.edit('unknown',false);
+    assert.equal(relationshipLine(s,'source','m','Growing'),undefined);
+    assert.equal(hasUnsaved(s),false);
+});
+test('pending rows update while hidden; policy-only edits retain original labels and avoid rebuilding',async()=>{
+    const data=fixture();const original=data.selection.relationshipRows.find(r=>r.labelText==='related->B');
+    original.labelText='Connected->B';original.fieldName='Connected';
+    const s=await opened(a,data);s.tab('Another');const renders={...s.renders};
+    s.policy('another','permission','viewer');assert.deepEqual(s.renders,renders);
+    assert.equal(rowDirty(relationshipLine(s,'source','a','Connected->B')),true);
+    s.toggle('target').listeners.click();s.edit('sibling',true);assert.equal(s.details('target','b').length,0);
+    s.toggle('target').listeners.click();assert.equal(rowDirty(relationshipLine(s,'target','b','sibling<-A')),true);
+    s.edit('related',true);assert.equal(rowDirty(relationshipLine(s,'source','a','Connected->B')),true);
+    s.policy('another','permission','editor');assert.equal(rowDirty(relationshipLine(s,'source','a','Connected->B')),false);
+    assert.equal(data.selection.relationshipRows.find(r=>r===original).labelText,'Connected->B');assert.equal(s.count(),1);
+});
+test('new pair immediately appears red under both endpoint names in both trees',async()=>{
     const s=await opened();s.tab('Another');s.select('target','c');s.edit('associated',true);
-    assert.equal(hasUnsaved(s),true);assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,4);assertNoRectangles(s);
-    for(const side of ['source','target'])for(const key of ['a','c'])assert.equal(rowDirty(s.treeButton(side,key)),true);
-    assert.equal(s.details('source','a').length,2);s.edit('none',true);assert.equal(hasUnsaved(s),false);
+    assert.equal(hasUnsaved(s),true);assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,8);assertNoRectangles(s);
+    for(const side of ['source','target']){
+        for(const key of ['a','c'])assert.equal(rowDirty(s.treeButton(side,key)),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','associated->C')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'c','associated<-A')),true);
+    }
+    assert.equal(s.details('source','a').length,3);s.edit('none',true);assert.equal(hasUnsaved(s),false);
+    assert.equal(s.details('source','a').length,2);assert.equal(relationshipLine(s,'target','c','associated<-A'),undefined);
     assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,0);
 });
 test('C to B new relationship and B to C existing relationship both keep endpoint names red until all edits revert',async()=>{
@@ -154,8 +233,10 @@ test('C to B new relationship and B to C existing relationship both keep endpoin
     assert.equal(rowDirty(relationshipLine(s,'source','b','sibling->C')),false);
     s.select('source','b');s.select('target','c');s.edit('associated',true);
     for(const side of ['source','target']){
-        assert.equal(rowDirty(relationshipLine(s,side,'b','sibling->C')),true);
-        assert.equal(rowDirty(relationshipLine(s,side,'c','sibling<-B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','associated->C')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'c','associated<-B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'c','associated->B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','associated<-C')),true);
     }
     s.edit('sibling',true);assert.equal(rowDirty(s.treeButton('source','b')),true);
     s.select('source','c');s.select('target','b');s.edit('none',true);
@@ -165,8 +246,8 @@ test('stored relationship identity matches both rows even when direction propert
     const payload=fixture();for(const r of payload.selection.relationshipRows)delete r.isIncoming;
     const s=await opened(a,payload);s.tab('Another');s.edit('sibling',true);
     for(const side of ['source','target']){
-        assert.equal(rowDirty(relationshipLine(s,side,'a','related->B')),true);
-        assert.equal(rowDirty(relationshipLine(s,side,'b','related<-A')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','sibling->B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','sibling<-A')),true);
         assert.equal(rowDirty(relationshipLine(s,side,'a','associated<-B')),false);
     }
 });
@@ -268,9 +349,9 @@ test('unset existing relationship policy is reported without inventing defaults'
     const s=await opened(a,data);s.tab('Another');assert.match(s.status(),/unset policy/);assert.equal(s.input('none').disabled,true);assert.equal(s.policyDisabled('another','visibility'),true);
     s.select('target','c');assert.equal(s.input('none').checked,true);assert.equal(s.value('another','visibility'),'inherit');
 });
-test('no initial source can select a readable source; ordinary changes do not rebuild trees',async()=>{
+test('no initial source can select a readable source; policy changes do not rebuild trees',async()=>{
     const s=await opened(null);assert.equal(s.input('evolving').disabled,true);s.select('source','a');assert.equal(s.input('evolving').checked,true);
-    const previous={...s.renders};s.edit('unknown',true);s.policy('myself','visibility','1');assert.deepEqual(s.renders,previous);s.cancel();assert.equal(s.dialog.open,false);
+    s.edit('unknown',true);const previous={...s.renders};s.policy('myself','visibility','1');assert.deepEqual(s.renders,previous);s.cancel();assert.equal(s.dialog.open,false);
 });
 
 test('both trees use individual stored rows, ordered and aligned with each occurrence; object labels omit suffixes',async()=>{
@@ -285,7 +366,7 @@ test('both trees use individual stored rows, ordered and aligned with each occur
     assert.equal(s.treeButton('source','a').querySelectorAll('.member-tree-node-text')[0].textContent,'System: A');
     assert.equal(a.nodeLabel,'A (old inline suffix)');
 });
-test('independent explicit buttons preserve selection and collapsed structure; edits remain staged for Step 5',async()=>{
+test('independent explicit buttons preserve selection and collapsed structure during dynamic edits',async()=>{
     const s=await opened();s.tab('Another');s.select('target','b');
     s.expand('source','a');assert.equal(s.treeButton('source','m'),undefined);
     s.toggle('source').listeners.click();assert.equal(s.toggle('source').textContent,'Show relationships');assert.equal(s.details('source','a').length,0);
@@ -293,7 +374,8 @@ test('independent explicit buttons preserve selection and collapsed structure; e
     s.toggle('target').listeners.click();assert.equal(s.details('target','a').length,0);
     s.toggle('source').listeners.click();assert.equal(s.details('source','a').length,2);assert.equal(s.treeButton('source','m'),undefined);
     s.toggle('target').listeners.click();assert.equal(s.details('target','a').length,2);
-    s.edit('sibling',true);assert.equal(s.details('source','a').some(n=>n.textContent==='related->B'),true);
+    s.edit('sibling',true);assert.equal(s.details('source','a').some(n=>n.textContent==='sibling->B'),true);
+    assert.equal(s.treeButton('source','m'),undefined);assert.equal(selected(s,'target','b'),true);
     assert.equal(s.count(),1);
 });
 test('missing relationship result set or unauthorized endpoint fails closed',async()=>{
@@ -305,4 +387,51 @@ test('shared tree renderer without dialog callbacks retains its original labels 
     s.treeModule.renderDialogTree(tree,allRows,expansion,{inlineMembers:true});
     assert.equal(tree.querySelectorAll('.member-tree-node-text')[0].textContent,'A (old inline suffix)');
     assert.equal(tree.querySelectorAll('.member-relationship-tree-line').length,0);
+});
+
+test("Save sends every net draft once, with original policies and actual occurrence branches", async()=>{
+    const s=await opened(m);
+    s.edit("unknown",true);s.select("source","mg");s.edit("evolving",true);
+    s.tab("Another");s.select("target","ng");s.edit("none",true);
+    s.select("source","a");s.select("target","b");s.edit("sibling",true);
+    s.select("source","b");s.select("target","a");s.edit("related",true);
+    s.tab("Myself");s.edit("unknown",true);s.edit("unknown",false);
+    assert.equal(s.save().disabled,false);
+    s.submit();s.submit();s.cancel();
+    assert.equal(s.saves.length,1);assert.equal(s.dialog.open,true);
+    const request=s.saves[0];
+    assert.equal(request.myself.length,1);assert.equal(request.other.length,3);
+    assert.deepEqual(request.myself[0].source,endpoint(mAlias));
+    assert.deepEqual(request.myself[0].expected,{isEvolving:false,isUnknown:false,isArchived:false});
+    assert.deepEqual(request.myself[0].state,{isEvolving:true,isUnknown:true,isArchived:false});
+    assert.deepEqual(request.myself[0].expectedPolicy,inherit);
+    assert.deepEqual(request.other[0].source,endpoint(mAlias));assert.deepEqual(request.other[0].target,endpoint(nAlias));
+    assert.deepEqual(request.other[0].state,{relationshipTypeCode:"none",policy:null});
+    assert.deepEqual(request.other[0].expected,{anchorRelationshipId:"rel-friend-N",relationshipTypeCode:"friend",policy:explicit});
+    assert.equal(request.other[1].expected.anchorRelationshipId,"rel-related-B");
+    assert.equal(request.other[2].expected.anchorRelationshipId,"rel-associated-A");
+    s.edit("evolving",true);
+    s.saveResolve({selection:{myselfCount:1,otherCount:3}});await flush();
+    assert.equal(s.dialog.open,false);assert.deepEqual(s.refreshes,["m"]);
+});
+test("New relationship uses the database defaults and expects None",async()=>{
+    const s=await opened(c);s.tab("Another");s.select("target","a");s.edit("related",true);s.submit();
+    assert.deepEqual(s.saves[0].other[0].expected,{anchorRelationshipId:null,relationshipTypeCode:"none",policy:null});
+    assert.deepEqual(s.saves[0].other[0].state,{relationshipTypeCode:"related",policy:inherit});
+    s.saveResolve({selection:{myselfCount:0,otherCount:1}});await flush();assert.equal(s.dialog.open,false);
+});
+test("A conflict or uncertain receipt preserves drafts, prevents duplicate writes, and leaves the dialog open",async()=>{
+    for (const failure of [Object.assign(new Error("Conflict"),{status:409}),new Error("Network failure"),null]) {
+        const s=await opened();s.edit("unknown",true);s.submit();
+        if (failure) s.saveReject(failure);else s.saveResolve({selection:{myselfCount:0,otherCount:0}});
+        await flush();assert.equal(s.dialog.open,true);assert.equal(hasUnsaved(s),true);assert.equal(s.save().disabled,true);
+        assert.match(s.status(),/reopen/i);s.submit();assert.equal(s.saves.length,1);assert.equal(s.refreshes.length,0);
+        s.cancel();assert.equal(s.dialog.open,false);
+    }
+});
+test("Known rejection preserves drafts and allows retry",async()=>{
+    const s=await opened();s.edit("unknown",true);s.submit();s.saveReject(Object.assign(new Error("Denied"),{status:403}));await flush();
+    assert.equal(s.dialog.open,true);assert.equal(s.save().disabled,false);assert.equal(hasUnsaved(s),true);assert.match(s.status(),/Denied/);
+    s.submit();assert.equal(s.saves.length,2);assert.deepEqual(s.saves[0],s.saves[1]);
+    s.saveResolve({selection:{myselfCount:1,otherCount:0}});await flush();assert.equal(s.dialog.open,false);
 });

@@ -24,6 +24,7 @@ public sealed class RelationshipHttpTests
         internal RelationshipMyselfSaveRequest? SeenMyself;
         internal RelationshipOutgoingReadRequest? SeenOutgoing;
         internal RelationshipDialogReadRequest? SeenDialog;
+        internal RelationshipDialogSaveRequest? SeenBatch;
         internal IReadOnlyList<RelationshipOutgoingSelection> OutgoingResult=[];
         internal RelationshipDialogSelection DialogResult=new([],RelationshipApiTests.Inherited);
         public Task<RelationshipMyselfSelection> ReadMyselfAsync(ClaimsPrincipal user,RelationshipEndpoint source,CancellationToken token)
@@ -36,6 +37,12 @@ public sealed class RelationshipHttpTests
         { Calls++; SeenOutgoing=request; return Task.FromResult(OutgoingResult); }
         public Task<RelationshipDialogSelection> ReadDialogAsync(ClaimsPrincipal user,RelationshipDialogReadRequest request,CancellationToken token)
         { Calls++; SeenDialog=request; return Task.FromResult(DialogResult); }
+        public Task<RelationshipDialogSaveResult> SaveDialogAsync(ClaimsPrincipal user,RelationshipDialogSaveRequest request,CancellationToken token)
+        {
+            Calls++; SeenBatch=request;
+            if (RejectStatus is { } status) throw new RelationshipException(status,"Rejected");
+            return Task.FromResult(new RelationshipDialogSaveResult(request.Myself!.Count,request.Other!.Count));
+        }
         public Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user,RelationshipOtherSaveRequest request,CancellationToken token)
         {
             Calls++; Seen=request; if (RejectStatus is { } status) throw new RelationshipException(status,"Rejected");
@@ -65,6 +72,27 @@ public sealed class RelationshipHttpTests
                     .AddScheme<AuthenticationSchemeOptions,Authentication>("RelationshipTest",_=>{});
             });
         }
+    }
+    [Fact] public async Task DialogSaveRouteValidatesAndReturnsCommittedCounts()
+    {
+        var gateway=new Gateway(); await using var factory=new Factory(gateway);
+        using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost"),AllowAutoRedirect=false});
+        var batch=RelationshipApiTests.Batch;
+        var anonymous=await client.PutAsJsonAsync("/api/me/relationships/dialog",batch);
+        Assert.Equal(HttpStatusCode.Unauthorized,anonymous.StatusCode); Assert.Equal(0,gateway.Calls);
+        client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
+        var invalid=await client.PutAsJsonAsync("/api/me/relationships/dialog",new RelationshipDialogSaveRequest([],[]));
+        Assert.Equal(HttpStatusCode.BadRequest,invalid.StatusCode); Assert.Equal(0,gateway.Calls);
+        var response=await client.PutAsJsonAsync("/api/me/relationships/dialog",batch);
+        Assert.Equal(HttpStatusCode.OK,response.StatusCode); Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Equal(batch.Myself![0],gateway.SeenBatch!.Myself![0]);
+        Assert.Equal(batch.Other![0],gateway.SeenBatch!.Other![0]);
+        using var json=System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(1,json.RootElement.GetProperty("selection").GetProperty("myselfCount").GetInt32());
+        Assert.Equal(1,json.RootElement.GetProperty("selection").GetProperty("otherCount").GetInt32());
+        gateway.RejectStatus=409;
+        var conflict=await client.PutAsJsonAsync("/api/me/relationships/dialog",batch);
+        Assert.Equal(HttpStatusCode.Conflict,conflict.StatusCode);
     }
     [Fact] public async Task UnauthenticatedRequestNeverReachesGateway()
     {
