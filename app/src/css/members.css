@@ -689,16 +689,21 @@
 
 .member-toolbar-button {
 	display: inline-flex;
+	box-sizing: border-box;
 	align-items: center;
 	gap: 0.32rem;
-	min-height: 0;
+	min-height: 1.6rem;
 	padding: 0.32rem 0.55rem;
+	border: 0;
 	border-radius: 0.55rem;
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
 	font-family: inherit;
 	font-size: 0.8125rem;
 	font-weight: 400;
 	letter-spacing: 0;
 	line-height: 1.05;
+	cursor: pointer;
 }
 
 .member-toolbar-settings,
@@ -805,7 +810,7 @@
 	letter-spacing: inherit;
 }
 
-/* The Add trigger is a summary. The marker is removed. On a wide page it rests as text, not a filled button. */
+/* The Add summary uses the same filled command styling as the toolbar buttons. */
 .member-toolbar-add-trigger {
 	list-style: none;
 	cursor: pointer;
@@ -820,69 +825,23 @@
 	display: none;
 }
 
-/* Same right-pointing path as the application navigation chevron. Opening the menu turns it down. */
+/* Down when closed, up when open. */
 .member-toolbar-add-chevron {
-	width: 0.85rem;
-	height: 0.85rem;
+	width: 0.9rem;
+	height: 0.9rem;
 	flex: 0 0 auto;
-	transform: rotate(0deg);
+	transform: rotate(90deg);
 	transform-origin: 50% 50%;
 	transition: transform 150ms ease;
 }
 
 .member-toolbar-add-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron {
-	transform: rotate(90deg);
+	transform: rotate(270deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.member-toolbar-add-chevron {
 		transition: none;
-	}
-}
-
-@media (min-width: 721px) {
-	/* Match a left-navigation item: the root UI stack at 0.8125rem and weight 400. The shared toolbar label size does not apply. */
-	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger,
-	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger {
-		color: var(--pb-text);
-		background: transparent;
-		border: 0;
-		padding-inline: 0;
-		box-shadow: none;
-		font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-		font-size: 0.8125rem;
-		font-weight: 400;
-		letter-spacing: 0;
-		outline: none;
-	}
-
-	.member-toolbar-add-trigger .member-toolbar-label {
-		font-size: inherit;
-		font-weight: inherit;
-		letter-spacing: inherit;
-	}
-
-	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover,
-	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:hover,
-	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:active,
-	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:active {
-		color: var(--pb-text);
-		background: color-mix(in srgb, white 12%, transparent);
-		outline: none;
-	}
-
-	:root[data-theme="light"] .member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover,
-	:root[data-theme="light"] .member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:hover,
-	:root[data-theme="light"] .member-toolbar .member-toolbar-button.member-toolbar-add-trigger:active,
-	:root[data-theme="light"] .member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:active {
-		background: color-mix(in srgb, black 12%, transparent);
-	}
-
-	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:focus-visible,
-	.member-toolbar .member-toolbar-button.member-toolbar-add-trigger:hover:focus-visible,
-	.member-toolbar .member-toolbar-add-menu[open] > .member-toolbar-button.member-toolbar-add-trigger:focus-visible {
-		outline: 2px solid var(--pb-focus);
-		outline-offset: 2px;
 	}
 }
 
@@ -3974,5 +3933,124 @@
 	cursor: pointer;
 	flex: 0 0 auto;
 	white-space: nowrap;
+}
+
+/* Add System, Group and Place: shared anchor creation layout. */
+.member-add-dialog.member-add-object-dialog {
+	box-sizing: border-box;
+	width: 733px;
+	max-width: calc(100vw - 16px);
+	padding: 9px 11px 11px;
+	background: var(--pb-card-bg);
+	font: 13px/1.3 "Segoe UI", Arial, sans-serif;
+}
+
+.member-add-object-dialog *,
+.member-add-object-dialog *::before,
+.member-add-object-dialog *::after { box-sizing: border-box; }
+.member-add-object-dialog [hidden] { display: none !important; }
+.member-add-object-dialog .member-add-dialog-heading { margin: 0 1px 3px; }
+.member-add-object-dialog .member-add-dialog-title { font-size: 19px; line-height: 26px; }
+.member-add-object-dialog .member-add-dialog-close {
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	min-height: 30px;
+	padding: 0;
+	font: 20px/1 "Segoe UI", Arial, sans-serif;
+	background: var(--pb-card-control-bg);
+}
+.member-add-object-dialog .member-add-dialog-layout {
+	grid-template-columns: 240px minmax(0, 1fr);
+	column-gap: 35px;
+	align-items: start;
+}
+.member-add-object-dialog .member-add-dialog-side { gap: 4px; width: 100%; }
+.member-add-object-dialog .member-add-dialog-side-heading { min-height: 28px; padding-left: 3px; }
+.member-add-object-dialog .member-add-dialog-side-label { color: var(--pb-text-muted); }
+.member-add-object-dialog .member-add-dialog-tree {
+	flex: 0 0 271px;
+	height: 271px;
+	min-height: 271px;
+	max-height: 271px;
+	width: 100%;
+	padding: 5px;
+	border-radius: 14px;
+	background: var(--pb-card-control-bg);
+}
+.member-add-object-dialog .member-add-dialog-main { gap: 14px; }
+.member-add-object-dialog .member-add-dialog-policy {
+	grid-template-columns: repeat(2, minmax(0, 170px));
+	column-gap: 10px;
+}
+.member-add-object-dialog .member-add-dialog-policy-field { display: flex; flex-direction: column; gap: 5px; }
+.member-add-object-dialog .member-add-dialog-policy-field > .member-policy-control { height: auto; width: 100%; }
+.member-add-object-dialog .member-header-menu,
+.member-add-object-dialog .member-header-menu:hover,
+.member-add-object-dialog .member-header-menu:focus,
+.member-add-object-dialog .member-header-menu:focus-visible,
+.member-add-object-dialog .member-header-menu[aria-expanded="true"] {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	gap: 1px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-strong);
+	font: inherit;
+	text-align: left;
+	white-space: normal;
+}
+.member-add-object-dialog .member-header-menu-heading { font-weight: 600; }
+.member-add-object-dialog .member-header-menu-note { font-size: 12px; }
+.member-add-object-dialog .member-header-menu .member-sharing-chevron { transform: none; }
+.member-add-object-dialog .member-header-menu .member-sharing-chevron.is-open { transform: rotate(90deg); }
+.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: 28px; }
+.member-add-object-dialog .member-object-field { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.member-add-object-dialog .member-object-label { font-weight: 600; line-height: 17px; }
+.member-add-object-dialog .member-object-field-heading { display: flex; align-items: center; gap: 6px; }
+.member-add-object-dialog .member-object-value { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-add-object-dialog .member-object-value.is-empty { color: var(--pb-text-faint); }
+.member-add-object-dialog .member-object-description-preview { line-height: 18px; max-height: 54px; overflow: hidden; }
+.member-add-object-dialog .member-object-description-preview.is-expanded { max-height: none; }
+.member-add-object-dialog .member-object-link,
+.member-add-object-dialog .member-object-link:hover,
+.member-add-object-dialog .member-object-link:active {
+	display: inline-block;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-accent-strong);
+	font: inherit;
+	font-size: 12px;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.member-add-object-dialog .member-object-link:focus-visible { outline: 2px solid var(--pb-focus); outline-offset: 2px; }
+.member-add-object-dialog .member-object-more { margin: 3px 0 0 18px; }
+.member-add-object-dialog .member-object-description .member-add-dialog-pencil { width: 22px; min-width: 22px; height: 22px; }
+.member-add-object-dialog .member-object-field input { max-width: 257px; }
+.member-add-object-dialog .member-object-field textarea { min-height: 90px; }
+.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; }
+.member-add-object-dialog .member-add-dialog-save,
+.member-add-object-dialog .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
+.member-add-object-dialog .member-add-dialog-save { min-width: 88px; }
+.member-add-object-dialog .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
+.member-add-object-dialog .member-add-dialog-status { margin: 6px 0 0; }
+.member-add-object-dialog .member-add-dialog-status:empty { display: none; }
+
+@media (max-width: 650px) {
+	.member-add-object-dialog .member-add-dialog-layout { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+	.member-add-object-dialog .member-add-dialog-tree { flex-basis: 215px; height: 215px; min-height: 215px; max-height: 215px; }
+	.member-add-object-dialog .member-add-dialog-policy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
