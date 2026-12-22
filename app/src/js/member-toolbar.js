@@ -189,6 +189,7 @@ window.PluralBridge.memberToolbar = (function () {
         summary.setAttribute("aria-haspopup", "menu");
         summary.setAttribute("aria-expanded", "false");
         summary.setAttribute("aria-label", "Add item");
+        summary.appendChild(createToolbarIcon("add"));
 
         const label = document.createElement("span");
         label.className = "member-toolbar-label";

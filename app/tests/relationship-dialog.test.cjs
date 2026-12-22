@@ -447,6 +447,14 @@ test('Relationship Editor is a dedicated toolbar command; Add item contains only
     let calls=0, adds=0;
     const toolbar=window.PluralBridge.memberToolbar.createMemberToolbar({toggleAddRelationship(){calls++;},toggleAddMember(){adds++;}});
     const menu=toolbar.querySelector('.member-toolbar-add-menu');
+    const trigger=menu.querySelector('summary');
+    assert.equal(trigger.classList.contains('member-toolbar-button'),true);
+    assert.equal(trigger.getAttribute('aria-label'),'Add item');
+    assert.equal(trigger.getAttribute('aria-haspopup'),'menu');
+    assert.equal(trigger.children[0].className,'member-toolbar-icon');
+    assert.equal(trigger.children[0].querySelector('path').getAttribute('d'),'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4z');
+    assert.equal(trigger.children[1].textContent,'Add item');
+    assert.ok(trigger.children[2].classList.contains('member-toolbar-add-chevron'));
     const options=menu.querySelectorAll('.member-toolbar-add-option');
     assert.deepEqual(options.map(n=>n.querySelector('span').textContent),['Member','System','Group','Place']);
     const button=toolbar.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
@@ -458,6 +466,17 @@ test('Relationship Editor is a dedicated toolbar command; Add item contains only
     const inactive=window.PluralBridge.memberToolbar.createMemberToolbar({});
     const disabled=inactive.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
     assert.equal(disabled.disabled,true);disabled.listeners.click();assert.equal(calls,1);
+});
+test('Add item shares the filled toolbar command style and dropdown direction', () => {
+    const css=fs.readFileSync(path.join(__dirname,'../src/css/members.css'),'utf8');
+    const command=css.match(/\.member-toolbar-button\s*\{([^}]+)\}/)[1];
+    assert.match(command,/background:\s*var\(--pb-button-bg\)/);
+    assert.match(command,/color:\s*var\(--pb-button-text\)/);
+    assert.match(command,/box-sizing:\s*border-box/);
+    assert.match(command,/min-height:\s*1\.6rem/);
+    assert.doesNotMatch(css,/\.member-toolbar-button\.member-toolbar-add-trigger/);
+    assert.match(css,/\.member-toolbar-add-chevron\s*\{[^}]*transform:\s*rotate\(90deg\)/);
+    assert.match(css,/\.member-toolbar-add-menu\[open\][^{]+\{\s*transform:\s*rotate\(270deg\)/);
 });
 test('Relationship Editor title follows Myself and Another without implying creation', async()=>{
     const s=await opened(); const title=()=>s.dialog.querySelector('.member-add-dialog-title').textContent;
