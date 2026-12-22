@@ -1,5 +1,5 @@
 /**
- * Member toolbar. It builds the tree toggle, Add menu, planned presentation button, and theme button.
+ * Member toolbar. It builds the tree toggle, Add menu, Relationship Editor, planned presentation button, and theme button.
  * Add-option icons come from window.PluralBridge.dialogTree.dialogOutlineIcon.
  * The Add menu owns one AbortController. Creating another menu aborts the previous controller.
  * This file does not own destination rules, dialogs, preview maps, or Save paths.
@@ -19,6 +19,13 @@ window.PluralBridge.memberToolbar = (function () {
      * @returns {SVGElement} The icon.
      */
     function createToolbarIcon(iconName) {
+        if (iconName === "relationship") {
+            const icon = dialogOutlineIcon("relationship");
+            if (icon) {
+                icon.setAttribute("class", "member-toolbar-icon");
+                return icon;
+            }
+        }
         const svgNamespace = "http://www.w3.org/2000/svg";
 
         const svg = document.createElementNS(svgNamespace, "svg");
@@ -165,7 +172,7 @@ window.PluralBridge.memberToolbar = (function () {
     /**
      * Builds the Add menu and replaces any previous menu listeners.
      *
-     * @param {object} options Callbacks toggleAddMember, toggleAddGroup, toggleAddPlace, toggleAddSystem, and toggleAddRelationship. memberActionsEnabled false disables Member.
+     * @param {object} options Callbacks toggleAddMember, toggleAddGroup, toggleAddPlace, and toggleAddSystem. memberActionsEnabled false disables Member.
      * @returns {HTMLDetailsElement} The menu. A missing callback leaves that option disabled.
      */
     function createAddMenu(options) {
@@ -290,21 +297,6 @@ window.PluralBridge.memberToolbar = (function () {
         popover.appendChild(createAddOption("Place", "place", Boolean(options && typeof options.toggleAddPlace === "function"), function () {
             if (options && typeof options.toggleAddPlace === "function") {
                 options.toggleAddPlace();
-            }
-        }));
-
-        const relationshipSeparator = document.createElement("div");
-        relationshipSeparator.className = "member-toolbar-add-separator";
-        relationshipSeparator.setAttribute("role", "separator");
-        popover.appendChild(relationshipSeparator);
-        /**
-         * Opens the relationship add action when that callback exists.
-         *
-         * @returns {void} Nothing is returned.
-         */
-        popover.appendChild(createAddOption("Relationship", "relationship", Boolean(options && typeof options.toggleAddRelationship === "function"), function () {
-            if (options && typeof options.toggleAddRelationship === "function") {
-                options.toggleAddRelationship();
             }
         }));
 
@@ -485,7 +477,7 @@ window.PluralBridge.memberToolbar = (function () {
     }
 
     /**
-     * Builds the member toolbar, including Settings, the tree toggle, Add menu, planned presentation button, and theme button.
+     * Builds the member toolbar, including Settings, the tree toggle, Add menu, Relationship Editor, planned presentation button, and theme button.
      *
      * @param {object} options Optional settingsButton, isSystemPanelOpen, and the Add-menu callbacks. toggleSystemPanel runs from the tree button.
      * @returns {HTMLDivElement} The toolbar.
@@ -522,7 +514,22 @@ window.PluralBridge.memberToolbar = (function () {
         treeButton.classList.add("member-toolbar-tree-toggle");
         primaryGroup.appendChild(treeButton);
 
-        primaryGroup.appendChild(createAddMenu(options));
+        const addMenu = createAddMenu(options);
+        primaryGroup.appendChild(addMenu);
+
+        const relationshipEnabled = Boolean(options && typeof options.toggleAddRelationship === "function");
+        const relationshipButton = createToolbarButton("relationship", "Relationship Editor", {
+            disabled: !relationshipEnabled,
+            title: "Relationship Editor",
+            onClick: function () {
+                if (!relationshipEnabled) return;
+                addMenu.open = false;
+                // Preserve the actual opener for focus restoration, including touch browsers.
+                relationshipButton.focus();
+                options.toggleAddRelationship();
+            }
+        });
+        primaryGroup.appendChild(relationshipButton);
 
         const presentation = "expanded";
         const presentationButton = createToolbarButton(

@@ -40,7 +40,9 @@ class Node {
         const match = node => selector.startsWith('.') ? node.classList.contains(selector.slice(1)) : node.tag === selector;
         return this.children.flatMap(node => [...(match(node) ? [node] : []), ...node.querySelectorAll(selector)]);
     }
-    focus() {}
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+    replaceWith(node) { const parent=this.parentElement; parent.children[parent.children.indexOf(this)]=node; node.parentElement=parent; }
+    focus() { this.focused = true; }
     remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(n => n !== this); }
     close() { this.open = false; }
     showModal() { this.initialFlags = this.querySelectorAll('input').map(node => [node.name, node.checked]); this.open = true; }
@@ -134,7 +136,7 @@ test('changes audit covers new, removed and policy-only directional relationship
     assert.deepEqual(changesEntries(s)[0],{subject:'System: C \u2192 System: B',original:['Relationship: None'],proposed:['Relationship: Associated','Visible to: Inherit','Permissions: Manager']});
     s.select('source','b');s.select('target','c');s.edit('none',true);
     assert.deepEqual(changesEntries(s)[1],{subject:'System: B \u2192 System: C',original:['Relationship: Sibling','Visible to: Trusted friends','Permissions: Editor'],proposed:['Relationship: None']});
-    assert.equal(s.dialog.querySelectorAll('.member-add-dialog-title')[0].textContent,'Add Relationship between System: B and System: C');
+    assert.equal(s.dialog.querySelectorAll('.member-add-dialog-title')[0].textContent,'Relationship Editor: System: B and System: C');
     assert.equal(s.dialog.querySelectorAll('.member-relationship-preview').length,0);
     s.edit('sibling',true);s.policy('another','permission','viewer');
     assert.deepEqual(changesEntries(s)[1],{subject:'System: B \u2192 System: C',original:['Relationship: Sibling','Permissions: Editor'],proposed:['Relationship: Sibling','Permissions: Viewer']});
@@ -434,4 +436,47 @@ test("Known rejection preserves drafts and allows retry",async()=>{
     assert.equal(s.dialog.open,true);assert.equal(s.save().disabled,false);assert.equal(hasUnsaved(s),true);assert.match(s.status(),/Denied/);
     s.submit();assert.equal(s.saves.length,2);assert.deepEqual(s.saves[0],s.saves[1]);
     s.saveResolve({selection:{myselfCount:1,otherCount:0}});await flush();assert.equal(s.dialog.open,false);
+});
+
+test('Relationship Editor is a dedicated toolbar command; Add item contains only creation actions', () => {
+    const toolbarScript = fs.readFileSync(path.join(__dirname, '../src/js/member-toolbar.js'), 'utf8');
+    const document = {createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),addEventListener(){}};
+    const window = {PluralBridge:{}};
+    const context = vm.createContext({window,document,AbortController});
+    vm.runInContext(treeScript,context);vm.runInContext(toolbarScript,context);
+    let calls=0, adds=0;
+    const toolbar=window.PluralBridge.memberToolbar.createMemberToolbar({toggleAddRelationship(){calls++;},toggleAddMember(){adds++;}});
+    const menu=toolbar.querySelector('.member-toolbar-add-menu');
+    const options=menu.querySelectorAll('.member-toolbar-add-option');
+    assert.deepEqual(options.map(n=>n.querySelector('span').textContent),['Member','System','Group','Place']);
+    const button=toolbar.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
+    assert.ok(button);assert.equal(menu.contains(button),false);assert.equal(button.disabled,false);
+    assert.equal(menu.parentElement.children.indexOf(button),menu.parentElement.children.indexOf(menu)+1);
+    assert.ok(button.querySelector('.member-toolbar-icon'));
+    menu.open=true;button.listeners.click();assert.equal(calls,1);assert.equal(menu.open,false);assert.equal(button.focused,true);
+    options[0].listeners.click();assert.equal(adds,1);assert.equal(calls,1);
+    const inactive=window.PluralBridge.memberToolbar.createMemberToolbar({});
+    const disabled=inactive.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
+    assert.equal(disabled.disabled,true);disabled.listeners.click();assert.equal(calls,1);
+});
+test('Relationship Editor title follows Myself and Another without implying creation', async()=>{
+    const s=await opened(); const title=()=>s.dialog.querySelector('.member-add-dialog-title').textContent;
+    assert.equal(title(),'Relationship Editor: System: A (evolving)');
+    s.tab('Another');assert.equal(title(),'Relationship Editor: System: A (related->B)');
+    s.edit('none',true);assert.equal(title(),'Relationship Editor: System: A and System: B');
+    s.tab('Myself');assert.equal(title(),'Relationship Editor: System: A (evolving)');
+});
+test('Close button uses a symmetric centered icon and retains its accessible close action', async()=>{
+    const s=await opened();
+    const button=s.dialog.querySelector('.member-add-dialog-close');
+    assert.equal(button.getAttribute('aria-label'),'Close');
+    assert.equal(button.type,'button');
+    const icon=button.querySelector('svg');
+    assert.equal(icon.getAttribute('viewBox'),'0 0 16 16');
+    assert.equal(icon.getAttribute('width'),'14');
+    assert.equal(icon.getAttribute('height'),'14');
+    assert.equal(icon.getAttribute('aria-hidden'),'true');
+    assert.equal(icon.querySelector('path').getAttribute('d'),'M3 3l10 10M13 3L3 13');
+    button.listeners.click();
+    assert.equal(s.dialog.open,false);
 });
