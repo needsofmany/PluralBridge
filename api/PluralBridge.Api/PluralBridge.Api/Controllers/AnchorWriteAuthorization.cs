@@ -235,7 +235,33 @@ internal static partial class AnchorWriteAuthorization
 		// parent group. The account edge is a placement whose parent is
 		// the account. The legacy system-root alternative applies only
 		// when this account has no placement roots.
-		const string sql = """
+		const string sql = BranchFactsSql + """
+			ORDER BY ISNULL(node.BranchIndex, 0), node.Ordinal;
+			""";
+
+		await using var command = new SqlCommand(sql, connection, transaction);
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+		command.Parameters.Add("@BranchNodes", SqlDbType.NVarChar, -1).Value = BranchNodesJson(nodes);
+		var facts = new List<AnchorWriteFact>(nodes.Count);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		while (await reader.ReadAsync(cancellationToken))
+		{
+			facts.Add(new AnchorWriteFact(
+				reader.GetString(1),
+				reader.GetGuid(2),
+				reader.IsDBNull(3) ? null : reader.GetString(3),
+				reader.GetBoolean(4),
+				reader.GetBoolean(5),
+				reader.GetBoolean(6)));
+		}
+
+		return facts;
+	}
+
+	/// <summary>
+	/// Locked branch facts for one or more submitted branches. The single-branch write and read gates keep using <see cref="ReadFactsAsync"/>.
+	/// </summary>
+	private const string BranchFactsSql = """
 			SELECT
 			    node.Ordinal,
 			    node.ObjectType,
@@ -358,10 +384,12 @@ internal static partial class AnchorWriteAuthorization
 			               AND relationship.TargetSystemId IS NULL
 			         ) THEN CAST(1 AS bit)
 			        ELSE CAST(0 AS bit)
-			    END AS AccountChild
+			    END AS AccountChild,
+			    node.BranchIndex
 			FROM OPENJSON(@BranchNodes)
 			WITH
 			(
+			    BranchIndex int '$.branchIndex',
 			    Ordinal int '$.ordinal',
 			    ObjectType nvarchar(32) '$.objectType',
 			    ObjectId uniqueidentifier '$.objectId',
@@ -375,27 +403,7 @@ internal static partial class AnchorWriteAuthorization
 			        OR (node.ObjectType = N'group' AND setting.GroupId = node.ObjectId)
 			        OR (node.ObjectType = N'place' AND setting.PlaceId = node.ObjectId)
 			   )
-			ORDER BY node.Ordinal;
 			""";
-
-		await using var command = new SqlCommand(sql, connection, transaction);
-		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-		command.Parameters.Add("@BranchNodes", SqlDbType.NVarChar, -1).Value = BranchNodesJson(nodes);
-		var facts = new List<AnchorWriteFact>(nodes.Count);
-		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-		while (await reader.ReadAsync(cancellationToken))
-		{
-			facts.Add(new AnchorWriteFact(
-				reader.GetString(1),
-				reader.GetGuid(2),
-				reader.IsDBNull(3) ? null : reader.GetString(3),
-				reader.GetBoolean(4),
-				reader.GetBoolean(5),
-				reader.GetBoolean(6)));
-		}
-
-		return facts;
-	}
 
 	/// <summary>
 	/// Builds the JSON array consumed by the lock query. Each node names the following node as its parent.

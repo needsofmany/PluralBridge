@@ -296,11 +296,11 @@ window.PluralBridge.members = (function () {
     /**
      * Keeps a known preview kind.
      *
-     * @param {string} kind group, system, place, relationship, member, or any other value, which becomes member.
+     * @param {string} kind group, system, place, member, or any other value, which becomes member.
      * @returns {string} The preview noun.
      */
     function previewNounFor(kind) {
-        if (kind === "group" || kind === "system" || kind === "place" || kind === "relationship" || kind === "member") {
+        if (kind === "group" || kind === "system" || kind === "place" || kind === "member") {
             return kind;
         }
 
@@ -308,11 +308,11 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Holds an add-member, anchor, or relationship draft in memory for the current account.
-     * When writes are enabled, this returns the not-connected status and stores nothing. A missing or changed account stores nothing. A second outgoing relationship from the same source is refused.
+     * Holds an add-member or anchor draft in memory for the current account.
+     * When writes are enabled, this returns the not-connected status and stores nothing. A missing or changed account stores nothing.
      *
      * @param {string} kind Preview kind passed to previewNounFor.
-     * @param {object} request Draft fields, destination, and relationship endpoints when present.
+     * @param {object} request Draft fields and destination.
      * @returns {Promise<object>} Fulfills with status and, for a stored preview, reset true. It does not reject.
      */
     async function holdAccountPreview(kind, request) {
@@ -347,7 +347,7 @@ window.PluralBridge.members = (function () {
         const destination = previewDestination(request);
         const record = {
             previewKind: previewNoun,
-            objectType: previewNoun === "relationship" ? "relationship" : previewNoun,
+            objectType: previewNoun,
             displayName: request && request.displayName ? String(request.displayName) : "",
             description: request && request.description ? String(request.description) : "",
             color: request && request.color ? String(request.color) : "",
@@ -360,30 +360,6 @@ window.PluralBridge.members = (function () {
             record.fronting = Boolean(request && request.fronting === true);
             record.avatarObjectUrl = request && request.avatarObjectUrl ? String(request.avatarObjectUrl) : "";
         }
-        if (previewNoun === "relationship") {
-            record.relationshipType = request && request.relationshipType ? String(request.relationshipType) : "";
-            record.source = request && request.source ? request.source : null;
-            record.target = request && request.target ? request.target : null;
-            record.previewLabel = request && request.previewLabel ? String(request.previewLabel) : "";
-            const sourceKey = relationshipObjectKey(record.source);
-            /**
-             * Reports whether this account already has an outgoing relationship preview from the same source.
-             *
-             * @param {object} stored One held preview record.
-             * @returns {boolean} True for an existing outgoing relationship from that source.
-             */
-            const existingOutgoing = sourceKey && memberPreviewsByAccount[accountId].some(function (stored) {
-                return stored &&
-                    stored.previewKind === "relationship" &&
-                    relationshipObjectKey(stored.source) === sourceKey;
-            });
-            if (existingOutgoing) {
-                return {
-                    status: "This source already has an outgoing relationship in this preview. The draft was kept."
-                };
-            }
-        }
-
         memberPreviewsByAccount[accountId].push(record);
 
         console.info(
@@ -1532,12 +1508,6 @@ window.PluralBridge.members = (function () {
         return svg;
     }
 
-    const customRelationshipTypesByAccount = {};
-
-    
-
-    
-
     /**
      * Shows or hides an inheritance hint.
      * The policy module paints the hint. This function forwards to it.
@@ -1731,25 +1701,6 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Builds the type and id key used to compare relationship endpoints.
-     *
-     * @param {object} row Map or endpoint row. A header, member, or row without type and id returns an empty string.
-     * @returns {string} The lowercased type:id key.
-     */
-    function relationshipObjectKey(row) {
-        if (!row || row.header === true || !row.objectType || !row.objectId || row.objectType === "member") {
-            return "";
-        }
-        return String(row.objectType).toLowerCase() + ":" + String(row.objectId).toLowerCase();
-    }
-
-    
-
-    
-
-    
-
-    /**
      * Opens the relationship dialog.
      * The dialog module paints the form. This function supplies the shared host.
      * @param {Element} opener Element that opened the dialog.
@@ -1843,9 +1794,6 @@ window.PluralBridge.members = (function () {
                 revokePreviewObjectUrl(previews[memberId] && previews[memberId].avatarObjectUrl);
             });
             delete memberProfilePreviewsByAccount[accountId];
-        });
-        Object.keys(customRelationshipTypesByAccount).forEach(function (accountId) {
-            delete customRelationshipTypesByAccount[accountId];
         });
     }
 

@@ -3,12 +3,14 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Relationships;
 
 internal interface IRelationshipSessionFactory
 {
     Task<IRelationshipSession> OpenAsync(ClaimsPrincipal user, CancellationToken token);
+    Task<IRelationshipSession> OpenDialogAsync(ClaimsPrincipal user, CancellationToken token);
 }
 internal interface IRelationshipSession : IAsyncDisposable
 {
@@ -18,6 +20,7 @@ internal interface IRelationshipSession : IAsyncDisposable
     Task<RelationshipOtherSelection> ReadOtherAsync(RelationshipOtherReadRequest request, CancellationToken token);
     Task<IReadOnlyList<StoredOutgoingRelationship>> ReadOutgoingAsync(RelationshipEndpoint source, CancellationToken token);
     Task<RelationshipPolicy> ReadDefaultPolicyAsync(CancellationToken token);
+    Task<RelationshipDialogSelection> ReadDialogSelectionAsync(IReadOnlyList<RelationshipEndpoint> occurrences, CancellationToken token);
     Task<RelationshipOtherSelection> SaveOtherAsync(RelationshipOtherSaveRequest request, CancellationToken token);
     Task CommitAsync(CancellationToken token);
     Task RollbackAsync(CancellationToken token);
@@ -27,27 +30,6 @@ internal sealed record StoredOutgoingRelationship(string TargetObjectType, Guid 
 /// <summary>Owns authorization order and transaction completion for all relationship operations.</summary>
 internal sealed class RelationshipGateway(IRelationshipSessionFactory factory, ILogger<RelationshipGateway> logger) : IRelationshipGateway
 {
-    private async Task<T> ExecuteAsync<T>(ClaimsPrincipal user, Func<IRelationshipSession,Task<T>> operation, CancellationToken token)
-    {
-        var session = await factory.OpenAsync(user, token);
-        try
-        {
-            var result = await operation(session);
-            await session.CommitAsync(token);
-            return result;
-        }
-        catch
-        {
-            try { await session.RollbackAsync(CancellationToken.None); }
-            catch (Exception cleanup) { LogCleanup("rollback", cleanup); }
-            throw;
-        }
-        finally
-        {
-            try { await session.DisposeAsync(); }
-            catch (Exception cleanup) { LogCleanup("dispose", cleanup); }
-        }
-    }
     private void LogCleanup(string stage, Exception exception)
         => logger.LogError("Relationship {CleanupStage} failed ({FailureType}); TraceId={TraceId}.", stage,
             exception.GetType().Name, Activity.Current?.TraceId.ToString());
@@ -104,50 +86,55 @@ internal sealed class RelationshipGateway(IRelationshipSessionFactory factory, I
     }
     public async Task<RelationshipDialogSelection> ReadDialogAsync(ClaimsPrincipal user, RelationshipDialogReadRequest request, CancellationToken token)
     {
-        var defaults=await ExecuteAsync(user, session=>session.ReadDefaultPolicyAsync(token), token);
-        var sources=new List<RelationshipDialogSource>();
-        foreach (var source in request.Occurrences!)
+        using var diagnostics = DialogReadDiagnostics.Begin();
+        var total = Stopwatch.StartNew();
+        var outcome = "completed";
+        try
         {
-            RelationshipMyselfSelection myself;
-            IReadOnlyList<StoredOutgoingRelationship> stored;
-            try
-            {
-                (myself, stored)=await ExecuteAsync(user, async session =>
-                {
-                    await session.RequireAsync(source, false, token);
-                    return (await session.ReadMyselfAsync(source, token), await session.ReadOutgoingAsync(source, token));
-                }, token);
-            }
-            catch (RelationshipException error) when (error.Status is 403 or 404) { continue; }
-            catch (SqlException error) when (error.Number is >= 51011 and <= 51016 or 51021 or 51101) { continue; }
-            var outgoing=new List<RelationshipDialogOutgoing>();
-            foreach (var relationship in stored)
-            {
-                foreach (var candidate in request.Occurrences)
-                {
-                    if (candidate.ObjectType!=relationship.TargetObjectType || candidate.ObjectId!=relationship.TargetObjectId) continue;
-                    if (PairErrorSafe(source, candidate) is not null) continue;
-                    try
-                    {
-                        var pair=await ExecuteAsync(user, async session =>
-                        {
-                            await session.RequireAsync(candidate, false, token);
-                            return await session.ReadOtherAsync(new(source, candidate), token);
-                        }, token);
-                        if (pair.AnchorRelationshipId is null || pair.Policy is null) break;
-                        outgoing.Add(new(candidate, pair.RelationshipTypeCode, pair.AnchorRelationshipId.Value, pair.Policy));
-                        break;
-                    }
-                    catch (RelationshipException error) when (error.Status is 403 or 404) { }
-                    catch (SqlException error) when (error.Number is >= 51011 and <= 51016 or 51021 or 51101) { }
-                }
-            }
-            sources.Add(new(source, myself, outgoing));
+            return await ExecuteDialogAsync(user, session => session.ReadDialogSelectionAsync(request.Occurrences!, token), token);
         }
-        return new(sources, defaults);
+        catch
+        {
+            outcome = "failed";
+            throw;
+        }
+        finally
+        {
+            total.Stop();
+            try { diagnostics.Write(logger, total.Elapsed, outcome); }
+            catch (Exception logFailure)
+            {
+                logger.LogError("Dialog read timing log failed ({FailureType}); TraceId={TraceId}.",
+                    logFailure.GetType().Name, Activity.Current?.TraceId.ToString());
+            }
+        }
     }
-    private static string? PairErrorSafe(RelationshipEndpoint source, RelationshipEndpoint target)
-        => RelationshipValidation.PairError(source, target);
+
+    private Task<T> ExecuteDialogAsync<T>(ClaimsPrincipal user, Func<IRelationshipSession, Task<T>> operation, CancellationToken token)
+        => ExecuteOpenedAsync(user, factory.OpenDialogAsync, operation, token);
+    private Task<T> ExecuteAsync<T>(ClaimsPrincipal user, Func<IRelationshipSession, Task<T>> operation, CancellationToken token)
+        => ExecuteOpenedAsync(user, factory.OpenAsync, operation, token);
+    private async Task<T> ExecuteOpenedAsync<T>(ClaimsPrincipal user, Func<ClaimsPrincipal, CancellationToken, Task<IRelationshipSession>> open, Func<IRelationshipSession, Task<T>> operation, CancellationToken token)
+    {
+        var session = await open(user, token);
+        try
+        {
+            var result = await operation(session);
+            await session.CommitAsync(token);
+            return result;
+        }
+        catch
+        {
+            try { await session.RollbackAsync(CancellationToken.None); }
+            catch (Exception cleanup) { LogCleanup("rollback", cleanup); }
+            throw;
+        }
+        finally
+        {
+            try { await session.DisposeAsync(); }
+            catch (Exception cleanup) { LogCleanup("dispose", cleanup); }
+        }
+    }
     public Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user, RelationshipOtherSaveRequest request, CancellationToken token)
         => ExecuteAsync(user, async session =>
         {

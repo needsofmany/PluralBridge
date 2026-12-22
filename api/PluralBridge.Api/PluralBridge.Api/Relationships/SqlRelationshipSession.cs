@@ -3,8 +3,11 @@
 using System.Data;
 using System.Diagnostics;
 using System.Security.Claims;
+using System.Text.Json;
+using Dapper;
 using Microsoft.Data.SqlClient;
 using PluralBridge.Api.Controllers;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Relationships;
 
@@ -17,13 +20,57 @@ internal sealed class SqlRelationshipSessionFactory(IConfiguration configuration
         var connection=new SqlConnection(connectionString);
         try
         {
-            await connection.OpenAsync(token);
-            var account=await AccessContextHelper.ResolveCurrentAccountAsync(connection,user,token);
+            var connectionWatch=Stopwatch.StartNew();
+            try { await connection.OpenAsync(token); }
+            finally
+            {
+                connectionWatch.Stop();
+                DialogReadDiagnostics.RecordConnection(connectionWatch.Elapsed);
+            }
+            var account=await DialogReadDiagnostics.MeasureSqlAsync("account_resolve",
+                () => AccessContextHelper.ResolveCurrentAccountAsync(connection,user,token));
             if (account is null || !account.AccountStatus.IsActive)
                 throw new RelationshipException(401,"The signed-in account could not be resolved.");
-            await AnchorMemberProfileSave.CreateGraphTablesAsync(connection,token);
+            DialogReadDiagnostics.RememberAccount(account.AccountId);
+            await DialogReadDiagnostics.MeasureSqlAsync("graph_tables",
+                () => AnchorMemberProfileSave.CreateGraphTablesAsync(connection,token));
             var transaction=(SqlTransaction)await connection.BeginTransactionAsync(token);
+            DialogReadDiagnostics.BeginTransaction();
             return new SqlRelationshipSession(connection,transaction,account.AccountId);
+        }
+        catch
+        {
+            try { await connection.DisposeAsync(); }
+            catch (Exception cleanup)
+            {
+                logger.LogError("Relationship connection cleanup failed ({FailureType}); TraceId={TraceId}.",
+                    cleanup.GetType().Name,Activity.Current?.TraceId.ToString());
+            }
+            throw;
+        }
+    }
+
+    public async Task<IRelationshipSession> OpenDialogAsync(ClaimsPrincipal user, CancellationToken token)
+    {
+        var connectionString=configuration.GetConnectionString(Globals.connectionString);
+        if (string.IsNullOrWhiteSpace(connectionString)) throw new RelationshipException(500,"The database connection is not configured.");
+        var connection=new SqlConnection(connectionString);
+        try
+        {
+            var connectionWatch=Stopwatch.StartNew();
+            try { await connection.OpenAsync(token); }
+            finally
+            {
+                connectionWatch.Stop();
+                DialogReadDiagnostics.RecordConnection(connectionWatch.Elapsed);
+            }
+            var accountIdValue=user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(accountIdValue, out var accountId))
+                throw new RelationshipException(401,"The signed-in account could not be resolved.");
+            DialogReadDiagnostics.RememberAccount(accountId);
+            var transaction=(SqlTransaction)await connection.BeginTransactionAsync(token);
+            DialogReadDiagnostics.BeginTransaction();
+            return new SqlRelationshipSession(connection,transaction,accountId);
         }
         catch
         {
@@ -172,10 +219,14 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
             WHERE c.object_id=OBJECT_ID(N'dbo.pb_anchor_relationships')
               AND c.name IN (N'VisibilityMode',N'VisibilityTypeId',N'PermissionMode',N'PermissionCode');
             """,connection,transaction);
-        var definitions=new Dictionary<string,string?>(StringComparer.Ordinal);
-        await using var reader=await command.ExecuteReaderAsync(token);
-        while (await reader.ReadAsync(token))
-            definitions[reader.GetString(0)]=reader.IsDBNull(1)?null:reader.GetString(1);
+        var definitions=await DialogReadDiagnostics.MeasureSqlAsync("defaults", async () =>
+        {
+            var found=new Dictionary<string,string?>(StringComparer.Ordinal);
+            await using var reader=await command.ExecuteReaderAsync(token);
+            while (await reader.ReadAsync(token))
+                found[reader.GetString(0)]=reader.IsDBNull(1)?null:reader.GetString(1);
+            return found;
+        });
         return PolicyFromDatabaseDefaults(definitions);
     }
     internal static RelationshipPolicy PolicyFromDatabaseDefaults(IReadOnlyDictionary<string,string?> definitions)
@@ -216,11 +267,155 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
         Text(command,"@ExpectedRelationshipTypeCode",request.Expected.RelationshipTypeCode); Policy(command,request.Expected.Policy,"Expected");
         return await ReadOtherResult(command,token);
     }
-    public Task CommitAsync(CancellationToken token)=>transaction.CommitAsync(token);
-    public Task RollbackAsync(CancellationToken token)=>transaction.RollbackAsync(token);
+    public async Task<RelationshipDialogSelection> ReadDialogSelectionAsync(IReadOnlyList<RelationshipEndpoint> occurrences, CancellationToken token)
+    {
+        var payload = JsonSerializer.Serialize(occurrences.Select((occurrence, index) => new
+        {
+            occurrenceIndex = index,
+            objectType = occurrence.ObjectType,
+            objectId = occurrence.ObjectId,
+            anchorObjectType = occurrence.AnchorObjectType,
+            anchorObjectId = occurrence.AnchorObjectId,
+            branch = occurrence.Branch
+        }));
+
+        DialogDefaultRow defaults;
+        List<DialogSourceRow> sourceRows;
+        List<DialogOutgoingRow> outgoingRows;
+        List<RelationshipDialogTreeRow> relationshipRows;
+        var authorizationWatch = Stopwatch.StartNew();
+        try
+        {
+            (defaults, sourceRows, outgoingRows, relationshipRows) = await DialogReadDiagnostics.MeasureSqlAsync("dialog_read", async () =>
+            {
+                await using var grid = await connection.QueryMultipleAsync(new CommandDefinition(
+                    """
+                    EXEC dbo.pb_read_relationship_dialog @AccountId = @AccountId, @Occurrences = @Occurrences;
+                    EXEC dbo.pb_show_tree_relationship_rows_for_account @AccountId = @AccountId;
+                    """,
+                    new { AccountId = accountId, Occurrences = payload },
+                    transaction,
+                    commandType: CommandType.Text,
+                    cancellationToken: token));
+                var defaultRow = await grid.ReadSingleAsync<DialogDefaultRow>();
+                var sourcesRead = (await grid.ReadAsync<DialogSourceRow>()).AsList();
+                var outgoingRead = (await grid.ReadAsync<DialogOutgoingRow>()).AsList();
+                var relationshipRead = (await grid.ReadAsync<RelationshipDialogTreeRow>()).AsList();
+                return (defaultRow, sourcesRead, outgoingRead, relationshipRead);
+            });
+        }
+        catch (SqlException error) when (error.Number == 51401)
+        {
+            throw new RelationshipException(401, "The signed-in account could not be resolved.");
+        }
+        authorizationWatch.Stop();
+        DialogReadDiagnostics.RecordAuthorization(authorizationWatch.Elapsed);
+
+        var assemblyWatch = Stopwatch.StartNew();
+        var outgoingBySource = outgoingRows
+            .GroupBy(row => row.SourceOccurrenceIndex)
+            .ToDictionary(group => group.Key, group => group.ToList());
+        var sources = new List<RelationshipDialogSource>();
+        foreach (var row in sourceRows)
+        {
+            if (row.OccurrenceIndex < 0 || row.OccurrenceIndex >= occurrences.Count)
+                throw new InvalidOperationException("Dialog read returned an unknown source occurrence.");
+            var source = occurrences[row.OccurrenceIndex];
+            if (source.ObjectType != row.ObjectType || source.ObjectId != row.ObjectId)
+                throw new InvalidOperationException("Dialog read returned a source occurrence that does not match the request.");
+            var outgoing = new List<RelationshipDialogOutgoing>();
+            if (outgoingBySource.TryGetValue(row.OccurrenceIndex, out var sourceOutgoing))
+            {
+                foreach (var item in sourceOutgoing)
+                {
+                    if (item.TargetOccurrenceIndex < 0 || item.TargetOccurrenceIndex >= occurrences.Count)
+                        throw new InvalidOperationException("Dialog read returned an unknown target occurrence.");
+                    outgoing.Add(new(
+                        occurrences[item.TargetOccurrenceIndex],
+                        item.RelationshipTypeCode,
+                        item.AnchorRelationshipId,
+                        new RelationshipPolicy(item.VisibilityMode, item.VisibilityTypeId, item.PermissionMode, item.PermissionCode)));
+                }
+            }
+            sources.Add(new(
+                source,
+                new RelationshipMyselfSelection(
+                    row.ObjectType, row.ObjectId, row.ObjectName, row.IsEvolving, row.IsUnknown, row.IsArchived,
+                    new RelationshipPolicy(row.VisibilityMode, row.VisibilityTypeId, row.PermissionMode, row.PermissionCode)),
+                outgoing));
+        }
+        var visibleRows = FilterDialogTreeRows(sources, relationshipRows);
+        assemblyWatch.Stop();
+        DialogReadDiagnostics.RecordAssembly(assemblyWatch.Elapsed);
+        return new(sources, new RelationshipPolicy(defaults.VisibilityMode, defaults.VisibilityTypeId, defaults.PermissionMode, defaults.PermissionCode))
+        {
+            RelationshipRows = visibleRows
+        };
+    }
+
+    // The peer procedure is account-scoped. The dialog's existing authorization also
+    // limits the result to objects with at least one readable occurrence in this request.
+    internal static IReadOnlyList<RelationshipDialogTreeRow> FilterDialogTreeRows(
+        IEnumerable<RelationshipDialogSource> sources, IEnumerable<RelationshipDialogTreeRow> rows)
+    {
+        var readable = sources.Select(item => (item.Source.ObjectType, item.Source.ObjectId)).ToHashSet();
+        return rows.Where(row => readable.Contains((row.ObjectType, row.ObjectId)) &&
+            (row.OtherObjectId is null || readable.Contains((row.OtherObjectType, row.OtherObjectId.Value))))
+            .ToList();
+    }
+
+    private sealed class DialogDefaultRow
+    {
+        public string? VisibilityMode { get; set; }
+        public int? VisibilityTypeId { get; set; }
+        public string? PermissionMode { get; set; }
+        public string? PermissionCode { get; set; }
+    }
+
+    private sealed class DialogSourceRow
+    {
+        public int OccurrenceIndex { get; set; }
+        public string ObjectType { get; set; } = "";
+        public Guid ObjectId { get; set; }
+        public string? ObjectName { get; set; }
+        public bool IsEvolving { get; set; }
+        public bool IsUnknown { get; set; }
+        public bool IsArchived { get; set; }
+        public string? VisibilityMode { get; set; }
+        public int? VisibilityTypeId { get; set; }
+        public string? PermissionMode { get; set; }
+        public string? PermissionCode { get; set; }
+    }
+
+    private sealed class DialogOutgoingRow
+    {
+        public int SourceOccurrenceIndex { get; set; }
+        public int TargetOccurrenceIndex { get; set; }
+        public string RelationshipTypeCode { get; set; } = "";
+        public Guid AnchorRelationshipId { get; set; }
+        public string? VisibilityMode { get; set; }
+        public int? VisibilityTypeId { get; set; }
+        public string? PermissionMode { get; set; }
+        public string? PermissionCode { get; set; }
+    }
+
+    public async Task CommitAsync(CancellationToken token)
+    {
+        try { await DialogReadDiagnostics.MeasureSqlAsync("commit", () => transaction.CommitAsync(token)); }
+        finally { DialogReadDiagnostics.EndTransaction(); }
+    }
+    public async Task RollbackAsync(CancellationToken token)
+    {
+        try { await DialogReadDiagnostics.MeasureSqlAsync("rollback", () => transaction.RollbackAsync(token)); }
+        finally { DialogReadDiagnostics.EndTransaction(); }
+    }
     public async ValueTask DisposeAsync()
     {
         try { await transaction.DisposeAsync(); }
-        finally { await connection.DisposeAsync(); }
+        finally
+        {
+            DialogReadDiagnostics.EndTransaction();
+            await connection.DisposeAsync();
+        }
     }
 }

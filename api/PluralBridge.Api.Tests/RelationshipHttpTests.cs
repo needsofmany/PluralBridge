@@ -153,7 +153,14 @@ public sealed class RelationshipHttpTests
     }
     [Fact] public async Task DialogReadReturnsTheCombinedPayload()
     {
-        var gateway=new Gateway { DialogResult=new([new(RelationshipApiTests.Source,new("member",RelationshipApiTests.Annie,"Annie",false,false,false,RelationshipApiTests.Private),[new(RelationshipApiTests.Target,"friend",Guid.NewGuid(),RelationshipApiTests.Private)])],RelationshipApiTests.Inherited) };
+        var relationshipId=Guid.NewGuid();
+        var gateway=new Gateway { DialogResult=new([new(RelationshipApiTests.Source,new("member",RelationshipApiTests.Annie,"Annie",false,false,false,RelationshipApiTests.Private),[new(RelationshipApiTests.Target,"friend",relationshipId,RelationshipApiTests.Private)])],RelationshipApiTests.Inherited)
+        {
+            RelationshipRows=[new() { ObjectType="member", ObjectId=RelationshipApiTests.Annie,
+                OtherObjectType="member", OtherObjectId=RelationshipApiTests.Zoe, IsIncoming=false,
+                AnchorRelationshipId=relationshipId, RelationshipTypeCode="friend", FieldName="friend",
+                OtherObjectName="Zoe", LabelText="friend->Zoe", RelationshipRowRank=1 }]
+        } };
         await using var factory=new Factory(gateway);
         using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost")});
         client.DefaultRequestHeaders.Add("X-Relationship-Test","1");
@@ -165,6 +172,13 @@ public sealed class RelationshipHttpTests
         var selection=json.RootElement.GetProperty("selection");
         Assert.Equal("friend",selection.GetProperty("sources")[0].GetProperty("outgoing")[0].GetProperty("relationshipTypeCode").GetString());
         Assert.Equal("inherit",selection.GetProperty("newRelationshipPolicy").GetProperty("visibilityMode").GetString());
+        var relationship=selection.GetProperty("relationshipRows")[0];
+        Assert.Equal(RelationshipApiTests.Annie,relationship.GetProperty("objectId").GetGuid());
+        Assert.Equal(RelationshipApiTests.Zoe,relationship.GetProperty("otherObjectId").GetGuid());
+        Assert.Equal(relationshipId,relationship.GetProperty("anchorRelationshipId").GetGuid());
+        Assert.Equal("friend->Zoe",relationship.GetProperty("labelText").GetString());
+        Assert.False(relationship.GetProperty("isIncoming").GetBoolean());
+        Assert.Equal(1L,relationship.GetProperty("relationshipRowRank").GetInt64());
     }
     [Fact] public async Task UnauthenticatedDialogReadNeverReachesGateway()
     {

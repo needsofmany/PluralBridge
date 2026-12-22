@@ -1,0 +1,308 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const script = fs.readFileSync(path.join(__dirname, '../src/js/relationship-dialog.js'), 'utf8');
+const policyScript = fs.readFileSync(path.join(__dirname, '../src/js/policy-dropdown.js'), 'utf8');
+const treeScript = fs.readFileSync(path.join(__dirname, '../src/js/dialog-tree.js'), 'utf8');
+
+// Host/DOM adapter: intentionally small; exercises the actual dialog event handlers and
+// policy choice definitions without a browser or database.
+class Node {
+    constructor(tag) {
+        this.tag = tag; this.children = []; this.dataset = {}; this.className = ''; this.listeners = {};
+        this.attrs = {}; this.open = false; this.disabled = false; this.hidden = false;
+        this.style = { setProperty: (key, value) => { this.style[key] = value; } };
+        this.classList = {
+            contains: key => this.className.split(/\s+/).includes(key),
+            add: key => this.classList.toggle(key, true),
+            toggle: (key, force) => {
+                const classes = new Set(this.className.split(/\s+/).filter(Boolean));
+                if (force) classes.add(key); else classes.delete(key);
+                this.className = Array.from(classes).join(' ');
+            }
+        };
+    }
+    append(...nodes) { for (const node of nodes) this.appendChild(node); }
+    appendChild(node) { node.parentElement = this; this.children.push(node); return node; }
+    setAttribute(key, value) {
+        this.attrs[key] = String(value);
+        if (key === 'class') this.className = String(value);
+        if (key === 'data-path-key') this.dataset.pathKey = String(value);
+    }
+    getAttribute(key) { return this.attrs[key] ?? null; }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+    contains(node) { return this === node || this.children.some(child => child.contains(node)); }
+    removeAttribute(key) { delete this.attrs[key]; }
+    addEventListener(key, fn) { this.listeners[key] = fn; }
+    querySelectorAll(selector) {
+        const match = node => selector.startsWith('.') ? node.classList.contains(selector.slice(1)) : node.tag === selector;
+        return this.children.flatMap(node => [...(match(node) ? [node] : []), ...node.querySelectorAll(selector)]);
+    }
+    focus() {}
+    remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(n => n !== this); }
+    close() { this.open = false; }
+    showModal() { this.initialFlags = this.querySelectorAll('input').map(node => [node.name, node.checked]); this.open = true; }
+}
+
+const inherit = {visibilityMode:'inherit',visibilityTypeId:null,permissionMode:'inherit',permissionCode:null};
+const explicit = {visibilityMode:'explicit',visibilityTypeId:2,permissionMode:'explicit',permissionCode:'editor'};
+const row = (objectType, objectId, pathKey, parentPathKey = null) => ({objectType, objectId, pathKey, parentPathKey, anchorName:objectId, nodeLabel:objectId+' (old inline suffix)'});
+const a = row('system','A','a'), b = row('system','B','b'), c = row('system','C','c'), d = row('system','D','d');
+const group = row('group','G','g','a'), m = row('member','M','m','a'), mAlias = row('member','M','mg','g'), n = row('member','N','n','b'), nAlias = row('member','N','ng','g');
+const allRows = [a,b,c,d,group,m,mAlias,n,nAlias];
+const endpoint = r => {
+    const anchor = r.objectType === 'member' ? allRows.find(p => p.pathKey === r.parentPathKey) : r;
+    const branch = anchor === group ? 'group:G,system:A' : anchor.objectType + ':' + anchor.objectId;
+    return {objectType:r.objectType,objectId:r.objectId,anchorObjectType:anchor.objectType,anchorObjectId:anchor.objectId,branch};
+};
+const outgoing = (target, type, policy = explicit) => ({target:endpoint(target),relationshipTypeCode:type,anchorRelationshipId:'rel-'+type+'-'+target.objectId,policy});
+const source = (r, edges = []) => ({source:endpoint(r),myself:{objectType:r.objectType,objectId:r.objectId,objectName:r.objectId,isEvolving:r===a,isUnknown:false,isArchived:r===b,policy:r===a?explicit:inherit},outgoing:edges});
+const detail = (r, other, labelText, relationshipRowRank, isIncoming=false) => ({objectType:r.objectType,objectId:r.objectId,otherObjectType:other?.objectType??null,otherObjectId:other?.objectId??null,labelText,relationshipRowRank,isIncoming,anchorRelationshipId:other?'rel-'+labelText.split(/->|<-/)[0]+'-'+(isIncoming?r:other).objectId:null});
+function fixture() {
+    return {selection:{newRelationshipPolicy:inherit,sources:[source(a,[outgoing(b,'related')]),source(b,[outgoing(c,'sibling'),outgoing(a,'associated')]),source(c),source(group),source(m,[outgoing(n,'friend')]),source(mAlias,[outgoing(n,'friend')]),source(n),source(nAlias)],
+        relationshipRows:[detail(a,b,'related->B',2),detail(a,b,'associated<-B',1,true),detail(b,a,'related<-A',1,true),detail(b,c,'sibling->C',2),detail(b,a,'associated->A',3),detail(c,b,'sibling<-B',1,true),detail(m,n,'friend->N',1),detail(n,m,'friend<-M',1,true)]}};
+}
+function setup(initial = a) {
+    const body = new Node('body'), alerts = [], menus = [], renders = {};
+    let resolve, reject, requestSignal, requestBody, count = 0, account = 'acct', dialog, controller;
+    const window = {alert: msg => alerts.push(msg), PluralBridge:{apiClient:{readRelationshipDialog: (request, signal) => {
+        count++; requestBody=request; requestSignal=signal; return new Promise((res,rej)=>{resolve=res;reject=rej;});
+    }}}};
+    const context = vm.createContext({window, document:{body,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)}, AbortController});
+    vm.runInContext(policyScript, context); vm.runInContext(treeScript, context); vm.runInContext(script, context);
+    const treeModule = window.PluralBridge.dialogTree;
+    const host = {
+        readMapSnapshot:()=>({rows:allRows,accountId:'acct',selectedPathKey:initial?.pathKey}), currentAccountId:()=>account,
+        containingAnchor:()=>initial,createTreeExpansion:rows=>{const expansion=treeModule.createTreeExpansion(rows);treeModule.setTreeFullyOpen(expansion,true);return expansion;},setOpener(){},setController:c=>controller=c,setDialog:d=>dialog=d,
+        closeDialog(){controller.abort();dialog.close();dialog.remove();}, policyChoices:window.PluralBridge.policyDropdown.policyChoices,
+        createPolicyDropdown(options){const root=new Node('div'), button=new Node('button'), value=new Node('span');value.className='member-policy-value';root.append(button,value);
+            const menu={root,options,value,button,refresh(){value.textContent=options.getValue();},close(){}};menus.push(menu);return menu;},
+        renderDialogTree(tree,rows,exp,options){renders[tree.attrs['aria-label']]=(renders[tree.attrs['aria-label']]||0)+1;
+            treeModule.renderDialogTree(tree,rows,exp,options);
+        }
+    };
+    window.PluralBridge.relationshipDialog.present(host,null);
+    const buttons=()=>dialog.querySelectorAll('button');
+    const input=key=>dialog.querySelectorAll('input').find(n=>n.name===key||n.value===key);
+    const tree=side=>dialog.querySelectorAll('.member-relationship-tree')[side==='source'?0:1];
+    const treeButton=(side,key)=>tree(side).querySelectorAll('.member-system-node-button').find(n=>n.dataset.pathKey===key);
+    return {body,alerts,menus,dialog,host,resolve,reject,requestSignal,requestBody,renders,changeAccount:()=>account='new',count:()=>count,
+        tab:t=>buttons().find(n=>n.textContent===t).listeners.click(),select:(side,key)=>treeButton(side,key).listeners.click(),tree,treeButton,input,
+        edit:(key,value)=>{const node=input(key);node.checked=value;node.listeners.change();},policy:(tab,kind,value)=>menus[(tab==='myself'?0:2)+(kind==='visibility'?0:1)].options.setValue(value),
+        value:(tab,kind)=>menus[(tab==='myself'?0:2)+(kind==='visibility'?0:1)].options.getValue(),
+        policyDisabled:(tab,kind)=>menus[(tab==='myself'?0:2)+(kind==='visibility'?0:1)].button.disabled,
+        status:()=>dialog.querySelectorAll('.member-add-dialog-status')[0].textContent,
+        save:()=>buttons().find(n=>n.textContent==='Save'),cancel:()=>buttons().find(n=>n.textContent==='Cancel').listeners.click(),
+        toggle:side=>dialog.querySelectorAll('.member-relationship-tree-visibility')[side==='source'?0:1],
+        details:(side,key)=>tree(side).querySelectorAll('.member-relationship-tree-line').filter(n=>n.dataset.endpointPathKey===key),
+        expand:(side,key)=>tree(side).querySelectorAll('.member-system-tree-toggle').find(n=>n.dataset.pathKey===key).listeners.click(),treeModule};
+}
+const flush = () => new Promise(resolve=>setImmediate(resolve));
+async function opened(initial = a, payload = fixture()) {const s=setup(initial);s.resolve(payload);await flush();assert.equal(s.dialog.open,true,s.alerts.join(';'));return s;}
+const selected = (s,side,key) => s.treeButton(side,key).classList.contains('is-active');
+const dirty = n => n.classList.contains('pb-control-modified');
+const rowDirty = n => n.classList.contains('is-relationship-dirty');
+const relationshipLine = (s,side,key,label) => s.details(side,key).find(n=>n.textContent===label);
+const assertNoRectangles = s => assert.equal(s.dialog.querySelectorAll('.pb-control-modified').length,0);
+
+test('directional dirty relationship colors both endpoints in both trees without affecting the reverse edge',async()=>{
+    const s=await opened();s.tab('Another');s.edit('sibling',true);
+    for(const side of ['source','target']){
+        assert.equal(rowDirty(s.treeButton(side,'a')),true);
+        assert.equal(rowDirty(s.treeButton(side,'b')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','related->B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','related<-A')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','associated<-B')),false);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','associated->A')),false);
+    }
+    assertNoRectangles(s);s.select('source','b');s.select('target','a');s.policy('another','visibility','3');
+    assert.equal(rowDirty(relationshipLine(s,'source','a','associated<-B')),true);
+    s.policy('another','visibility','2');assert.equal(rowDirty(relationshipLine(s,'source','a','associated<-B')),false);
+    s.select('source','a');s.edit('related',true);
+    assert.equal(rowDirty(relationshipLine(s,'source','a','related->B')),false);assertNoRectangles(s);
+});
+test('dirty relationship color survives hiding, re-expanding, navigation and staged removal',async()=>{
+    const s=await opened(m);s.tab('Another');s.policy('another','permission','viewer');
+    for(const side of ['source','target'])for(const key of ['m','mg'])assert.equal(rowDirty(relationshipLine(s,side,key,'friend->N')),true);
+    s.toggle('source').listeners.click();assert.equal(s.details('source','m').length,0);s.toggle('source').listeners.click();
+    assert.equal(rowDirty(relationshipLine(s,'source','mg','friend->N')),true);
+    s.expand('source','a');s.expand('source','a');assert.equal(rowDirty(relationshipLine(s,'source','m','friend->N')),true);
+    s.edit('none',true);assert.equal(rowDirty(relationshipLine(s,'target','n','friend<-M')),true);
+    s.select('source','mg');s.edit('friend',true);s.policy('another','permission','editor');
+    assert.equal(rowDirty(relationshipLine(s,'target','ng','friend<-M')),false);assertNoRectangles(s);
+});
+test('Myself drafts color the anchor or member name in both trees until fully reverted',async()=>{
+    const s=await opened(m);s.edit('unknown',true);s.policy('myself','permission','viewer');
+    for(const side of ['source','target'])for(const key of ['m','mg'])assert.equal(rowDirty(s.treeButton(side,key)),true);
+    s.select('source','a');assert.equal(rowDirty(s.treeButton('source','a')),false);assertNoRectangles(s);
+    s.select('source','mg');s.edit('unknown',false);assert.equal(rowDirty(s.treeButton('source','m')),true);
+    s.policy('myself','permission','inherit');assert.equal(rowDirty(s.treeButton('source','m')),false);assertNoRectangles(s);
+});
+test('new pair marks both endpoint names without synthesizing relationship rows before Step 5',async()=>{
+    const s=await opened();s.tab('Another');s.select('target','c');s.edit('associated',true);
+    assert.equal(hasUnsaved(s),true);assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,4);assertNoRectangles(s);
+    for(const side of ['source','target'])for(const key of ['a','c'])assert.equal(rowDirty(s.treeButton(side,key)),true);
+    assert.equal(s.details('source','a').length,2);s.edit('none',true);assert.equal(hasUnsaved(s),false);
+    assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,0);
+});
+test('C to B new relationship and B to C existing relationship both keep endpoint names red until all edits revert',async()=>{
+    const s=await opened(c);s.tab('Another');s.select('target','b');s.edit('associated',true);
+    for(const side of ['source','target'])for(const key of ['b','c'])assert.equal(rowDirty(s.treeButton(side,key)),true);
+    assert.equal(s.treeButton('target','c').disabled,true);
+    assert.equal(rowDirty(relationshipLine(s,'source','b','sibling->C')),false);
+    s.select('source','b');s.select('target','c');s.edit('associated',true);
+    for(const side of ['source','target']){
+        assert.equal(rowDirty(relationshipLine(s,side,'b','sibling->C')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'c','sibling<-B')),true);
+    }
+    s.edit('sibling',true);assert.equal(rowDirty(s.treeButton('source','b')),true);
+    s.select('source','c');s.select('target','b');s.edit('none',true);
+    assert.equal(s.dialog.querySelectorAll('.is-relationship-dirty').length,0);
+});
+test('stored relationship identity matches both rows even when direction property is absent',async()=>{
+    const payload=fixture();for(const r of payload.selection.relationshipRows)delete r.isIncoming;
+    const s=await opened(a,payload);s.tab('Another');s.edit('sibling',true);
+    for(const side of ['source','target']){
+        assert.equal(rowDirty(relationshipLine(s,side,'a','related->B')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'b','related<-A')),true);
+        assert.equal(rowDirty(relationshipLine(s,side,'a','associated<-B')),false);
+    }
+});
+const unsaved = s => s.dialog.querySelectorAll('.member-card-unsaved-indicator')[0];
+const hasUnsaved = s => {
+    const indicator=unsaved(s), visible=indicator.classList.contains('is-visible');
+    assert.equal(indicator.getAttribute('aria-hidden'),String(!visible));
+    return visible;
+};
+
+test('dialog footer order and indicator remain clean during navigation and tree visibility changes',async()=>{
+    const s=await opened();
+    const footer=s.dialog.querySelectorAll('.member-add-dialog-actions')[0];
+    assert.deepEqual(footer.children.map(n=>n.textContent),['Unsaved changes','Cancel','Save']);
+    assert.equal(hasUnsaved(s),false);assert.equal(s.save().disabled,true);
+    s.tab('Another');s.select('target','c');s.select('source','b');s.select('target','a');
+    s.toggle('source').listeners.click();s.expand('target','a');s.tab('Myself');
+    assert.equal(hasUnsaved(s),false);
+});
+test('global indicator follows all object drafts and clears only when the last change is reverted',async()=>{
+    const s=await opened();s.edit('unknown',true);assert.equal(hasUnsaved(s),true);
+    s.select('source','b');assert.equal(hasUnsaved(s),true);assert.equal(dirty(s.input('unknown')),false);
+    s.policy('myself','visibility','1');s.select('source','a');s.edit('unknown',false);
+    assert.equal(hasUnsaved(s),true);s.select('source','b');s.policy('myself','visibility','inherit');
+    assert.equal(hasUnsaved(s),false);assert.equal(s.save().disabled,true);s.cancel();assert.equal(s.dialog.open,false);
+    const fresh=await opened();assert.equal(hasUnsaved(fresh),false);
+});
+test('existing pair changes and object changes are aggregated across both tabs and sources',async()=>{
+    const s=await opened();s.edit('unknown',true);s.tab('Another');s.edit('sibling',true);
+    s.policy('another','visibility','3');s.select('target','c');assert.equal(hasUnsaved(s),true);
+    s.select('source','b');s.select('target','a');assert.equal(hasUnsaved(s),true);
+    s.select('source','a');s.select('target','b');s.edit('related',true);assert.equal(hasUnsaved(s),true);
+    s.policy('another','visibility','2');assert.equal(hasUnsaved(s),true);
+    s.tab('Myself');s.edit('unknown',false);assert.equal(hasUnsaved(s),false);
+});
+test('cancelled new relationship is clean; removal and existing policy changes are dirty',async()=>{
+    const s=await opened();s.tab('Another');s.select('target','c');s.edit('associated',true);
+    s.policy('another','permission','manager');assert.equal(hasUnsaved(s),true);
+    s.edit('none',true);assert.equal(hasUnsaved(s),false);
+    s.edit('associated',true);assert.equal(s.value('another','permission'),'manager');assert.equal(hasUnsaved(s),true);
+    s.edit('none',true);s.select('target','b');s.edit('none',true);assert.equal(hasUnsaved(s),true);
+    s.edit('related',true);assert.equal(hasUnsaved(s),false);
+    s.policy('another','permission','viewer');assert.equal(hasUnsaved(s),true);
+    s.policy('another','permission','editor');assert.equal(hasUnsaved(s),false);
+});
+test('duplicate member occurrences share the same dirty state',async()=>{
+    const s=await opened(m);s.edit('unknown',true);s.select('source','mg');
+    assert.equal(hasUnsaved(s),true);s.edit('unknown',false);assert.equal(hasUnsaved(s),false);
+    s.tab('Another');s.edit('related',true);s.select('target','ng');
+    assert.equal(hasUnsaved(s),true);s.edit('friend',true);assert.equal(hasUnsaved(s),false);
+});
+
+test('initial read finishes before modal visibility; only one API call; Save disabled', async()=>{
+    const s=setup();assert.equal(s.dialog.open,false);assert.equal(s.body.children.length,0);assert.equal(s.count(),1);
+    assert.equal(s.requestBody.occurrences.length,allRows.length);s.resolve(fixture());await flush();
+    assert.equal(s.dialog.open,true);assert.equal(s.dialog.initialFlags.find(([name])=>name==='evolving')[1],true);
+    assert.equal(s.value('myself','permission'),'editor');assert.equal(s.tree('target').inert,true);assert.equal(s.save().disabled,true);
+    assert.equal(selected(s,'target','b'),false);s.tab('Another');assert.equal(selected(s,'target','b'),true);assert.equal(s.input('related').checked,true);assert.equal(s.count(),1);
+});
+test('Myself changes and policies survive source/target/tab transitions without contaminating another source',async()=>{
+    const s=await opened();s.edit('unknown',true);s.policy('myself','permission','viewer');assert.equal(rowDirty(s.treeButton('source','a')),true);assertNoRectangles(s);
+    s.select('source','b');assert.equal(s.input('archived').checked,true);assert.equal(s.input('unknown').checked,false);assert.equal(s.value('myself','permission'),'inherit');
+    s.tab('Another');assert.equal(s.input('none').disabled,true);s.select('target','c');assert.equal(s.input('sibling').checked,true);
+    s.select('source','a');assert.equal(s.input('related').checked,true);s.tab('Myself');assert.equal(s.input('unknown').checked,true);assert.equal(s.value('myself','permission'),'viewer');
+    s.edit('unknown',false);assert.equal(dirty(s.input('unknown')),false);s.policy('myself','permission','editor');assert.equal(dirty(s.menus[1].root),false);assert.equal(s.count(),1);
+});
+test('zero, one, multiple outgoing; selection and pair draft restoration; direction independent',async()=>{
+    const s=await opened();s.tab('Another');assert.equal(s.input('related').checked,true);s.edit('sibling',true);s.policy('another','visibility','3');
+    s.select('target','c');assert.equal(s.input('none').checked,true);assert.equal(s.policyDisabled('another','visibility'),true);
+    s.edit('associated',true);s.policy('another','permission','manager');assert.equal(s.policyDisabled('another','visibility'),false);
+    s.select('source','b');assert.match(s.status(),/sibling.*associated/);assert.equal(s.input('related').checked,false);assert.equal(s.input('none').disabled,true);
+    s.select('target','a');assert.equal(s.input('associated').checked,true);assert.equal(s.value('another','permission'),'editor');
+    s.select('source','c');assert.match(s.status(),/No outgoing relationship/);assert.equal(s.input('none').disabled,true);
+    s.select('source','a');assert.equal(selected(s,'target','c'),true);assert.equal(s.input('associated').checked,true);assert.equal(s.value('another','permission'),'manager');
+    s.select('target','b');assert.equal(s.input('sibling').checked,true);assert.equal(s.value('another','visibility'),'3');
+    s.edit('related',true);s.policy('another','visibility','2');assert.equal(dirty(s.input('related')),false);assert.equal(dirty(s.menus[2].root),false);
+    s.edit('none',true);assert.equal(s.policyDisabled('another','permission'),true);s.edit('related',true);assert.equal(s.value('another','visibility'),'2');assert.equal(s.count(),1);
+});
+test('member occurrences share their directional object pair draft; unreadable and incompatible targets cannot be chosen',async()=>{
+    const s=await opened(m);s.tab('Another');assert.equal(s.input('friend').checked,true);assert.equal(selected(s,'target','n'),true);
+    assert.equal(s.treeButton('source','d').disabled,true);assert.equal(s.treeButton('target','d').disabled,true);assert.equal(s.treeButton('target','m').disabled,true);assert.equal(s.treeButton('target','mg').disabled,true);assert.equal(s.treeButton('target','a').disabled,true);
+    s.select('target','ng');assert.equal(s.input('friend').checked,true);s.edit('related',true);s.select('target','n');assert.equal(s.input('related').checked,true);
+    s.select('source','mg');assert.equal(s.input('related').checked,true);s.select('source','d');assert.equal(selected(s,'source','mg'),true);s.select('target','a');assert.equal(selected(s,'target','n'),true);
+    s.tab('Myself');assert.equal(s.tree('target').inert,true);s.select('target','ng');s.tab('Another');assert.equal(selected(s,'target','n'),true);assert.equal(s.count(),1);
+});
+test('disabled and invalid options cannot mutate the model',async()=>{
+    const s=await opened();s.tab('Another');s.edit('friend',true);assert.equal(s.input('related').checked,true);s.policy('another','visibility','4');assert.equal(s.value('another','visibility'),'2');
+    s.edit('none',true);s.policy('another','permission','owner');assert.equal(s.value('another','permission'),'editor');s.tab('Myself');s.policy('another','permission','owner');assert.equal(s.value('another','permission'),'editor');
+});
+test('API rejection, malformed payload, unreadable initial source and cancelled/account-switched requests never show a partial modal',async()=>{
+    const failed=setup();failed.reject(new Error('failed'));await flush();assert.equal(failed.dialog.open,false);assert.match(failed.alerts[0],/failed/);
+    const malformed=setup();malformed.resolve({selection:{sources:[]}});await flush();assert.equal(malformed.dialog.open,false);assert.equal(malformed.alerts.length,1);
+    const denied=setup(d);denied.resolve(fixture());await flush();assert.equal(denied.dialog.open,false);assert.match(denied.alerts[0],/unavailable/);
+    const cancelled=setup();cancelled.host.closeDialog();assert.equal(cancelled.requestSignal.aborted,true);cancelled.resolve(fixture());await flush();assert.equal(cancelled.dialog.open,false);assert.equal(cancelled.alerts.length,0);
+    const switched=setup();switched.changeAccount();switched.resolve(fixture());await flush();assert.equal(switched.dialog.open,false);assert.equal(switched.alerts.length,0);
+});
+test('unset existing relationship policy is reported without inventing defaults',async()=>{
+    const data=fixture();data.selection.sources[0].outgoing[0].policy={...inherit,visibilityMode:'unset'};
+    const s=await opened(a,data);s.tab('Another');assert.match(s.status(),/unset policy/);assert.equal(s.input('none').disabled,true);assert.equal(s.policyDisabled('another','visibility'),true);
+    s.select('target','c');assert.equal(s.input('none').checked,true);assert.equal(s.value('another','visibility'),'inherit');
+});
+test('no initial source can select a readable source; ordinary changes do not rebuild trees',async()=>{
+    const s=await opened(null);assert.equal(s.input('evolving').disabled,true);s.select('source','a');assert.equal(s.input('evolving').checked,true);
+    const previous={...s.renders};s.edit('unknown',true);s.policy('myself','visibility','1');assert.deepEqual(s.renders,previous);s.cancel();assert.equal(s.dialog.open,false);
+});
+
+test('both trees use individual stored rows, ordered and aligned with each occurrence; object labels omit suffixes',async()=>{
+    const s=await opened();
+    assert.deepEqual(s.details('source','a').map(n=>n.textContent),['associated<-B','related->B']);
+    assert.deepEqual(s.details('target','a').map(n=>n.textContent),['associated<-B','related->B']);
+    assert.equal(s.details('source','a')[0].style['--system-node-level'],'0');
+    assert.equal(s.details('source','m')[0].style['--system-node-level'],'1');
+    assert.equal(s.details('source','mg')[0].style['--system-node-level'],'2');
+    assert.equal(s.details('source','a')[0].tag,'div');
+    assert.equal(s.details('source','a')[0].listeners.click,undefined);
+    assert.equal(s.treeButton('source','a').querySelectorAll('.member-tree-node-text')[0].textContent,'System: A');
+    assert.equal(a.nodeLabel,'A (old inline suffix)');
+});
+test('independent explicit buttons preserve selection and collapsed structure; edits remain staged for Step 5',async()=>{
+    const s=await opened();s.tab('Another');s.select('target','b');
+    s.expand('source','a');assert.equal(s.treeButton('source','m'),undefined);
+    s.toggle('source').listeners.click();assert.equal(s.toggle('source').textContent,'Show relationships');assert.equal(s.details('source','a').length,0);
+    assert.equal(s.details('target','a').length,2);assert.equal(selected(s,'source','a'),true);assert.equal(selected(s,'target','b'),true);
+    s.toggle('target').listeners.click();assert.equal(s.details('target','a').length,0);
+    s.toggle('source').listeners.click();assert.equal(s.details('source','a').length,2);assert.equal(s.treeButton('source','m'),undefined);
+    s.toggle('target').listeners.click();assert.equal(s.details('target','a').length,2);
+    s.edit('sibling',true);assert.equal(s.details('source','a').some(n=>n.textContent==='related->B'),true);
+    assert.equal(s.count(),1);
+});
+test('missing relationship result set or unauthorized endpoint fails closed',async()=>{
+    const missing=fixture();delete missing.selection.relationshipRows;const s=setup();s.resolve(missing);await flush();assert.equal(s.dialog.open,false);
+    const denied=fixture();denied.selection.relationshipRows.push(detail(a,d,'related->D',3));const s2=setup();s2.resolve(denied);await flush();assert.equal(s2.dialog.open,false);assert.match(s2.alerts[0],/invalid relationship tree row/);
+});
+test('shared tree renderer without dialog callbacks retains its original labels and does not render relationship rows',async()=>{
+    const s=await opened();const tree=new Node('div');const expansion=s.treeModule.createTreeExpansion(allRows);
+    s.treeModule.renderDialogTree(tree,allRows,expansion,{inlineMembers:true});
+    assert.equal(tree.querySelectorAll('.member-tree-node-text')[0].textContent,'A (old inline suffix)');
+    assert.equal(tree.querySelectorAll('.member-relationship-tree-line').length,0);
+});
