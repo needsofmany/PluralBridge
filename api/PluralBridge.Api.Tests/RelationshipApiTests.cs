@@ -52,6 +52,40 @@ public sealed class RelationshipApiTests
         }
         public Task<RelationshipPolicy> ReadDefaultPolicyAsync(CancellationToken token)
         { Events.Add("read-defaults"); return Task.FromResult(DefaultPolicy); }
+        public async Task<RelationshipDialogSelection> ReadDialogSelectionAsync(IReadOnlyList<RelationshipEndpoint> occurrences,CancellationToken token)
+        {
+            Events.Add("authorize-dialog");
+            var readable=new bool[occurrences.Count];
+            for (var index=0; index<occurrences.Count; index++)
+            {
+                try { await RequireAsync(occurrences[index],false,token); readable[index]=true; }
+                catch (RelationshipException error) when (error.Status is 403 or 404) { readable[index]=false; }
+            }
+            var sources=new List<RelationshipDialogSource>();
+            for (var index=0; index<occurrences.Count; index++)
+            {
+                if (!readable[index]) continue;
+                var source=occurrences[index];
+                var myself=await ReadMyselfAsync(source,token);
+                var outgoing=new List<RelationshipDialogOutgoing>();
+                foreach (var relationship in await ReadOutgoingAsync(source,token))
+                {
+                    for (var candidateIndex=0; candidateIndex<occurrences.Count; candidateIndex++)
+                    {
+                        var candidate=occurrences[candidateIndex];
+                        if (candidate.ObjectType!=relationship.TargetObjectType || candidate.ObjectId!=relationship.TargetObjectId) continue;
+                        if (RelationshipValidation.PairError(source,candidate) is not null) continue;
+                        if (!readable[candidateIndex]) continue;
+                        if (!Pairs.TryGetValue(source.ObjectId+"|"+candidate.ObjectId,out var pair) || pair.AnchorRelationshipId is not { } id || pair.Policy is not { } policy)
+                            break;
+                        outgoing.Add(new(candidate,pair.RelationshipTypeCode,id,policy));
+                        break;
+                    }
+                }
+                sources.Add(new(source,myself,outgoing));
+            }
+            return new(sources,DefaultPolicy);
+        }
         public Task<IReadOnlyList<StoredOutgoingRelationship>> ReadOutgoingAsync(RelationshipEndpoint source,CancellationToken token)
         { Events.Add("read-outgoing"); return Task.FromResult(Outgoing); }
         public Task<RelationshipOtherSelection> SaveOtherAsync(RelationshipOtherSaveRequest request,CancellationToken token)
@@ -74,6 +108,8 @@ public sealed class RelationshipApiTests
         internal ClaimsPrincipal? SeenUser;
         public Task<IRelationshipSession> OpenAsync(ClaimsPrincipal user,CancellationToken token)
         { SeenUser=user; return Task.FromResult<IRelationshipSession>(session); }
+        public Task<IRelationshipSession> OpenDialogAsync(ClaimsPrincipal user,CancellationToken token)
+            => OpenAsync(user,token);
     }
     private static RelationshipGateway Gateway(Session session)=>new(new Factory(session),NullLogger<RelationshipGateway>.Instance);
 
@@ -193,6 +229,8 @@ public sealed class RelationshipApiTests
         Assert.Equal(Target,outgoing.Target); Assert.Equal("friend",outgoing.RelationshipTypeCode); Assert.Equal(Private,outgoing.Policy);
         Assert.Equal(Inherited,result.NewRelationshipPolicy);
         Assert.DoesNotContain(session.Events,entry=>entry.StartsWith("write:"));
+        Assert.Equal(1,session.Events.Count(entry=>entry=="commit"));
+        Assert.Equal(1,session.Events.Count(entry=>entry=="authorize-dialog"));
     }
     [Fact] public async Task DialogReadOmitsUnreadableSourcesAndTargets()
     {
@@ -201,6 +239,18 @@ public sealed class RelationshipApiTests
         var deniedTarget=new Session { DenyRead=Zoe, Outgoing=[new("member",Zoe,"friend")] };
         var readable=Assert.Single((await Gateway(deniedTarget).ReadDialogAsync(User,new([Source,Target]),default)).Sources, item=>item.Source.ObjectId==Annie);
         Assert.Empty(readable.Outgoing);
+    }
+    [Fact] public void DialogTreeRowsRequireReadableEndpointAndOtherObject()
+    {
+        var source=new RelationshipDialogSource(Source,new("member",Annie,"Annie",false,false,false,Private),[]);
+        var target=new RelationshipDialogSource(Target,new("member",Zoe,"Zoe",false,false,false,Private),[]);
+        var outgoing=new RelationshipDialogTreeRow { ObjectType="member",ObjectId=Annie,OtherObjectType="member",OtherObjectId=Zoe,LabelText="friend->Zoe" };
+        var incoming=new RelationshipDialogTreeRow { ObjectType="member",ObjectId=Zoe,OtherObjectType="member",OtherObjectId=Annie,IsIncoming=true,LabelText="friend<-Annie" };
+        var myself=new RelationshipDialogTreeRow { ObjectType="member",ObjectId=Annie,LabelText="evolving" };
+        var unlisted=new RelationshipDialogTreeRow { ObjectType="member",ObjectId=Annie,OtherObjectType="member",OtherObjectId=Guid.NewGuid(),LabelText="unlisted" };
+        Assert.Equal(new[] { outgoing,incoming,myself },SqlRelationshipSession.FilterDialogTreeRows([source,target],[outgoing,incoming,myself,unlisted]));
+        Assert.Same(myself,Assert.Single(SqlRelationshipSession.FilterDialogTreeRows([source],[outgoing,incoming,myself,unlisted])));
+        Assert.Empty(SqlRelationshipSession.FilterDialogTreeRows([],[outgoing,incoming,myself,unlisted]));
     }
     [Fact] public void DialogOccurrencesMustBeValid()
     {

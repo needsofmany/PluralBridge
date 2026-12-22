@@ -2,7 +2,7 @@
  * Dialog destination tree. It draws the creation and relationship trees and their expansion.
  * Callers own each expansion object returned by createTreeExpansion. This file does not keep one.
  * leadingRows, selectedPathKey, canSelect, onSelect, onChange, titles, emptyText, and inlineMembers come from the caller.
- * Creation passes inlineMembers. Relationship omits it and keeps a separate expansion for each side.
+ * Creation and Relationship pass inlineMembers. Relationship also supplies optional nodeText and relationshipRows callbacks.
  * dialogOutlineIcon and dialogChevron are shared with the Add menu and the creation dialog. members.js forwards them.
  * This file does not own destination rules, account rows, preview maps, custom relationship types, the dialog slot, or Save paths.
  */
@@ -402,7 +402,7 @@ window.PluralBridge.dialogTree = (function () {
             }
             const text = document.createElement("span");
             text.className = "member-tree-node-text";
-            text.textContent = row.nodeLabel || "";
+            text.textContent = options && typeof options.nodeText === "function" ? options.nodeText(row) : row.nodeLabel || "";
             selectButton.appendChild(text);
             /**
              * Selects this row when canSelect allows it.
@@ -418,6 +418,22 @@ window.PluralBridge.dialogTree = (function () {
             });
             nodeRow.appendChild(selectButton);
             host.appendChild(nodeRow);
+            // Relationship detail rows belong to the visible endpoint, independently
+            // of the endpoint's structural expansion. Other dialog callers omit this.
+            if (options && typeof options.relationshipRows === "function") {
+                for (const relationship of options.relationshipRows(row)) {
+                    const detail = document.createElement("div");
+                    detail.className = "member-relationship-tree-line";
+                    detail.style.setProperty("--system-node-level", String(level));
+                    detail.textContent = relationship.labelText;
+                    detail.title = relationship.labelText;
+                    detail.dataset.endpointPathKey = row.pathKey;
+                    if (typeof options.relationshipRowKey === "function") {
+                        detail.dataset.relationshipPairKey = options.relationshipRowKey(relationship);
+                    }
+                    host.appendChild(detail);
+                }
+            }
             if (!structureShown) {
                 return;
             }

@@ -35,6 +35,6 @@ internal static partial class AnchorMemberProfileSave
         command.Parameters.Add("@MemberId",SqlDbType.UniqueIdentifier).Value=memberId;
         command.Parameters.Add("@AnchorObjectType",SqlDbType.NVarChar,64).Value=anchorType;
         command.Parameters.Add("@AnchorObjectId",SqlDbType.UniqueIdentifier).Value=anchorId;
-        await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(token);
     }
 }

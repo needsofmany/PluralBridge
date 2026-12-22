@@ -19,7 +19,26 @@ public sealed record RelationshipOutgoingSelection(RelationshipEndpoint Target, 
 public sealed record RelationshipDialogReadRequest(IReadOnlyList<RelationshipEndpoint>? Occurrences);
 public sealed record RelationshipDialogOutgoing(RelationshipEndpoint Target, string RelationshipTypeCode, Guid AnchorRelationshipId, RelationshipPolicy Policy);
 public sealed record RelationshipDialogSource(RelationshipEndpoint Source, RelationshipMyselfSelection Myself, IReadOnlyList<RelationshipDialogOutgoing> Outgoing);
-public sealed record RelationshipDialogSelection(IReadOnlyList<RelationshipDialogSource> Sources, RelationshipPolicy NewRelationshipPolicy);
+public sealed record RelationshipDialogSelection(IReadOnlyList<RelationshipDialogSource> Sources, RelationshipPolicy NewRelationshipPolicy)
+{
+    public IReadOnlyList<RelationshipDialogTreeRow> RelationshipRows { get; init; } = [];
+}
+
+/// <summary>One stored directional statement under its endpoint in the dialog tree.</summary>
+public sealed class RelationshipDialogTreeRow
+{
+    public string ObjectType { get; set; } = "";
+    public Guid ObjectId { get; set; }
+    public string? OtherObjectType { get; set; }
+    public Guid? OtherObjectId { get; set; }
+    public bool IsIncoming { get; set; }
+    public string RelationshipTypeCode { get; set; } = "";
+    public Guid? AnchorRelationshipId { get; set; }
+    public string? FieldName { get; set; }
+    public string? OtherObjectName { get; set; }
+    public string LabelText { get; set; } = "";
+    public long RelationshipRowRank { get; set; }
+}
 public sealed record RelationshipOtherChange(string? RelationshipTypeCode, RelationshipPolicy? Policy);
 public sealed record RelationshipOtherExpected(Guid? AnchorRelationshipId, string? RelationshipTypeCode, RelationshipPolicy? Policy);
 public sealed record RelationshipOtherSaveRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target,
