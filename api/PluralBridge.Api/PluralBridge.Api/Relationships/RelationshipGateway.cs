@@ -135,6 +135,28 @@ internal sealed class RelationshipGateway(IRelationshipSessionFactory factory, I
             catch (Exception cleanup) { LogCleanup("dispose", cleanup); }
         }
     }
+    public Task<RelationshipDialogSaveResult> SaveDialogAsync(ClaimsPrincipal user, RelationshipDialogSaveRequest request, CancellationToken token)
+    {
+        if (RelationshipValidation.DialogSaveError(request) is { } error)
+            throw new RelationshipException(400, error);
+        return ExecuteAsync(user, async session =>
+        {
+            // Validate every selected occurrence before any write. The existing
+            // session owns one transaction for authorization and all mutations.
+            foreach (var change in request.Myself!)
+                await session.RequireAsync(change!.Source!, true, token);
+            foreach (var change in request.Other!)
+            {
+                await session.RequireAsync(change!.Source!, true, token);
+                await session.RequireAsync(change.Target!, false, token);
+            }
+            foreach (var change in request.Myself!)
+                await session.SaveMyselfAsync(change!, token);
+            foreach (var change in request.Other!)
+                await session.SaveOtherAsync(change!, token);
+            return new RelationshipDialogSaveResult(request.Myself!.Count, request.Other!.Count);
+        }, token);
+    }
     public Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user, RelationshipOtherSaveRequest request, CancellationToken token)
         => ExecuteAsync(user, async session =>
         {

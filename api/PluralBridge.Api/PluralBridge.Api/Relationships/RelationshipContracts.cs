@@ -16,6 +16,9 @@ public sealed record RelationshipMyselfSaveRequest(RelationshipEndpoint? Source,
 public sealed record RelationshipOtherReadRequest(RelationshipEndpoint? Source, RelationshipEndpoint? Target);
 public sealed record RelationshipOutgoingReadRequest(RelationshipEndpoint? Source, IReadOnlyList<RelationshipEndpoint>? Candidates);
 public sealed record RelationshipOutgoingSelection(RelationshipEndpoint Target, string RelationshipTypeCode);
+public sealed record RelationshipDialogSaveRequest(IReadOnlyList<RelationshipMyselfSaveRequest?>? Myself,
+    IReadOnlyList<RelationshipOtherSaveRequest?>? Other);
+public sealed record RelationshipDialogSaveResult(int MyselfCount, int OtherCount);
 public sealed record RelationshipDialogReadRequest(IReadOnlyList<RelationshipEndpoint>? Occurrences);
 public sealed record RelationshipDialogOutgoing(RelationshipEndpoint Target, string RelationshipTypeCode, Guid AnchorRelationshipId, RelationshipPolicy Policy);
 public sealed record RelationshipDialogSource(RelationshipEndpoint Source, RelationshipMyselfSelection Myself, IReadOnlyList<RelationshipDialogOutgoing> Outgoing);
@@ -62,6 +65,7 @@ public interface IRelationshipGateway
     Task<RelationshipOtherSelection> ReadOtherAsync(ClaimsPrincipal user, RelationshipOtherReadRequest request, CancellationToken token);
     Task<IReadOnlyList<RelationshipOutgoingSelection>> ReadOutgoingAsync(ClaimsPrincipal user, RelationshipOutgoingReadRequest request, CancellationToken token);
     Task<RelationshipDialogSelection> ReadDialogAsync(ClaimsPrincipal user, RelationshipDialogReadRequest request, CancellationToken token);
+    Task<RelationshipDialogSaveResult> SaveDialogAsync(ClaimsPrincipal user, RelationshipDialogSaveRequest request, CancellationToken token);
     Task<RelationshipOtherSelection> SaveOtherAsync(ClaimsPrincipal user, RelationshipOtherSaveRequest request, CancellationToken token);
 }
 
@@ -104,6 +108,28 @@ internal static class RelationshipValidation
             return "Supply the occurrences from the current map.";
         foreach (var occurrence in request.Occurrences)
             if (EndpointError(occurrence) is { } error) return error;
+        return null;
+    }
+    internal static string? DialogSaveError(RelationshipDialogSaveRequest? request)
+    {
+        if (request?.Myself is null || request.Other is null ||
+            (long)request.Myself.Count + request.Other.Count is < 1 or > 4096)
+            return "Supply between 1 and 4096 changed relationship selections.";
+        var objects = new HashSet<(string?, Guid)>();
+        foreach (var change in request.Myself)
+        {
+            if (MyselfSaveError(change) is { } error) return error;
+            if ((PolicyError(change!.Policy) ?? PolicyError(change.ExpectedPolicy)) is { } policyError) return policyError;
+            if (!objects.Add((change.Source!.ObjectType, change.Source.ObjectId)))
+                return "Duplicate Myself selection.";
+        }
+        var pairs = new HashSet<(string?, Guid, string?, Guid)>();
+        foreach (var change in request.Other)
+        {
+            if (OtherSaveError(change) is { } error) return error;
+            if (!pairs.Add((change!.Source!.ObjectType, change.Source.ObjectId, change.Target!.ObjectType, change.Target.ObjectId)))
+                return "Duplicate directional relationship selection.";
+        }
         return null;
     }
     internal static string? PolicyError(RelationshipPolicy? policy)

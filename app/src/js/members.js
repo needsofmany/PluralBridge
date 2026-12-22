@@ -478,7 +478,7 @@ window.PluralBridge.members = (function () {
             return;
         }
 
-        navigatorView.refresh(pathKey);
+        return navigatorView.refresh(pathKey);
     }
 
     /**
@@ -1725,6 +1725,7 @@ window.PluralBridge.members = (function () {
             createPolicyDropdown: createPolicyDropdown,
             policyChoices: policyChoices,
             closeDialog: closeAddMemberDialog,
+            refreshAfterSave: refreshSelectedAnchor,
             setOpener: function (opener) { addMemberDialogOpener = opener; },
             setController: function (controller) { addMemberDialogController = controller; },
             setDialog: function (dialog) { addMemberDialog = dialog; }

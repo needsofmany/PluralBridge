@@ -113,6 +113,41 @@ public sealed class RelationshipApiTests
     }
     private static RelationshipGateway Gateway(Session session)=>new(new Factory(session),NullLogger<RelationshipGateway>.Instance);
 
+    internal static RelationshipDialogSaveRequest Batch => new(
+        [new RelationshipMyselfSaveRequest(Source,new(true,false,false),new(false,false,false),Private,Inherited)],
+        [Save]);
+    [Fact] public async Task DialogSaveAuthorizesEverythingAndCommitsOnce()
+    {
+        var session=new Session();
+        var result=await Gateway(session).SaveDialogAsync(User,Batch,default);
+        Assert.Equal(new RelationshipDialogSaveResult(1,1),result);
+        Assert.Equal(new[]{"write:"+Annie,"write:"+Annie,"read:"+Zoe,"save-myself","save-other","commit","dispose"},session.Events);
+        Assert.Equal(Batch.Myself![0],session.SavedMyselfRequest);
+        Assert.Equal(Batch.Other![0],session.SavedRequest);
+    }
+    [Fact] public async Task DialogSaveRollsBackEarlierWriteOnLaterConflict()
+    {
+        var session=new Session { SaveFailure=new RelationshipException(409,"Conflict") };
+        await Assert.ThrowsAsync<RelationshipException>(()=>Gateway(session).SaveDialogAsync(User,Batch,default));
+        Assert.Equal(new[]{"write:"+Annie,"write:"+Annie,"read:"+Zoe,"save-myself","save-other","rollback","dispose"},session.Events);
+    }
+    [Fact] public async Task DialogSaveDenialPreventsAllWrites()
+    {
+        var session=new Session { DenyRead=Zoe };
+        await Assert.ThrowsAsync<RelationshipException>(()=>Gateway(session).SaveDialogAsync(User,Batch,default));
+        Assert.Equal(new[]{"write:"+Annie,"write:"+Annie,"read:"+Zoe,"rollback","dispose"},session.Events);
+    }
+    [Fact] public void DialogSaveRejectsDuplicateObjectsAndPairsButAllowsReverse()
+    {
+        var myself=Batch.Myself![0]!;
+        var other=Batch.Other![0]!;
+        Assert.Null(RelationshipValidation.DialogSaveError(Batch));
+        Assert.NotNull(RelationshipValidation.DialogSaveError(new([],[])));
+        Assert.NotNull(RelationshipValidation.DialogSaveError(new([myself,myself],[])));
+        Assert.NotNull(RelationshipValidation.DialogSaveError(new([],[other,other])));
+        Assert.NotNull(RelationshipValidation.DialogSaveError(new([myself with { Policy=null,ExpectedPolicy=null }],[])));
+        Assert.Null(RelationshipValidation.DialogSaveError(new([],[other,other with { Source=Target,Target=Source }])));
+    }
     [Fact] public async Task SaveRequiresSourceOwnerAndTargetReadOnly()
     {
         var session=new Session { DenyWrite=Zoe };

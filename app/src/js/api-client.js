@@ -485,8 +485,44 @@ window.PluralBridge.apiClient = (function () {
         return payload;
     }
 
+    async function saveRelationshipDialog(dialogRequest) {
+        logUrl("saveRelationshipDialog", apiUrl("/api/me/relationships/dialog"), "PUT");
+        const response = await fetch(apiUrl("/api/me/relationships/dialog"), {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dialogRequest || {})
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The relationship changes could not be saved.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
     client.fetchJson = fetchJson;
     client.readRelationshipDialog = readRelationshipDialog;
+    client.saveRelationshipDialog = saveRelationshipDialog;
     client.getCurrentSystemId = getCurrentSystemId;
     client.setCurrentSystemId = setCurrentSystemId;
     client.readMembers = readMembers;
