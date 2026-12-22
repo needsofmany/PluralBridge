@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Relationship choices and policies load from selected occurrences. Save remains unavailable. */
+/** Relationship Editor: choices and policies load from selected occurrences and changes save as a batch. */
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.relationshipDialog = (function () {
     "use strict";
@@ -61,9 +61,23 @@ window.PluralBridge.relationshipDialog = (function () {
         const heading = element("div", "member-add-dialog-heading");
         const title = element("h2", "member-add-dialog-title");
         title.id = "member-relationship-title";
-        const closeButton = element("button", "member-add-dialog-close", "\u00d7");
+        const closeButton = element("button", "member-add-dialog-close");
         closeButton.type = "button";
         closeButton.setAttribute("aria-label", "Close");
+        const closeIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        closeIcon.setAttribute("viewBox", "0 0 16 16");
+        closeIcon.setAttribute("width", "14");
+        closeIcon.setAttribute("height", "14");
+        closeIcon.setAttribute("aria-hidden", "true");
+        closeIcon.setAttribute("focusable", "false");
+        closeIcon.setAttribute("fill", "none");
+        closeIcon.setAttribute("stroke", "currentColor");
+        closeIcon.setAttribute("stroke-width", "1.7");
+        closeIcon.setAttribute("stroke-linecap", "round");
+        const closePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        closePath.setAttribute("d", "M3 3l10 10M13 3L3 13");
+        closeIcon.appendChild(closePath);
+        closeButton.appendChild(closeIcon);
         heading.append(title, closeButton);
 
         const layout = element("div", "member-relationship-layout");
@@ -713,10 +727,9 @@ window.PluralBridge.relationshipDialog = (function () {
                 tabButtons[tab].tabIndex = active ? 0 : -1;
             }
             const checked = Object.keys(flags).filter(key => myself && myself[key]);
-            title.textContent = myselfTab
-                ? "Add Relationship to:" + (source ? " " + endpointContext(source) : "") + (checked.length ? " (" + checked.join(",") + ")" : "")
-                : "Add Relationship between" + (source ? " " + endpointContext(source) : "") +
-                    (another && target ? another.type === "none" ? " and " + endpointContext(target)
+            title.textContent = "Relationship Editor" + (source ? ": " + endpointContext(source) : "") +
+                (myselfTab ? (checked.length ? " (" + checked.join(",") + ")" : "")
+                    : another && target ? another.type === "none" ? " and " + endpointContext(target)
                         : " (" + another.type + "->" + endpointName(target) + ")" : "");
             sectionLabel.textContent = !myselfTab ? "What kind of relationship?" : source && source.objectType === "member" ? "About this member" : "About this anchor";
             for (const [key, input] of Object.entries(flags)) {
@@ -848,7 +861,7 @@ window.PluralBridge.relationshipDialog = (function () {
                 if (signal.aborted) return;
                 const report = current();
                 host.closeDialog();
-                if (report) window.alert("Could not open Add Relationship. " + (error && error.message ? error.message : "The relationship could not be loaded."));
+                if (report) window.alert("Could not open Relationship Editor. " + (error && error.message ? error.message : "The relationship could not be loaded."));
             }
         }
     }
