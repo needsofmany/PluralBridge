@@ -241,7 +241,7 @@ window.PluralBridge.dialogTree = (function () {
      * @param {HTMLElement} host Tree container.
      * @param {Array<object>} rows Map rows.
      * @param {object} expansion Open and closed state.
-     * @param {object} options leadingRows, selectedPathKey, canSelect, onSelect, onChange, memberTitle, emptyText, and inlineMembers. inlineMembers draws member rows in map order.
+     * @param {object} options leadingRows, selectedPathKey, canSelect, disableUnselectable, onSelect, onChange, memberTitle, emptyText, and inlineMembers. inlineMembers draws member rows in map order. disableUnselectable uses native disabled buttons for unavailable nodes.
      * @returns {void} Nothing is returned.
      */
     function renderDialogTree(host, rows, expansion, options) {
@@ -385,6 +385,7 @@ window.PluralBridge.dialogTree = (function () {
             if (!selectable) {
                 selectButton.classList.add("is-not-destination");
                 selectButton.setAttribute("aria-disabled", "true");
+                if (options && options.disableUnselectable === true) selectButton.disabled = true;
             }
             const unavailableTitle = row.objectType === "member"
                 ? (options && options.memberTitle ? options.memberTitle : "Members stay visible and cannot be the destination.")

@@ -10,6 +10,7 @@ class Node {
         this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {};
         this.className = ''; this.dataset = {}; this.hidden = false; this.disabled = false;
         this.value = ''; this.textContent = ''; this.scrollHeight = 0; this.clientHeight = 0;
+        this.style = {setProperty(){}};
         this.classList = {
             contains: c => this.className.split(/\s+/).includes(c),
             add: c => this.classList.toggle(c, true),
@@ -34,7 +35,7 @@ class Node {
 const row = (objectType, objectId, anchorName) => ({objectType, objectId, pathKey: objectId, anchorName});
 const system = row('system','s','System A'), group = row('group','g','Group A'), place = row('place','p','Place A'), member = row('member','m','Member A');
 const accountRow = row('account','acct','This account');
-function setup(mode='system', initial=system) {
+function setup(mode='system', initial=system, editContext=null, realTree=false) {
     let account='acct', controller, dialog, treeOptions, closed=0, resolve;
     const requests=[], menus=[];
     const body = new Node('body'), window = new Node('window');
@@ -42,27 +43,31 @@ function setup(mode='system', initial=system) {
     const document = new Node('document');
     document.body = body; document.createElement = t => new Node(t); document.createElementNS = (_,t) => new Node(t);
     const context = vm.createContext({window,document,AbortController});
-    for (const file of ['policy-dropdown.js','add-object-dialog.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js',file),'utf8'),context);
+    for (const file of ['policy-dropdown.js','dialog-tree.js','add-object-dialog.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js',file),'utf8'),context);
     const policy = window.PluralBridge.policyDropdown;
     const host = {
         readMapSnapshot:()=>({accountId:'acct',rows:[system,group,place,member]}), currentAccountId:()=>account,
         setOpener(){},setController:c=>controller=c,setDialog:d=>dialog=d,
-        createTreeExpansion:()=>({membersOpen:{s:false},expanded:false}), accountDestinationRow:()=>accountRow,
+        createTreeExpansion:rows=>realTree?window.PluralBridge.dialogTree.createTreeExpansion(rows):({membersOpen:{s:false},expanded:false}), accountDestinationRow:()=>accountRow,
         containingAnchor:()=>initial, isModeDestination:r=>Boolean(r && ['system','group','place','account'].includes(r.objectType)),
         destinationDisplayName:r=>r.anchorName, policyChoices:policy.policyChoices, paintInheritanceHint:policy.paintInheritanceHint,
         createPolicyDropdown(options) { const menu=policy.createPolicyDropdown(options); menus.push({options,menu}); return menu; },
-        renderDialogTree(tree,rows,exp,options){treeOptions=options; assert.equal(exp.membersOpen.s,true);},
+        renderDialogTree(tree,rows,exp,options){
+            treeOptions=options;
+            if(realTree) window.PluralBridge.dialogTree.renderDialogTree(tree,rows,exp,options);
+            else assert.equal(exp.membersOpen.s,true);
+        },
         treeFullyOpen:exp=>exp.expanded, setTreeFullyOpen:(exp,v)=>exp.expanded=v,
         dialogChevron:()=>new Node('svg'), dialogPencil:()=>new Node('svg'), createStatusMessage:()=>new Node('p'),
         closeDialog(){closed++; controller.abort(); dialog.open=false;},
-        holdAccountPreview(kind,request){requests.push({kind,request:JSON.parse(JSON.stringify(request))}); return new Promise(r=>resolve=r);}
+        createAnchor(kind,request){requests.push({kind,request:JSON.parse(JSON.stringify(request))}); return new Promise(r=>resolve=r);}
     };
-    window.PluralBridge.addObjectDialog.present(host,null,mode);
+    window.PluralBridge.addObjectDialog.present(host,null,mode,editContext);
     const byClass = c=>dialog.findAll(n=>n.classList.contains(c));
     const byId = id=>dialog.findAll(n=>n.id===id)[0];
     const byText = s=>dialog.findAll(n=>n.tag==='button' && n.textContent===s)[0];
     return {dialog,menus,requests,byClass,byId,byText,window,select:r=>treeOptions.onSelect(r),tree:()=>treeOptions,
-        closed:()=>closed,changeAccount:()=>{account='different';},complete:()=>resolve({status:'Preview only'}),
+        closed:()=>closed,changeAccount:()=>{account='different';},complete:(outcome={status:'Preview only'})=>resolve(outcome),
         submit:()=>dialog.findAll(n=>n.tag==='form')[0].fire('submit')};
 }
 
@@ -107,10 +112,44 @@ test('blank Save validates; inline edits, latest destination and policies reach 
     t.menus[1].options.setValue('editor');
     const pending=t.submit(); assert.equal(t.byText('Save').disabled,true);
     await t.submit(); assert.equal(t.requests.length,1);
-    assert.deepEqual(t.requests[0],{kind:'place',request:{displayName:'Orange Fox',description:'Description',color:'#3aa655',visibility:'inherit',permission:'editor',destination:{objectType:'group',objectId:'g',pathKey:'g',anchorName:'Group A'}}});
+    assert.deepEqual(t.requests[0],{kind:'place',request:{accountId:'acct',rows:[system,group,place,member],displayName:'Orange Fox',description:'Description',visibility:'inherit',permission:'editor',destination:{objectType:'group',objectId:'g',pathKey:'g',anchorName:'Group A'}}});
     t.complete(); await pending;
     assert.equal(t.byClass('member-add-dialog-status')[0].textContent,'Preview only');
     assert.equal(t.byText('Save').disabled,false);
+});
+
+test('confirmed Save closes; cancel and selection are locked while saving',async()=>{
+    const t=setup('system');
+    t.byId('member-add-overlay-name').value='New System';
+    const pending=t.submit();
+    t.byText('Cancel').fire('click');
+    t.dialog.fire('cancel');
+    t.select(group);
+    assert.equal(t.closed(),0);
+    assert.equal(t.tree().selectedPathKey,'s');
+    assert.equal(t.byText('Cancel').disabled,true);
+    t.complete({created:true,anchorId:'created'});
+    await pending;
+    assert.equal(t.closed(),1);
+});
+
+test('known rejection preserves draft; uncertain save blocks retries',async()=>{
+    const t=setup('group');
+    const name=t.byId('member-add-overlay-name');
+    name.value='Keep me';
+    let pending=t.submit();
+    t.complete({error:true,status:'Access denied'});
+    await pending;
+    assert.equal(t.closed(),0);
+    assert.equal(name.value,'Keep me');
+    assert.equal(t.byText('Save').disabled,false);
+    pending=t.submit();
+    t.complete({error:true,uncertain:true,status:'Reload the map'});
+    await pending;
+    assert.equal(t.byText('Save').disabled,true);
+    assert.equal(t.byText('Cancel').disabled,false);
+    await t.submit();
+    assert.equal(t.requests.length,2);
 });
 
 test('description preview More/Less and Escape preserve previous draft',()=>{
@@ -131,4 +170,61 @@ test('standalone initial destination, expand button, cancel and account change',
     expand.fire('click'); assert.equal(expand.getAttribute('aria-label'),'Collapse all');
     t.byText('Cancel').fire('click'); assert.equal(t.closed(),1); assert.equal(t.requests.length,0);
     const u=setup(); u.changeAccount(); u.window.fire('focus'); assert.equal(u.closed(),1);
+});
+
+for (const mode of ['system','group','place']) test('Edit '+mode+' reuses form with loaded values and fixed placement',async()=>{
+    const profile={displayName:'Persisted name',description:'Persisted description',visibilityMode:'explicit',
+        visibilityTypeId:2,permissionMode:'inherit',permissionCode:null,hasStoredPolicy:true};
+    const anchor={...row(mode,'edit','Existing anchor'),parentPathKey:group.pathKey};
+    const t=setup(mode,system,{snapshot:{accountId:'acct',selectedPathKey:anchor.pathKey,rows:[system,group,place,member,anchor]},profile,parent:group});
+    assert.equal(t.byId('member-add-overlay-title').textContent,'Edit '+mode[0].toUpperCase()+mode.slice(1));
+    assert.equal(t.byId('member-add-overlay-name').value,'Persisted name');
+    assert.equal(t.byId('member-add-overlay-description').value,'Persisted description');
+    assert.deepEqual(t.menus.map(m=>m.options.getValue()),['2','inherit']);
+    assert.equal(t.tree().selectedPathKey,'edit');
+    assert.equal(t.tree().leadingRows.length,0);
+    assert.equal(t.tree().canSelect(anchor),true);
+    assert.equal(t.tree().canSelect(group),false);
+    assert.equal(t.byClass('member-policy-hint')[1].textContent,'Inherited from Group A');
+    assert.equal(t.byClass('member-add-dialog-tree')[0].getAttribute('aria-label'),'Current anchor:');
+    assert.equal(t.tree().canSelect(system),false);
+    t.select(system);
+    assert.equal(t.tree().selectedPathKey,'edit');
+    assert.equal(t.byText('Save').disabled,true);
+    await t.submit();
+    assert.equal(t.requests.length,0);
+    t.byText('Cancel').fire('click');
+    assert.equal(t.closed(),1);
+});
+
+test('Edit root with missing policy does not receive Add defaults',()=>{
+    const t=setup('group',null,{snapshot:{accountId:'acct',selectedPathKey:group.pathKey,rows:[system,group,place,member]},
+        profile:{displayName:'Existing root',description:null,hasStoredPolicy:false,visibilityMode:null,permissionMode:null},parent:accountRow});
+    assert.deepEqual(t.menus.map(m=>m.options.getValue()),['','']);
+    assert.equal(t.tree().selectedPathKey,'g');
+    assert.equal(t.tree().leadingRows.length,0);
+    assert.equal(t.byText('Save').disabled,true);
+});
+
+test('actual Edit tree disables every node except the exact edited occurrence',()=>{
+    const edited={...group,parentPathKey:system.pathKey};
+    const alternate={...group,pathKey:'other-occurrence',parentPathKey:place.pathKey};
+    const nestedMember={...member,parentPathKey:edited.pathKey};
+    const rows=[system,edited,nestedMember,place,alternate];
+    const t=setup('group',system,{snapshot:{accountId:'acct',selectedPathKey:edited.pathKey,rows},
+        profile:{displayName:'Existing group',visibilityMode:'inherit',permissionMode:'inherit'},parent:system},true);
+    const buttons=t.byClass('member-system-node-button');
+    assert.equal(buttons.length,5);
+    assert.deepEqual(buttons.filter(b=>!b.disabled).map(b=>b.getAttribute('data-path-key')),['g']);
+    assert.equal(buttons.filter(b=>b.disabled).length,4);
+    assert.ok(buttons.filter(b=>b.disabled).every(b=>b.getAttribute('aria-disabled')==='true' && b.classList.contains('is-not-destination')));
+    assert.ok(t.byClass('member-system-tree-toggle').every(b=>!b.disabled));
+});
+
+test('Add tree keeps its existing selection behavior',()=>{
+    const t=setup('group',system,null,true);
+    const buttons=t.byClass('member-system-node-button');
+    assert.ok(buttons.every(b=>!b.disabled));
+    assert.equal(t.tree().canSelect(member),false);
+    assert.equal(t.tree().canSelect(accountRow),true);
 });

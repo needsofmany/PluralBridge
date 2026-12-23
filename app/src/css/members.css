@@ -3811,6 +3811,18 @@
 	font-synthesis: none;
 }
 
+/* Native disabled nodes in the anchor editor retain their place in the tree. */
+.member-add-dialog .member-system-node-button.is-not-destination:disabled {
+	color: var(--pb-disabled);
+	background: transparent;
+	border-color: transparent;
+	cursor: default;
+}
+
+.member-add-dialog .member-system-node-button.is-not-destination:disabled .member-tree-node-icon {
+	color: inherit;
+}
+
 .member-add-dialog .member-system-node-button:focus-visible {
 	box-shadow: inset 0 0 0 1px var(--pb-focus);
 }

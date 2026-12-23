@@ -1,14 +1,16 @@
 /** Add System, Group, and Place share this dialog. The host owns the map, policy helpers,
- * dialog lifetime, and existing preview save path. Add Member has its own module. */
+ * dialog lifetime, and account-scoped creation. Add Member has its own module. */
 window.PluralBridge = window.PluralBridge || {};
 
 window.PluralBridge.addObjectDialog = (function () {
-    function present(host, opener, mode) {
+    function present(host, opener, mode, editContext) {
         if (!["system", "group", "place"].includes(mode)) {
             throw new Error("Unsupported add object mode: " + mode);
         }
-        const titleText = "Add " + mode[0].toUpperCase() + mode.slice(1);
-        const snapshot = host.readMapSnapshot();
+        const editing = Boolean(editContext);
+        const profile = editing ? editContext.profile : null;
+        const titleText = (editing ? "Edit " : "Add ") + mode[0].toUpperCase() + mode.slice(1);
+        const snapshot = editing ? editContext.snapshot : host.readMapSnapshot();
         const openedAccountId = snapshot.accountId || host.currentAccountId();
         const controller = new AbortController();
         const signal = controller.signal;
@@ -16,11 +18,30 @@ window.PluralBridge.addObjectDialog = (function () {
         host.setController(controller);
         const expansion = host.createTreeExpansion(snapshot.rows);
         Object.keys(expansion.membersOpen).forEach(key => { expansion.membersOpen[key] = true; });
-        const accountRow = host.accountDestinationRow(openedAccountId);
-        let selectedRow = host.containingAnchor(snapshot);
-        if (!host.isModeDestination(selectedRow, mode)) selectedRow = accountRow;
+        const accountRow = editing ? null : host.accountDestinationRow(openedAccountId);
+        let selectedRow = editing
+            ? snapshot.rows.find(row => row.pathKey === snapshot.selectedPathKey)
+            : host.containingAnchor(snapshot);
+        if (editing && (!selectedRow || selectedRow.objectType !== mode || selectedRow.header === true)) {
+            throw new Error("The selected anchor occurrence is no longer available.");
+        }
+        if (!editing && !host.isModeDestination(selectedRow, mode)) selectedRow = accountRow;
         let visibilityChoice = "inherit", permissionChoice = "inherit";
-        let visibilityOverridden = false, permissionOverridden = false, saving = false;
+        let visibilityOverridden = false, permissionOverridden = false, saving = false, uncertain = false;
+        if (editing) {
+            visibilityChoice = profile.visibilityMode === "explicit" ? String(profile.visibilityTypeId) :
+                profile.visibilityMode === "inherit" ? "inherit" : "";
+            permissionChoice = profile.permissionMode === "explicit" ? profile.permissionCode :
+                profile.permissionMode === "inherit" ? "inherit" : "";
+            visibilityOverridden = permissionOverridden = true;
+            let ancestor = selectedRow;
+            const seen = new Set();
+            while (ancestor && !seen.has(ancestor.pathKey)) {
+                seen.add(ancestor.pathKey);
+                if (expansion.structureOpen) expansion.structureOpen[ancestor.pathKey] = true;
+                ancestor = snapshot.rows.find(row => row.pathKey === ancestor.parentPathKey);
+            }
+        }
 
         function element(tag, className, text) {
             const node = document.createElement(tag);
@@ -42,7 +63,9 @@ window.PluralBridge.addObjectDialog = (function () {
             return false;
         }
         function currentDestination() {
-            return host.isModeDestination(selectedRow, mode) ? selectedRow : null;
+            // Edit highlights the anchor itself; inheritance still refers to its parent.
+            const destination = editing ? editContext.parent : selectedRow;
+            return host.isModeDestination(destination, mode) ? destination : null;
         }
 
         const dialog = element("dialog", "member-add-dialog member-add-object-dialog");
@@ -67,7 +90,7 @@ window.PluralBridge.addObjectDialog = (function () {
         const layout = element("div", "member-add-dialog-layout");
         const side = element("div", "member-add-dialog-side");
         const sideHeading = element("div", "member-add-dialog-side-heading");
-        const treeLabel = titleText + " to:";
+        const treeLabel = editing ? "Current anchor:" : titleText + " to:";
         const expand = button("member-add-dialog-expand-all member-systems-expand-all");
         sideHeading.append(element("p", "member-add-dialog-side-label", treeLabel), expand);
         const tree = element("div", "member-add-dialog-tree member-systems-tree");
@@ -80,13 +103,13 @@ window.PluralBridge.addObjectDialog = (function () {
         const permissionHint = element("p", "member-policy-hint");
         const visibilityMenu = host.createPolicyDropdown({
             layout: "section", heading: "Visible to:", note: "Who can see you.", label: "Visible to",
-            choices: host.policyChoices("visibility", false), getValue: () => visibilityChoice,
-            setValue(next) { visibilityChoice = next || "inherit"; visibilityOverridden = true; paintPolicy(); }
+            choices: host.policyChoices("visibility", editing), getValue: () => visibilityChoice,
+            setValue(next) { visibilityChoice = editing ? next : next || "inherit"; visibilityOverridden = true; paintPolicy(); }
         });
         const permissionMenu = host.createPolicyDropdown({
             layout: "section", heading: "Permissions:", note: "What are you allowed to do.", label: "Permissions",
-            choices: host.policyChoices("permission", false), getValue: () => permissionChoice,
-            setValue(next) { permissionChoice = next || "inherit"; permissionOverridden = true; paintPolicy(); }
+            choices: host.policyChoices("permission", editing), getValue: () => permissionChoice,
+            setValue(next) { permissionChoice = editing ? next : next || "inherit"; permissionOverridden = true; paintPolicy(); }
         });
         for (const [menu, hint] of [[visibilityMenu, visibilityHint], [permissionMenu, permissionHint]]) {
             const field = element("div", "member-add-dialog-policy-field");
@@ -110,9 +133,11 @@ window.PluralBridge.addObjectDialog = (function () {
         function paintTree() {
             host.renderDialogTree(tree, snapshot.rows, expansion, {
                 leadingRows: accountRow ? [accountRow] : [], selectedPathKey: selectedRow?.pathKey || "",
-                canSelect: row => host.isModeDestination(row, mode),
+                canSelect: row => editing ? row.pathKey === selectedRow?.pathKey : host.isModeDestination(row, mode),
+                disableUnselectable: editing,
+                nodeTitle: editing ? (row, selectable) => selectable ? "" : "Only the anchor being edited is enabled." : undefined,
                 onSelect(row) {
-                    if (accountChanged() || !host.isModeDestination(row, mode)) return;
+                    if (editing || saving || accountChanged() || !host.isModeDestination(row, mode)) return;
                     if (selectedRow?.pathKey === row.pathKey) return;
                     selectedRow = row;
                     applyDestinationDefaults();
@@ -138,7 +163,7 @@ window.PluralBridge.addObjectDialog = (function () {
         nameInput.type = "text";
         nameInput.autocomplete = "off";
         nameInput.placeholder = "Enter " + mode + " name";
-        nameInput.value = "";
+        nameInput.value = editing ? profile.displayName || "" : "";
         nameLabel.htmlFor = nameInput.id;
         const namePreview = element("div", "member-object-value");
         const nameEdit = button("member-object-link", "Change name");
@@ -155,7 +180,7 @@ window.PluralBridge.addObjectDialog = (function () {
         descriptionInput.id = "member-add-overlay-description";
         descriptionInput.rows = 5;
         descriptionInput.placeholder = "Enter description";
-        descriptionInput.value = "";
+        descriptionInput.value = editing ? profile.description || "" : "";
         descriptionLabel.htmlFor = descriptionInput.id;
         const descriptionPreview = element("div", "member-object-value member-object-description-preview");
         descriptionPreview.id = "member-object-description-preview";
@@ -224,20 +249,24 @@ window.PluralBridge.addObjectDialog = (function () {
         status.classList.add("member-add-dialog-status");
         form.append(heading, layout, actions, status);
         dialog.appendChild(form);
-        function syncSave() { save.disabled = saving || !currentDestination(); }
+        function syncSave() {
+            save.disabled = editing || saving || uncertain || !currentDestination();
+            close.disabled = cancel.disabled = saving;
+            layout.inert = saving;
+        }
         listen(expand, "click", () => {
-            if (accountChanged()) return;
+            if (saving || accountChanged()) return;
             host.setTreeFullyOpen(expansion, !host.treeFullyOpen(expansion));
             paintTree();
         });
-        listen(close, "click", () => host.closeDialog());
-        listen(cancel, "click", () => host.closeDialog());
-        listen(dialog, "cancel", event => { event.preventDefault(); host.closeDialog(); });
+        listen(close, "click", () => { if (!saving) host.closeDialog(); });
+        listen(cancel, "click", () => { if (!saving) host.closeDialog(); });
+        listen(dialog, "cancel", event => { event.preventDefault(); if (!saving) host.closeDialog(); });
         listen(window, "focus", accountChanged);
         signal.addEventListener("abort", () => { visibilityMenu.close(); permissionMenu.close(); }, { once: true });
         listen(form, "submit", async event => {
             event.preventDefault();
-            if (saving || accountChanged()) return;
+            if (editing || saving || uncertain || accountChanged()) return;
             const displayName = nameInput.value.trim();
             if (!displayName) {
                 status.textContent = "Name is required.";
@@ -252,19 +281,35 @@ window.PluralBridge.addObjectDialog = (function () {
                 return;
             }
             if (!host.currentAccountId()) {
-                status.textContent = "The signed-in account is not available, so this " + mode + " preview was not stored.";
+                status.textContent = "The signed-in account is not available.";
                 return;
             }
             saving = true;
             syncSave();
+            status.textContent = "Saving...";
+            visibilityMenu.close();
+            permissionMenu.close();
             try {
-                const outcome = await host.holdAccountPreview(mode, {
-                    displayName, description: descriptionInput.value.trim(), color: "#3aa655",
+                const outcome = await host.createAnchor(mode, {
+                    accountId: openedAccountId, rows: snapshot.rows,
+                    displayName, description: descriptionInput.value.trim(),
                     visibility: visibilityChoice, permission: permissionChoice,
                     destination: { objectType: destination.objectType, objectId: destination.objectId,
                         pathKey: destination.pathKey, anchorName: destination.anchorName || "" }
                 });
-                if (!signal.aborted && !accountChanged()) status.textContent = outcome?.status || "";
+                if (!signal.aborted && !accountChanged()) {
+                    if (outcome?.created) {
+                        host.closeDialog();
+                        return;
+                    }
+                    uncertain = outcome?.uncertain === true;
+                    status.textContent = outcome?.status || "";
+                }
+            } catch (error) {
+                if (!signal.aborted && !accountChanged()) {
+                    uncertain = true;
+                    status.textContent = "Save could not be confirmed. Close this dialog and reload the map before retrying.";
+                }
             } finally {
                 saving = false;
                 if (!signal.aborted) syncSave();
@@ -274,6 +319,7 @@ window.PluralBridge.addObjectDialog = (function () {
         paintPolicy();
         syncSave();
         paintTree();
+        if (editing) status.textContent = "Saving anchor edits will be enabled in the next step.";
         document.body.appendChild(dialog);
         dialog.showModal();
         nameEdit.focus();
