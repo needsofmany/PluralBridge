@@ -43,6 +43,10 @@
     const rows = options.destinations || [];
     const choices = options.choices || defaultChoices;
     const expanded = new Set(options.expandedIds || []);
+    const byId = new Map(rows.map(row => [row.id, row]));
+    const children = parent => rows.filter(row => (byId.has(row.parentId) ? row.parentId : null) === parent);
+    const parents = rows.filter(row => children(row.id).length > 0);
+    const allDestinationsExpanded = () => parents.length > 0 && parents.every(row => expanded.has(row.id));
     const urls = new Set();
     const abort = new AbortController();
     const host = document.createElement("div");
@@ -51,7 +55,7 @@
     const root = host.attachShadow({ mode: "open" });
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = options.stylesheetUrl || new URL("../css/add-member-view.css", scriptUrl).href;
+    style.href = options.stylesheetUrl || new URL("../css/add-member-view.css?v=tree-expansion-1", scriptUrl).href;
     const loaded = new Promise((resolve, reject) => {
       style.addEventListener("load", resolve, { once: true });
       style.addEventListener("error", () => reject(new Error("Add Member stylesheet could not be loaded.")), { once: true });
@@ -65,15 +69,20 @@
       <div class="body">
         <div class="upper">
           <section class="destination" aria-label="Destination">
-            <div class="destination-heading"><span>Add member to:</span><button type="button" class="expand-all" aria-label="Expand all destinations">${icon("chevron")}</button></div>
+            <div class="destination-heading"><span>Add member to:</span><button type="button" class="expand-all" aria-label="Expand all destinations" aria-expanded="false">${icon("chevron")}</button></div>
             <div class="tree" role="tree" aria-label="Add member to"></div>
           </section>
           <section class="details" aria-label="Member policies and image">
             <div class="policy-grid">
-              <button type="button" class="policy" data-policy="visibility" aria-haspopup="listbox" aria-expanded="false"><span class="policy-heading">Visible to: ${icon("chevron")}</span><span class="policy-note">Who can see you.</span><span class="policy-value"></span></button>
-              <button type="button" class="policy" data-policy="permission" aria-haspopup="listbox" aria-expanded="false"><span class="policy-heading">Permissions: ${icon("chevron")}</span><span class="policy-note">What are you allowed to do.</span><span class="policy-value"></span></button>
+              <div class="policy-field">
+                <button type="button" class="policy" data-policy="visibility" aria-haspopup="listbox" aria-expanded="false"><span class="policy-heading">Visible to: ${icon("chevron")}</span><span class="policy-note">Who can see you.</span><span class="policy-value"></span></button>
+                <p class="inheritance" data-hint="visibility"></p>
+              </div>
+              <div class="policy-field">
+                <button type="button" class="policy" data-policy="permission" aria-haspopup="listbox" aria-expanded="false"><span class="policy-heading">Permissions: ${icon("chevron")}</span><span class="policy-note">What are you allowed to do.</span><span class="policy-value"></span></button>
+                <p class="inheritance" data-hint="permission"></p>
+              </div>
             </div>
-            <div class="inheritance-grid"><p class="inheritance" data-hint="visibility"></p><p class="inheritance" data-hint="permission"></p></div>
             <div class="media">
               <div class="color-field"><span class="label">Member Color:</span><p class="help">Used to identify this member throughout the app</p><button type="button" class="swatch" aria-label="Change member color"></button><button type="button" class="link color-change">Change color</button><input class="native-picker color-input" type="color" aria-label="Member color" tabindex="-1"></div>
               <div class="avatar-field"><div class="avatar"></div><button type="button" class="link avatar-change" aria-haspopup="menu" aria-expanded="false">Change image</button><input class="native-picker avatar-input" type="file" accept="image/*" aria-label="Choose member image" tabindex="-1"></div>
@@ -167,8 +176,6 @@
       const tree = find(".tree");
       const scroll = tree.scrollTop;
       tree.replaceChildren();
-      const byId = new Map(rows.map(row => [row.id, row]));
-      const children = parent => rows.filter(row => (byId.has(row.parentId) ? row.parentId : null) === parent);
       const visited = new Set();
       function append(parent, depth) {
         for (const row of children(parent)) {
@@ -219,8 +226,10 @@
       append(null, 0);
       tree.scrollTop = scroll;
       find(".save").disabled = submitting || !getDestination() || getDestination().selectable === false;
-      const parents = rows.filter(row => rows.some(child => child.parentId === row.id));
-      find(".expand-all").setAttribute("aria-label", parents.length && parents.every(row => expanded.has(row.id)) ? "Collapse all destinations" : "Expand all destinations");
+      const all = allDestinationsExpanded();
+      const expandAll = find(".expand-all");
+      expandAll.setAttribute("aria-expanded", String(all));
+      expandAll.setAttribute("aria-label", all ? "Collapse all destinations" : "Expand all destinations");
     }
     function measureDescription() {
       if (measureFrame) cancelAnimationFrame(measureFrame);
@@ -383,8 +392,7 @@
     listen(body, "scroll", () => closePopup());
     listen(window, "resize", () => { closePopup(); measureDescription(); });
     listen(find(".expand-all"), "click", () => {
-      const parents = rows.filter(row => rows.some(child => child.parentId === row.id));
-      const all = parents.every(row => expanded.has(row.id));
+      const all = allDestinationsExpanded();
       for (const row of parents) { if (all) expanded.delete(row.id); else expanded.add(row.id); }
       paintTree();
     });

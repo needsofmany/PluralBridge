@@ -72,6 +72,7 @@ function updateSessionStatus() {
 }
 
 function clearOutput() {
+    window.PluralBridge.navigatorDemo?.unmount();
     const membersApi = window.PluralBridge && window.PluralBridge.members
         ? window.PluralBridge.members
         : null;
@@ -2831,6 +2832,7 @@ function mountedMembersView() {
  * @returns {void}
  */
 function releaseCurrentMembersView() {
+    window.PluralBridge.navigatorDemo?.unmount();
     releaseMembersTreeDismiss();
     revokeSurfaceBlobUrls(output);
     clearPluralMapDisplay();
@@ -2859,6 +2861,7 @@ function revokeSurfaceBlobUrls(root) {
  * @returns {void}
  */
 function discardMembersSurfaces() {
+    window.PluralBridge.navigatorDemo?.unmount();
     revokeSurfaceBlobUrls(output);
     if (output) {
         output.replaceChildren();
@@ -3042,6 +3045,13 @@ async function renderContract(key) {
 
   // Leaving Members releases its context. Session and every other contract start from an empty output.
   releaseCurrentMembersView();
+
+  if (key === "navigatorDemo") {
+    clearOutput();
+    window.PluralBridge.navigatorDemo.render(output);
+    updateSessionStatus();
+    return;
+  }
 
   if (!endpointBuilder) {
     renderPayload({
