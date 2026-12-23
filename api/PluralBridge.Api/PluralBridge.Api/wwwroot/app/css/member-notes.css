@@ -1,5 +1,5 @@
-/* Card dimensions belong to the shared tab grid. Within Notes, each mode has
-   one body viewport; headings and the reading expansion command never scroll. */
+/* The shared tab grid sizes collapsed reading and editing. An expanded note
+   contributes its natural height while its tab is selected. */
 .member-card-notes-pane {
     position: relative;
     min-height: 0;
@@ -242,8 +242,7 @@
     pointer-events: none;
 }
 
-/* Collapsed reading can shrink to the space left after the headings and More.
-   Expanded reading uses that same body viewport, with scrolling enabled. */
+/* Collapsed reading can shrink to the space left after the headings and More. */
 .notes-component .notes-reading {
     flex: 0 1 auto;
     min-width: 0;
@@ -259,6 +258,36 @@
     flex: 1 1 0;
     max-height: none;
     overflow: auto;
+}
+
+/* More releases the active Notes pane from the fixed tab-grid height. The
+   existing member-card list remains the scroll surface, and Less restores the
+   compact card. Hidden Notes tabs must never resize another tab. */
+.member-card-notes-pane[aria-hidden="false"]:has(.notes-reading.is-expanded:not([hidden])) {
+    contain: none;
+}
+
+.member-card-notes-pane[aria-hidden="false"]:has(.notes-reading.is-expanded:not([hidden])) .notes-component {
+    position: relative;
+    inset: auto;
+}
+
+.member-card-notes-pane[aria-hidden="false"]:has(.notes-reading.is-expanded:not([hidden])) .notes-columns {
+    height: auto;
+    grid-template-rows: auto;
+}
+
+.member-card-notes-pane[aria-hidden="false"]:has(.notes-reading.is-expanded:not([hidden])) .notes-sidebar {
+    align-self: start;
+}
+
+.member-card-notes-pane[aria-hidden="false"]:has(.notes-reading.is-expanded:not([hidden])) .notes-panel {
+    overflow: visible;
+}
+
+.member-card-notes-pane[aria-hidden="false"] .notes-reading.is-expanded:not([hidden]) {
+    flex: 0 0 auto;
+    overflow: visible;
 }
 
 .notes-component .notes-reading.is-overflowing {

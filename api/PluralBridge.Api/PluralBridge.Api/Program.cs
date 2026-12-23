@@ -175,6 +175,7 @@ var allowedBrowserCssFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCas
 	"add-member-view.css",
 	"avatars.css",
 	"navigator.css",
+	"navigator-demo.css",
 	"developer-tools.css",
 	"legacy-app.css",
 	"session-screen.css",
@@ -198,6 +199,7 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"members.js",
 	"developer-tools.js",
 	"navigator.js",
+	"navigator-demo.js",
 	"member-change-tracking.js",
 	"member-notes.js",
 	"member-card.js",
@@ -214,7 +216,11 @@ var allowedBrowserImageFiles = new HashSet<string>(StringComparer.OrdinalIgnoreC
 	"pluralbridge-nameplate.png",
 	"members-workspace-background.jpg",
 	"mono-bridge.png",
-	"account-bridge.svg"
+	"account-bridge.svg",
+	"navigator-demo-elizabeth.png",
+	"navigator-demo-carrie-ann.png",
+	"navigator-demo-heather.png",
+	"navigator-demo-margaret.jpg"
 };
 
 // require login for the browser button app files

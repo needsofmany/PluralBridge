@@ -61,7 +61,8 @@ window.PluralBridge.shell = (function () {
         "privacyBuckets",
         "sourceRecords",
         "sourceIdMappings",
-        "importMetadata"
+        "importMetadata",
+        "navigatorDemo"
     ]);
 
     let currentRoute = null;
