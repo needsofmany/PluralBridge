@@ -2455,6 +2455,22 @@ window.PluralBridge.navigator = (function () {
                 selectAnchor(row);
             });
             nodeRow.appendChild(selectButton);
+
+            if (selectedPathKey === row.pathKey) {
+                const editLink = document.createElement("button");
+                editLink.type = "button";
+                editLink.className = "navigator-anchor-edit-link";
+                editLink.textContent = "Edit";
+                editLink.setAttribute("aria-label", "Edit " + (row.anchorName || row.objectType));
+                editLink.addEventListener("click", function () {
+                    if (selectedPathKey !== row.pathKey) return;
+                    const members = window.PluralBridge.members;
+                    if (members && typeof members.openAnchorEditor === "function") {
+                        members.openAnchorEditor({ opener: editLink, pathKey: row.pathKey });
+                    }
+                });
+                nodeRow.appendChild(editLink);
+            }
         } else {
             const label = document.createElement("span");
             label.className = "member-system-node-label";

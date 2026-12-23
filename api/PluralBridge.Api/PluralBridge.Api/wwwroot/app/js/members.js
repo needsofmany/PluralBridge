@@ -309,7 +309,7 @@ window.PluralBridge.members = (function () {
 
     /**
      * Holds an add-member or anchor draft in memory for the current account.
-     * When writes are enabled, this returns the not-connected status and stores nothing. A missing or changed account stores nothing.
+     * When writes are enabled, this refuses to store a local preview. A missing or changed account stores nothing.
      *
      * @param {string} kind Preview kind passed to previewNounFor.
      * @param {object} request Draft fields and destination.
@@ -321,7 +321,7 @@ window.PluralBridge.members = (function () {
 
         if (!databaseWritesAreDisabled()) {
             return {
-                status: previewNoun.charAt(0).toUpperCase() + previewNoun.slice(1) + " creation is not connected to an anchor-specific save endpoint yet."
+                status: "Database writes are enabled; no local preview was stored."
             };
         }
 
@@ -614,6 +614,71 @@ window.PluralBridge.members = (function () {
                 error: true
             };
         }
+    }
+
+    /**
+     * Persists an anchor on the captured account or occurrence branch.
+     * The same path serves all three anchor types, including accounts with zero Systems.
+     */
+    async function createAnchor(kind, request) {
+        const anchorTypes = ["system", "group", "place"];
+        if (!anchorTypes.includes(kind)) return { status: "Invalid anchor type.", error: true };
+        const accountId = currentAccountId();
+        const destination = request && request.destination;
+        const destinationType = destination && destination.objectType;
+        const destinationId = destination && destination.objectId;
+        const displayName = request && typeof request.displayName === "string" ? request.displayName.trim() : "";
+        if (!accountId || !request || accountId !== request.accountId) {
+            return { status: "The signed-in account changed.", error: true };
+        }
+        if (!displayName) return { status: "Name is required.", error: true };
+        if (!destinationId || !["account", ...anchorTypes].includes(destinationType) ||
+            (destinationType === "account" && String(destinationId).toLowerCase() !== accountId.toLowerCase())) {
+            return { status: "Select a valid destination.", error: true };
+        }
+        if (databaseWritesAreDisabled()) {
+            return holdAccountPreview(kind, request);
+        }
+        const navigatorView = window.PluralBridge.navigator;
+        const destinationRow = Array.isArray(request.rows) ? request.rows.find(row =>
+            row.pathKey === destination.pathKey && row.objectType === destinationType &&
+            String(row.objectId).toLowerCase() === String(destinationId).toLowerCase()) : null;
+        const branch = destinationType === "account" ? null :
+            (destinationRow && navigatorView && typeof navigatorView.selectedBranch === "function" ?
+                navigatorView.selectedBranch(destinationRow, request.rows) : "");
+        if (destinationType !== "account" && !branch) {
+            return { status: "The selected branch is not valid.", error: true };
+        }
+        const client = window.PluralBridge.apiClient;
+        if (!client || typeof client.createAnchor !== "function") {
+            return { status: "Anchor creation is unavailable.", error: true };
+        }
+        const body = {
+            anchorType: kind, destinationType, destinationId, branch, displayName,
+            description: typeof request.description === "string" ? request.description.trim() : "",
+            ...visibilityPlacement(request.visibility), ...permissionPlacement(request.permission)
+        };
+        let receipt;
+        try {
+            receipt = await client.createAnchor(body);
+        } catch (error) {
+            // Conflict, transport failure, and server failure can leave the commit outcome uncertain.
+            const rejected = error && [400, 401, 403, 404, 422].includes(error.status);
+            return { status: rejected ? error.message : "Save could not be confirmed. Close this dialog and reload the map before retrying.",
+                error: true, uncertain: !rejected };
+        }
+        if (!receipt || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt.anchorId || "") ||
+            receipt.anchorId === "00000000-0000-0000-0000-000000000000" ||
+            receipt.anchorType !== kind || receipt.destinationType !== destinationType ||
+            String(receipt.destinationId).toLowerCase() !== String(destinationId).toLowerCase()) {
+            return { status: "Save could not be confirmed. Close this dialog and reload the map before retrying.", error: true, uncertain: true };
+        }
+        if (currentAccountId() === accountId) {
+            // Refresh the complete workspace map, retaining the destination when it is an anchor.
+            try { await refreshSelectedAnchor(destinationType === "account" ? "" : destination.pathKey); }
+            catch (error) { console.warn("Anchor created; navigator refresh failed."); }
+        }
+        return { status: "Anchor added.", created: true, anchorId: receipt.anchorId };
     }
 
     /**
@@ -1646,7 +1711,7 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Opens the add dialog for a member, group, system, or place and holds the result as a preview.
+     * Opens the creation dialog for a member, group, system, or place.
      * The dialog module paints the form. This function supplies the shared host and stays so the toolbar can call it.
      * @param {Element} opener Element that opened the dialog.
      * @param {string} addMode group, system, place, or any other value, which opens the member dialog.
@@ -1689,7 +1754,7 @@ window.PluralBridge.members = (function () {
             policyChoices: policyChoices,
             paintInheritanceHint: paintInheritanceHint,
             closeDialog: closeAddMemberDialog,
-            holdAccountPreview: holdAccountPreview,
+            createAnchor: createAnchor,
             createMember: createMember,
             setOpener: function (opener) { addMemberDialogOpener = opener; },
             setController: function (controller) { addMemberDialogController = controller; },
@@ -1744,7 +1809,7 @@ window.PluralBridge.members = (function () {
         const mode = requested === "group" || requested === "system" || requested === "place" || requested === "relationship"
             ? requested
             : "member";
-        const scheduledEpoch = addMemberDialogEpoch;
+        const scheduledEpoch = ++addMemberDialogEpoch;
         /**
          * Opens the scheduled dialog unless a newer close advanced the dialog epoch.
          *
@@ -1761,6 +1826,62 @@ window.PluralBridge.members = (function () {
             }
             presentAddMemberDialog(opener, mode);
         }, 0);
+    }
+
+    /**
+     * Captures the selected occurrence, reads its actual profile, then opens
+     * the shared anchor form. Obsolete reads never open a dialog.
+     */
+    async function openAnchorEditor(options) {
+        const opener = options && options.opener;
+        const pathKey = options && options.pathKey;
+        const snapshot = readMapSnapshot();
+        const accountId = snapshot.accountId;
+        const selected = snapshot.rows.find(row => row.pathKey === pathKey);
+        if (!accountId || accountId !== currentAccountId() || snapshot.selectedPathKey !== pathKey ||
+            !isDestinationAnchor(selected) || !opener || opener.disabled) return;
+        const navigatorView = window.PluralBridge.navigator;
+        const api = window.PluralBridge.apiClient;
+        const branch = navigatorView.selectedBranch(selected, snapshot.rows);
+        const parent = selected.parentPathKey
+            ? snapshot.rows.find(row => row.pathKey === selected.parentPathKey)
+            : accountDestinationRow(accountId);
+        if (!branch || !parent || !api || typeof api.readAnchorForEdit !== "function") {
+            window.alert("The selected anchor could not be loaded. Reload the map.");
+            return;
+        }
+        const epoch = ++addMemberDialogEpoch;
+        destroyAddMemberDialog();
+        const controller = new AbortController();
+        addMemberDialogController = controller;
+        opener.disabled = true;
+        opener.setAttribute("aria-busy", "true");
+        const current = () => !controller.signal.aborted && epoch === addMemberDialogEpoch &&
+            currentAccountId() === accountId && readMapSnapshot().selectedPathKey === pathKey &&
+            opener.isConnected !== false;
+        const sameId = (a,b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+        try {
+            const profile = await api.readAnchorForEdit({
+                accountId, anchorType: selected.objectType, anchorId: selected.objectId, branch
+            }, controller.signal);
+            if (!current()) return;
+            if (!profile || profile.anchorType !== selected.objectType || !sameId(profile.anchorId, selected.objectId) ||
+                profile.parentType !== parent.objectType || !sameId(profile.parentId, parent.objectId) ||
+                typeof profile.hasStoredPolicy !== "boolean") {
+                throw new Error("The anchor placement changed. Reload the map.");
+            }
+            window.PluralBridge.addObjectDialog.present(addObjectDialogHost(), opener, selected.objectType,
+                { snapshot, profile, parent });
+        } catch (error) {
+            if (current()) {
+                destroyAddMemberDialog();
+                window.alert("The anchor editor could not open. " + (error.message || ""));
+            }
+        } finally {
+            if (addMemberDialogController === controller) addMemberDialogController = null;
+            opener.disabled = false;
+            opener.removeAttribute("aria-busy");
+        }
     }
 
     /**
@@ -1804,6 +1925,7 @@ window.PluralBridge.members = (function () {
         releaseAddMenuHandlers: releaseAddMenuHandlers,
         setTreeToggleVisible: setTreeToggleVisible,
         openAddMemberDialog: openAddMemberDialog,
+        openAnchorEditor: openAnchorEditor,
         createPolicyDropdown: createPolicyDropdown,
         policyChoices: policyChoices,
         createEditPencil: createEditPencil,
@@ -1811,6 +1933,7 @@ window.PluralBridge.members = (function () {
         releaseHeldAccountMemory: releaseHeldAccountMemory,
         previewAddMember: previewAddMember,
         createMember: createMember,
+        createAnchor: createAnchor,
         readMemberProfilePreview: readMemberProfilePreview,
         saveMemberProfilePreview: saveMemberProfilePreview,
         saveMemberProfile: saveMemberProfile,

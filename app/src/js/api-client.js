@@ -520,6 +520,37 @@ window.PluralBridge.apiClient = (function () {
         return payload;
     }
 
+    /**
+     * Creates an account-scoped System, Group, or Place and returns its committed receipt.
+     * A failed or unreadable response leaves the caller responsible for preventing a blind retry.
+     */
+    async function createAnchor(anchorRequest) {
+        const endpoint = "/api/me/anchors";
+        logUrl("createAnchor", apiUrl(endpoint), "POST");
+        const response = await fetch(apiUrl(endpoint), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(anchorRequest)
+        });
+        let payload = null;
+        try { payload = JSON.parse(await response.text()); } catch (error) { /* No usable receipt. */ }
+        if (response.status !== 201) {
+            const error = new Error(payload && payload.error ? String(payload.error) : "The anchor could not be created.");
+            error.status = response.status;
+            throw error;
+        }
+        return payload;
+    }
+
+    function readAnchorForEdit(request, signal) {
+        return fetchJson("/api/me/anchors/edit/read", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request), signal: signal
+        });
+    }
+    client.readAnchorForEdit = readAnchorForEdit;
+    client.createAnchor = createAnchor;
     client.fetchJson = fetchJson;
     client.readRelationshipDialog = readRelationshipDialog;
     client.saveRelationshipDialog = saveRelationshipDialog;
