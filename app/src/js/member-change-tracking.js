@@ -824,6 +824,13 @@
         }
     }
 
+    window.addEventListener("beforeunload", function (event) {
+        if (attached.some(function (session) { return session.container.isConnected && isDirty(session.container); })) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    });
+
     var api = {
         modifiedClass: modifiedClass,
         changeEvent: changeEventName,

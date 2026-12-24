@@ -1,14 +1,14 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
+using PluralBridge.Api.Workspace;
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
-using System.Text;
 
 namespace PluralBridge.Api.Controllers;
 
@@ -16,7 +16,7 @@ namespace PluralBridge.Api.Controllers;
 /// Authenticated account endpoints for the legacy access proof, the plural map, and member cards on a selected anchor.
 /// </summary>
 /// <remarks>
-/// GET /api/me is the legacy proof. It returns the access context, a fixed proof system, and table counts, and it does not read or write the plural map.
+/// GET /api/me returns the access context, the unchanged proof-system field, and distinct counts for the signed-in account. It does not read or write the plural map.
 /// The newer routes resolve the signed-in account and then read the plural map, anchor member profiles, avatar bytes, or persist a profile Save or an immediate Fronting change.
 /// </remarks>
 /// <param name="configuration">Application configuration. The database connection is read from the PluralBridge connection string.</param>
@@ -26,7 +26,8 @@ namespace PluralBridge.Api.Controllers;
 [Route("api/[controller]")]
 public sealed class MeController(
 	IConfiguration configuration,
-	ILogger<MeController> logger) : ControllerBase
+	ILogger<MeController> logger,
+	WorkspaceContextStore contexts) : ControllerBase
 {
 	/// <summary>
 	/// Returns the legacy read-only access proof for the authenticated session.
@@ -41,11 +42,7 @@ public sealed class MeController(
 	[HttpGet]
 	public async Task<IActionResult> Get()
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -106,7 +103,7 @@ public sealed class MeController(
 			{
 				counts = await ReadCountsAsync(
 					connection,
-					membershipAccess);
+					currentAccount.AccountId);
 				proofSystem = await ReadProofSystemAsync(connection);
 
 				dataAccessStopwatch.Stop();
@@ -174,11 +171,7 @@ public sealed class MeController(
 	[HttpGet("plural-map")]
 	public async Task<IActionResult> GetPluralMap(CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -284,6 +277,351 @@ public sealed class MeController(
 
 	private const string AnchorMemberProfilesEndpoint = "/api/me/anchor-member-profiles";
 
+	private const string AnchorMembersEndpoint = "/api/me/anchor-members";
+
+	/// <summary>
+	/// Creates one member on the selected system, group, or place, including its visibility, permission, and optional avatar.
+	/// </summary>
+	/// <param name="request">Creation body. The selected anchor and branch are required. A blank or omitted name is HTTP 400.</param>
+	/// <param name="cancellationToken">Cancels the connection, creation, or authorization. A cancelled request is not returned as a created member.</param>
+	/// <returns>
+	/// HTTP 201 with the new member id and the selected anchor after the transaction commits.
+	/// HTTP 401 when the session has no account. Validation and SQL authorization failures use their mapped status codes.
+	/// </returns>
+	/// <remarks>
+	/// The procedure stores the member, destination row, settings, avatar, and member.add audit row. This action then runs the existing branch authorization on that same transaction. It does not edit the member or write member.edit.
+	/// </remarks>
+	[HttpPost("anchor-members")]
+	public async Task<IActionResult> CreateAnchorMember(
+		AnchorMemberProfileSaveRequest? request,
+		CancellationToken cancellationToken)
+	{
+		var requestTrace = RequestTraceContext.Create(HttpContext);
+		const string endpoint = AnchorMembersEndpoint;
+
+		if (!AnchorMemberProfileSave.TryPrepare(request, out var prepared, out var validationError) || prepared is null)
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				null,
+				request?.AnchorObjectType,
+				"DisplayName",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				validationError ?? "The member could not be created.");
+		}
+
+		if (!prepared.SetDisplayName || string.IsNullOrWhiteSpace(prepared.DisplayName))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"DisplayName",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				"Name is required.");
+		}
+
+		if (!AnchorMemberProfileSave.TryPreparePlacement(request!, out var placement, out var placementError))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Visibility,Permission",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				placementError ?? "The member could not be created.");
+		}
+
+		if (!AnchorMemberProfileSave.TryPrepareAvatar(request, out var avatar, out _, out var avatarError))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Avatar",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				avatarError ?? "The member could not be created.");
+		}
+
+		if (!AnchorWriteAuthorization.TryReadBranch(
+			request!.Branch,
+			prepared.AnchorObjectType,
+			prepared.AnchorObjectId,
+			out _))
+		{
+			MutationLog.Write(MutationLog.MemberChange(
+				"rejected",
+				"add",
+				null,
+				null,
+				prepared.AnchorObjectId,
+				prepared.AnchorObjectType,
+				"Branch",
+				null));
+			return AnchorProfileSaveError(
+				StatusCodes.Status400BadRequest,
+				endpoint,
+				"The selected branch is not valid.");
+		}
+
+		try
+		{
+			var connectionString = configuration.GetConnectionString(Globals.connectionString);
+			if (string.IsNullOrWhiteSpace(connectionString))
+			{
+				requestTrace.LogStage(
+					logger,
+					nameof(LogStageParts.error_path),
+					nameof(LogStageParts.reached));
+
+				return Problem(
+					title: Globals.missingConnectionString,
+					detail: Globals.missingConnStringDetail,
+					statusCode: StatusCodes.Status500InternalServerError);
+			}
+
+			await using SqlConnection connection = new(connectionString);
+			await connection.OpenAsync(cancellationToken);
+
+			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
+			if (account is null)
+			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					null,
+					null,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					null));
+				requestTrace.LogStage(
+					logger,
+					nameof(LogStageParts.error_path),
+					nameof(LogStageParts.reached));
+
+				return Unauthorized(new
+				{
+					api = Globals.apiName,
+					phase = Globals.projectPhase,
+					endpoint,
+					canWrite = true,
+					memberId = (Guid?)null,
+					error = Globals.cantResolveAccess
+				});
+			}
+
+			// The authorization walk reads these session tables. They must exist before the transaction starts.
+			await AnchorMemberProfileSave.CreateGraphTablesAsync(connection, cancellationToken);
+
+			var saveWatch = Stopwatch.StartNew();
+			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+			try
+			{
+				var traceId = requestTrace.TraceId;
+				if (traceId.Length > 100)
+				{
+					traceId = traceId[..100];
+				}
+
+				var createdMemberId = await CreateMemberAtDestinationAsync(
+					connection,
+					transaction,
+					account.AccountId,
+					prepared,
+					placement,
+					avatar,
+					traceId,
+					cancellationToken);
+
+				await AnchorMemberProfileSave.RequireMemberWriteAsync(
+					connection,
+					transaction,
+					account.AccountId,
+					createdMemberId,
+					prepared.AnchorObjectType,
+					prepared.AnchorObjectId,
+					request.Branch,
+					cancellationToken);
+
+				await transaction.CommitAsync(cancellationToken);
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.MemberChange(
+					"committed",
+					"add",
+					account.AccountId,
+					createdMemberId,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					saveWatch.Elapsed));
+
+				return StatusCode(StatusCodes.Status201Created, new
+				{
+					api = Globals.apiName,
+					phase = Globals.projectPhase,
+					endpoint,
+					canWrite = true,
+					memberId = createdMemberId,
+					anchorObjectType = prepared.AnchorObjectType,
+					anchorObjectId = prepared.AnchorObjectId
+				});
+			}
+			catch (Exception failure)
+			{
+				var rollbackConfirmed = false;
+				try
+				{
+					await transaction.RollbackAsync(CancellationToken.None);
+					rollbackConfirmed = true;
+				}
+				catch (Exception rollbackError)
+				{
+					logger.LogError(
+						rollbackError,
+						"Anchor member creation rollback failed. TraceId={TraceId}",
+						requestTrace.TraceId);
+				}
+
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.MemberChange(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					"add",
+					account.AccountId,
+					null,
+					prepared.AnchorObjectId,
+					prepared.AnchorObjectType,
+					MutationLog.ProfileFields(prepared, placement, avatar is not null, false),
+					saveWatch.Elapsed));
+				throw;
+			}
+		}
+		catch (SqlException exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			requestTrace.LogStage(
+				logger,
+				nameof(LogStageParts.error_path),
+				nameof(LogStageParts.reached));
+
+			return MapAnchorProfileSaveSqlError(
+				exception,
+				endpoint,
+				null,
+				"The member could not be created.");
+		}
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			requestTrace.LogStage(
+				logger,
+				nameof(LogStageParts.error_path),
+				nameof(LogStageParts.reached));
+
+			return AnchorProfileSaveError(
+				StatusCodes.Status500InternalServerError,
+				endpoint,
+				"The member could not be created.");
+		}
+	}
+
+	/// <summary>
+	/// Inserts the member and its destination rows inside the caller's transaction.
+	/// </summary>
+	/// <param name="connection">Open connection that owns <paramref name="transaction"/>.</param>
+	/// <param name="transaction">The open creation transaction. This method does not commit or roll it back.</param>
+	/// <param name="accountId">Authenticated account stored on the audit row.</param>
+	/// <param name="prepared">Validated anchor and profile text. The name is present.</param>
+	/// <param name="placement">Validated visibility and permission. A null side is stored as inherit.</param>
+	/// <param name="avatar">Prepared image, or null when this member has no avatar.</param>
+	/// <param name="requestTraceId">Trace id of at most 100 characters.</param>
+	/// <param name="cancellationToken">Cancels the procedure. Cancellation does not commit.</param>
+	/// <returns>The provisional member id. It is durable only after the caller commits.</returns>
+	/// <exception cref="InvalidOperationException">The procedure returned no member id.</exception>
+	private static async Task<Guid> CreateMemberAtDestinationAsync(
+		SqlConnection connection,
+		SqlTransaction transaction,
+		Guid accountId,
+		AnchorMemberProfileSave.PreparedSave prepared,
+		AnchorMemberProfileSave.PreparedPlacement? placement,
+		AnchorMemberProfileSave.PreparedAvatar? avatar,
+		string requestTraceId,
+		CancellationToken cancellationToken)
+	{
+		const string procedure = "dbo.pb_create_member_with_destination";
+		await using var command = new SqlCommand(procedure, connection, transaction)
+		{
+			CommandType = CommandType.StoredProcedure
+		};
+
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+		command.Parameters.Add("@DestinationType", SqlDbType.NVarChar, -1).Value = prepared.AnchorObjectType;
+		command.Parameters.Add("@DestinationId", SqlDbType.UniqueIdentifier).Value = prepared.AnchorObjectId;
+		command.Parameters.Add("@DisplayName", SqlDbType.NVarChar, -1).Value = prepared.DisplayName;
+		AddNullableText(command, "@Pronouns", prepared.SetPronouns ? prepared.Pronouns : null);
+		AddNullableText(command, "@Description", prepared.SetDescription ? prepared.Description : null);
+		AddNullableText(command, "@Color", prepared.SetColor ? prepared.Color : null);
+		command.Parameters.Add("@VisibilityMode", SqlDbType.NVarChar, -1).Value =
+			placement is { SetVisibility: true, VisibilityMode: { } visibilityMode } ? visibilityMode : "inherit";
+		AddNullableInt(command, "@VisibilityTypeId", placement is { SetVisibility: true } ? placement.VisibilityTypeId : null);
+		command.Parameters.Add("@PermissionMode", SqlDbType.NVarChar, -1).Value =
+			placement is { SetPermission: true, PermissionMode: { } permissionMode } ? permissionMode : "inherit";
+		AddNullableText(command, "@PermissionCode", placement is { SetPermission: true } ? placement.PermissionCode : null);
+		AddNullableText(command, "@AvatarContentType", avatar?.ContentType);
+		AddNullableInt(command, "@AvatarWidth", avatar?.Width);
+		AddNullableInt(command, "@AvatarHeight", avatar?.Height);
+		command.Parameters.Add("@AvatarBytes", SqlDbType.VarBinary, -1).Value =
+			(object?)avatar?.Bytes ?? DBNull.Value;
+		AddNullableText(command, "@RequestTraceId", requestTraceId);
+
+		var memberId = command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier);
+		memberId.Direction = ParameterDirection.Output;
+
+		await command.ExecuteNonQueryAsync(cancellationToken);
+
+		if (memberId.Value is not Guid createdMemberId || createdMemberId == Guid.Empty)
+		{
+			throw new InvalidOperationException("Member creation did not return a member id.");
+		}
+
+		return createdMemberId;
+	}
+
+	/// <summary>Adds one nullable text parameter. A null or blank value is stored as SQL null.</summary>
+	private static void AddNullableText(SqlCommand command, string name, string? value)
+	{
+		command.Parameters.Add(name, SqlDbType.NVarChar, -1).Value =
+			string.IsNullOrEmpty(value) ? DBNull.Value : value;
+	}
+
+	/// <summary>Adds one nullable integer parameter.</summary>
+	private static void AddNullableInt(SqlCommand command, string name, int? value)
+	{
+		command.Parameters.Add(name, SqlDbType.Int).Value = (object?)value ?? DBNull.Value;
+	}
+
 	/// <summary>
 	/// Saves the submitted profile fields, placement settings, and avatar for one member on the selected anchor.
 	/// </summary>
@@ -291,7 +629,7 @@ public sealed class MeController(
 	/// <param name="request">Save body. Null or an anchor that is not a system, group, or place id is HTTP 400. Omitted fields are not written.</param>
 	/// <param name="cancellationToken">Cancels the connection, authorization, or write. A cancelled request is not mapped as a save failure.</param>
 	/// <returns>
-	/// HTTP 200 with the stored profile when the transaction commits. The profile object always includes the placement and avatar properties. Placement values are null for settings this response does not return as saved. avatarSaved says whether this request saved an avatar, and avatarUrl is null when it did not.
+	/// HTTP 200 with the stored profile when the transaction commits. The profile object always includes the placement and avatar properties. Placement values are null for settings this response does not return as saved. avatarSaved is true when this request stored or removed an avatar. avatarUrl is the image route after a store and null after a removal or when the avatar was not part of the save.
 	/// HTTP 401 when the session has no account. Validation and SQL authorization failures use their mapped status codes.
 	/// </returns>
 	/// <remarks>Profile, placement, and avatar commit in one transaction after authorization. Fronting is not part of this save.</remarks>
@@ -301,16 +639,13 @@ public sealed class MeController(
 		AnchorMemberProfileSaveRequest? request,
 		CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 		var endpoint = AnchorMemberProfilesEndpoint + "/" + memberId.ToString("D");
 
 		// Reject the body before opening a connection. Placement and avatar are validated even when the profile text is accepted.
 		if (!AnchorMemberProfileSave.TryPrepare(request, out var prepared, out var validationError) || prepared is null)
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, null, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -320,6 +655,7 @@ public sealed class MeController(
 
 		if (!AnchorMemberProfileSave.TryPreparePlacement(request!, out var placement, out var placementError))
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, null, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -327,8 +663,9 @@ public sealed class MeController(
 				memberId);
 		}
 
-		if (!AnchorMemberProfileSave.TryPrepareAvatar(request, out var avatar, out var avatarError))
+		if (!AnchorMemberProfileSave.TryPrepareAvatar(request, out var avatar, out var removeAvatar, out var avatarError))
 		{
+			MutationLog.Write(MutationLog.Profile("rejected", null, memberId, prepared, placement, false, false, null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -358,6 +695,15 @@ public sealed class MeController(
 			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
 			if (account is null)
 			{
+				MutationLog.Write(MutationLog.Profile(
+					"rejected",
+					null,
+					memberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					null));
 				requestTrace.LogStage(
 					logger,
 					nameof(LogStageParts.error_path),
@@ -379,6 +725,7 @@ public sealed class MeController(
 
 			// Profile fields, placement settings, and avatar bytes commit
 			// together. ExecuteAsync authorizes before any of those writes.
+			var saveWatch = Stopwatch.StartNew();
 			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 			try
 			{
@@ -404,6 +751,7 @@ public sealed class MeController(
 					storedPlacement = await AnchorMemberProfileSave.ApplyPlacementAsync(
 						connection,
 						transaction,
+						account.AccountId,
 						memberId,
 						prepared,
 						placement,
@@ -419,8 +767,30 @@ public sealed class MeController(
 						avatar,
 						cancellationToken);
 				}
+				else if (removeAvatar)
+				{
+					await AnchorMemberProfileSave.RemoveAvatarAsync(
+						connection,
+						transaction,
+						memberId,
+						cancellationToken);
+				}
 
 				await transaction.CommitAsync(cancellationToken);
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.Profile(
+					"committed",
+					account.AccountId,
+					profile.MemberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					saveWatch.Elapsed));
+				if (removeAvatar)
+				{
+					contexts.ReleaseRetainedAvatar(account.AccountId, profile.MemberId);
+				}
 
 				return Ok(new
 				{
@@ -451,21 +821,40 @@ public sealed class MeController(
 						placementPermissionCode = storedPlacement is { SetPermission: true }
 							? storedPlacement.PermissionCode
 							: null,
-						avatarSaved = avatar is not null,
+						avatarSaved = avatar is not null || removeAvatar,
 						avatarUrl = avatar is not null
 							? "/api/me/members/" + profile.MemberId.ToString("D") + "/avatar"
 							: null
 					}
 				});
 			}
-			catch
+			catch (Exception failure)
 			{
+				var rollbackConfirmed = false;
+				Exception? rollbackFailure = null;
 				try
 				{
 					await transaction.RollbackAsync(cancellationToken);
+					rollbackConfirmed = true;
 				}
-				catch (Exception rollbackError) when (rollbackError is not OperationCanceledException)
+				catch (Exception rollbackError)
 				{
+					rollbackFailure = rollbackError;
+				}
+
+				saveWatch.Stop();
+				MutationLog.Write(MutationLog.Profile(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					account.AccountId,
+					memberId,
+					prepared,
+					placement,
+					avatar is not null,
+					removeAvatar,
+					saveWatch.Elapsed));
+				if (rollbackFailure is OperationCanceledException)
+				{
+					throw rollbackFailure;
 				}
 
 				throw;
@@ -504,7 +893,11 @@ public sealed class MeController(
 	/// <remarks>
 	/// A missing member is 404. A missing placement or a duplicate open front is 409. Missing storage and the unmapped numbers are 500. The remaining known authorization numbers are 403.
 	/// </remarks>
-	private IActionResult MapAnchorProfileSaveSqlError(SqlException exception, string endpoint, Guid memberId)
+	private IActionResult MapAnchorProfileSaveSqlError(
+		SqlException exception,
+		string endpoint,
+		Guid? memberId,
+		string unmappedMessage = "The member profile could not be saved.")
 	{
 		var message = exception.Number switch
 		{
@@ -520,7 +913,6 @@ public sealed class MeController(
 			AnchorMemberProfileSave.FrontingStorageMissing => "Fronting storage is not installed.",
 			AnchorMemberProfileSave.DuplicateOpenFront => "This member has more than one open fronting interval.",
 			208 => "Visibility and Permissions storage is not installed.",
-			515 => "Fronting cannot be saved for a systemless member until pb_front_history.SystemId allows NULL.",
 			_ => null
 		};
 
@@ -529,7 +921,7 @@ public sealed class MeController(
 			return AnchorProfileSaveError(
 				StatusCodes.Status500InternalServerError,
 				endpoint,
-				"The member profile could not be saved.");
+				unmappedMessage);
 		}
 
 		var status = exception.Number switch
@@ -540,7 +932,6 @@ public sealed class MeController(
 			AnchorMemberProfileSave.FrontingStorageMissing => StatusCodes.Status500InternalServerError,
 			AnchorMemberProfileSave.DuplicateOpenFront => StatusCodes.Status409Conflict,
 			208 => StatusCodes.Status500InternalServerError,
-			515 => StatusCodes.Status500InternalServerError,
 			_ => StatusCodes.Status403Forbidden
 		};
 
@@ -588,11 +979,7 @@ public sealed class MeController(
 		var actionStartedAtUtc = DateTime.UtcNow.ToString(
 			"yyyy-MM-ddTHH:mm:ss.fffffff'Z'",
 			CultureInfo.InvariantCulture);
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 		var timing = new AnchorMemberProfileSave.AvatarReadTiming();
 		long? connectionOpenMilliseconds = null;
 		long? accountResolutionMilliseconds = null;
@@ -902,6 +1289,16 @@ public sealed class MeController(
 			|| !Guid.TryParse(request.AnchorObjectId, out var anchorObjectId)
 			|| anchorObjectId == Guid.Empty)
 		{
+			Guid.TryParse(request?.AnchorObjectId, out var rejectedAnchorId);
+			MutationLog.Write(MutationLog.Fronting(
+				"rejected",
+				null,
+				memberId,
+				request?.AnchorObjectType ?? "unknown",
+				rejectedAnchorId,
+				request?.Fronting ?? false,
+				false,
+				null));
 			return AnchorProfileSaveError(
 				StatusCodes.Status400BadRequest,
 				endpoint,
@@ -925,6 +1322,15 @@ public sealed class MeController(
 			var account = await AccessContextHelper.ResolveCurrentAccountAsync(connection, User);
 			if (account is null)
 			{
+				MutationLog.Write(MutationLog.Fronting(
+					"rejected",
+					null,
+					memberId,
+					request.AnchorObjectType!,
+					anchorObjectId,
+					request.Fronting!.Value,
+					false,
+					null));
 				return Unauthorized(new
 				{
 					api = Globals.apiName,
@@ -936,11 +1342,7 @@ public sealed class MeController(
 				});
 			}
 
-			var requestTrace = RequestTraceContext.Create(
-				HttpContext.TraceIdentifier,
-				HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-					? correlationId.ToString()
-					: null);
+			var requestTrace = RequestTraceContext.Create(HttpContext);
 			var traceId = requestTrace.TraceId;
 			if (traceId.Length > 100)
 			{
@@ -949,10 +1351,11 @@ public sealed class MeController(
 
 			// Fronting commits alone. Profile Save does not call this transaction.
 			await AnchorMemberProfileSave.CreateGraphTablesAsync(connection, cancellationToken);
+			var frontWatch = Stopwatch.StartNew();
 			await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 			try
 			{
-				var fronting = await AnchorMemberProfileSave.ApplyFrontingAsync(
+				var applied = await AnchorMemberProfileSave.ApplyFrontingAsync(
 					connection,
 					transaction,
 					account.AccountId,
@@ -964,6 +1367,16 @@ public sealed class MeController(
 					traceId,
 					cancellationToken);
 				await transaction.CommitAsync(cancellationToken);
+				frontWatch.Stop();
+				MutationLog.Write(MutationLog.Fronting(
+					applied.IntervalChanged ? "committed" : "unchanged",
+					account.AccountId,
+					memberId,
+					request.AnchorObjectType,
+					anchorObjectId,
+					request.Fronting.Value,
+					applied.IntervalChanged,
+					frontWatch.Elapsed));
 				return Ok(new
 				{
 					api = Globals.apiName,
@@ -971,17 +1384,36 @@ public sealed class MeController(
 					endpoint,
 					canWrite = true,
 					memberId,
-					fronting
+					fronting = applied.StoredFronting
 				});
 			}
-			catch
+			catch (Exception failure)
 			{
+				var rollbackConfirmed = false;
+				Exception? rollbackFailure = null;
 				try
 				{
 					await transaction.RollbackAsync(cancellationToken);
+					rollbackConfirmed = true;
 				}
-				catch (Exception rollbackError) when (rollbackError is not OperationCanceledException)
+				catch (Exception rollbackError)
 				{
+					rollbackFailure = rollbackError;
+				}
+
+				frontWatch.Stop();
+				MutationLog.Write(MutationLog.Fronting(
+					MutationLog.ClassifyTransactionalFailure(failure, rollbackConfirmed),
+					account.AccountId,
+					memberId,
+					request.AnchorObjectType,
+					anchorObjectId,
+					request.Fronting.Value,
+					false,
+					frontWatch.Elapsed));
+				if (rollbackFailure is OperationCanceledException)
+				{
+					throw rollbackFailure;
 				}
 
 				throw;
@@ -1022,11 +1454,7 @@ public sealed class MeController(
 		[FromQuery] string? branch,
 		CancellationToken cancellationToken)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		// Type and name are required before the account or procedure is touched.
 		if (string.IsNullOrWhiteSpace(objectType) || string.IsNullOrWhiteSpace(anchorName))
@@ -1273,30 +1701,31 @@ public sealed class MeController(
 	}
 
 	/// <summary>
-	/// Counts the legacy proof tables for the supplied memberships.
+	/// Counts distinct records the signed-in account is authorized to reach.
 	/// </summary>
 	/// <param name="connection">Open connection. The count commands run on it without a transaction.</param>
-	/// <param name="memberships">System memberships from the access context. An empty list returns zero counts and does not query.</param>
-	/// <returns>The proof count names and their totals when the task completes. A scalar that is not a long, int, or decimal becomes zero.</returns>
+	/// <param name="accountId">Signed-in account. Every count is limited to this account.</param>
+	/// <returns>The count names and their totals when the task completes. A scalar that is not a long, int, or decimal becomes zero.</returns>
 	/// <remarks>
-	/// Systems, members, privacy buckets, and front history are counted by <c>SystemId</c>.
-	/// Custom fields belong to <c>pb_accounts</c> through <c>AccountId</c>, so that count uses the membership account ids.
-	/// These totals belong to the legacy proof response. The plural map and member routes do not call this method.
+	/// Systems, groups, and places are distinct active object-membership ids for this account.
+	/// Members are the distinct ids on those systems or on those groups and places.
+	/// Front history counts distinct intervals whose system is one of those systems, plus intervals with no system whose member is in that member set.
+	/// Custom fields use this account id. Import batches are the batches that map one of those systems.
+	/// Source records, source systems, and source id mappings are then counted inside those batches.
+	/// A mapping whose target is only a system id is not the whole mapping count.
+	/// Privacy buckets stay in the response and use the same system ids. This method does not read the plural map.
 	/// </remarks>
 	private static async Task<Dictionary<string, long>> ReadCountsAsync(
 		SqlConnection connection,
-		IReadOnlyList<AccessContextHelper.SystemMembership> memberships)
+		Guid accountId)
 	{
-		var systemIds = memberships
-			.Select(membership => membership.SystemId)
-			.Distinct()
-			.ToArray();
-
 		Dictionary<string, long> counts = new()
 		{
 			[nameof(CountKeys.sourceSystems)] = 0,
 			[nameof(CountKeys.importBatches)] = 0,
 			[nameof(CountKeys.systems)] = 0,
+			[nameof(CountKeys.groups)] = 0,
+			[nameof(CountKeys.places)] = 0,
 			[nameof(CountKeys.members)] = 0,
 			[nameof(CountKeys.privacyBuckets)] = 0,
 			[nameof(CountKeys.customFields)] = 0,
@@ -1305,64 +1734,57 @@ public sealed class MeController(
 			[nameof(CountKeys.sourceIdMappings)] = 0
 		};
 
-		// No memberships means there is no system list to count. The names are still returned.
-		if (systemIds.Length == 0)
-		{
-			return counts;
-		}
+		const string authorizedIds = """
+			SELECT TRY_CONVERT(uniqueidentifier, om.ObjectId)
+			FROM dbo.pb_object_memberships AS om
+			INNER JOIN dbo.pb_system_membership_statuses AS s
+			    ON s.MembershipStatusId = om.MembershipStatusId
+			WHERE om.AccountId = @AccountId
+			  AND om.ObjectType = {0}
+			  AND s.StatusName = N'Active'
+			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) IS NOT NULL
+			""";
 
-		var idListBuilder = new StringBuilder();
-
-		for (var index = 0; index < systemIds.Length; index++)
-		{
-			if (index > 0)
-			{
-				idListBuilder.Append(", ");
-			}
-
-			idListBuilder.Append("@SystemId").Append(index);
-		}
-
-		var systemIdInClause = idListBuilder.ToString();
-		var accountIds = memberships
-			.Select(membership => membership.AccountId)
-			.Distinct()
-			.ToArray();
-		var accountIdListBuilder = new StringBuilder();
-
-		for (var index = 0; index < accountIds.Length; index++)
-		{
-			if (index > 0)
-			{
-				accountIdListBuilder.Append(", ");
-			}
-
-			accountIdListBuilder.Append("@AccountId").Append(index);
-		}
-
-		var accountIdInClause = accountIdListBuilder.ToString();
-		var sourceIdMapFilter = $"TRY_CONVERT(uniqueidentifier, sim.PluralBridgeId) IN ({systemIdInClause})";
-		var sourceBatchFilter = $"SELECT DISTINCT sim.ImportBatchId FROM dbo.pb_source_id_map AS sim WHERE {sourceIdMapFilter}";
+		var systems = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@SystemType");
+		var groups = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@GroupType");
+		var places = string.Format(CultureInfo.InvariantCulture, authorizedIds, "@PlaceType");
+		var members = $"""
+			SELECT m.MemberId
+			FROM dbo.pb_members AS m
+			INNER JOIN dbo.pb_account_object_placements AS p
+			    ON p.ChildObjectType = N'member'
+			   AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+			WHERE p.AccountId = @AccountId
+			  AND p.ParentObjectType = N'system'
+			  AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN ({systems})
+			UNION
+			SELECT gm.MemberId
+			FROM dbo.pb_group_members AS gm
+			WHERE gm.GroupId IN ({groups})
+			UNION
+			SELECT pm.MemberId
+			FROM dbo.pb_place_members AS pm
+			WHERE pm.PlaceId IN ({places})
+			""";
+		var batches = $"""
+			SELECT DISTINCT sim.ImportBatchId
+			FROM dbo.pb_source_id_map AS sim
+			WHERE sim.ImportBatchId IS NOT NULL
+			  AND TRY_CONVERT(uniqueidentifier, sim.PluralBridgeId) IN ({systems})
+			""";
 
 		/// <summary>
-		/// Runs one proof count for the membership system and account ids.
+		/// Runs one account-scoped count.
 		/// </summary>
-		/// <param name="sql">A single SELECT that returns one numeric count. It may refer to the @SystemId and @AccountId parameters added here.</param>
+		/// <param name="sql">A single SELECT that returns one numeric count. It uses the account and object-type parameters added here.</param>
 		/// <returns>The count when the task completes. Zero when the scalar is null or not a long, int, or decimal.</returns>
 		async Task<long> ReadCountAsync(string sql)
 		{
 			await using var command = new SqlCommand(sql, connection);
-
-			for (var index = 0; index < systemIds.Length; index++)
-			{
-				command.Parameters.AddWithValue($"@SystemId{index}", systemIds[index]);
-			}
-
-			for (var index = 0; index < accountIds.Length; index++)
-			{
-				command.Parameters.AddWithValue($"@AccountId{index}", accountIds[index]);
-			}
-
+			command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+			command.Parameters.Add("@SystemType", SqlDbType.NVarChar, 64).Value = "system";
+			command.Parameters.Add("@GroupType", SqlDbType.NVarChar, 64).Value = "group";
+			command.Parameters.Add("@PlaceType", SqlDbType.NVarChar, 64).Value = "place";
 			var value = await command.ExecuteScalarAsync();
 
 			return value switch
@@ -1375,32 +1797,41 @@ public sealed class MeController(
 		}
 
 		counts[nameof(CountKeys.systems)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_systems WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({systems}) AS anchorId(ObjectId);");
+		counts[nameof(CountKeys.groups)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({groups}) AS anchorId(ObjectId);");
+		counts[nameof(CountKeys.places)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT anchorId.ObjectId) AS bigint) FROM ({places}) AS anchorId(ObjectId);");
 		counts[nameof(CountKeys.members)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_members WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({members}) AS authorizedMembers;");
 		counts[nameof(CountKeys.privacyBuckets)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_privacy_buckets WHERE SystemId IN ({systemIdInClause});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT PrivacyBucketId) AS bigint) FROM dbo.pb_privacy_buckets WHERE SystemId IN ({systems});");
 		counts[nameof(CountKeys.customFields)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId IN ({accountIdInClause});");
+			await ReadCountAsync("SELECT CAST(COUNT_BIG(DISTINCT CustomFieldId) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId = @AccountId;");
 		counts[nameof(CountKeys.frontHistory)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_front_history WHERE SystemId IN ({systemIdInClause});");
-		counts[nameof(CountKeys.sourceIdMappings)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_source_id_map AS sim WHERE {sourceIdMapFilter};");
+			await ReadCountAsync(
+				$"""
+				SELECT CAST(COUNT_BIG(DISTINCT fh.FrontHistoryId) AS bigint)
+				FROM dbo.pb_front_history AS fh
+				WHERE fh.AccountId = @AccountId;
+				""");
 		counts[nameof(CountKeys.importBatches)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({sourceBatchFilter}) AS batches;");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({batches}) AS batches;");
 		counts[nameof(CountKeys.sourceRecords)] =
-			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM dbo.pb_source_records AS sr WHERE sr.ImportBatchId IN ({sourceBatchFilter});");
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT sr.SourceRecordId) AS bigint) FROM dbo.pb_source_records AS sr WHERE sr.ImportBatchId IN ({batches});");
+		counts[nameof(CountKeys.sourceIdMappings)] =
+			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT sim.SourceIdMapId) AS bigint) FROM dbo.pb_source_id_map AS sim WHERE sim.ImportBatchId IN ({batches});");
 		counts[nameof(CountKeys.sourceSystems)] =
 			await ReadCountAsync(
 				$"""
-				SELECT CAST(COUNT_BIG(*) AS bigint)
+				SELECT CAST(COUNT_BIG(DISTINCT ss.SourceSystemCode) AS bigint)
 				FROM dbo.pb_source_systems AS ss
 				WHERE ss.SourceSystemCode IN
 				(
-				    SELECT DISTINCT sim.SourceSystemCode
+				    SELECT sim.SourceSystemCode
 				    FROM dbo.pb_source_id_map AS sim
-				    WHERE {sourceIdMapFilter}
-				      AND sim.SourceSystemCode IS NOT NULL
+				    WHERE sim.SourceSystemCode IS NOT NULL
+				      AND sim.ImportBatchId IN ({batches})
 				);
 				""");
 

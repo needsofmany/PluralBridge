@@ -17,7 +17,7 @@ namespace PluralBridge.Api.Controllers;
 /// Profile, placement, and avatar share the caller's transaction and one authorization. Fronting uses its own transaction and the same branch gate.
 /// Display inheritance is calculated here and does not grant write authority.
 /// </remarks>
-internal static class AnchorMemberProfileSave
+internal static partial class AnchorMemberProfileSave
 {
 	internal const int DisplayNameMaxLength = 510;
 	internal const int PronounsMaxLength = 510;
@@ -228,122 +228,12 @@ internal static class AnchorMemberProfileSave
 		string? requestTraceId,
 		CancellationToken cancellationToken)
 	{
-		// First command in the caller's transaction: lock the selected
-		// anchor's access membership and this member's structural rows,
-		// build the account graph once, and require the member to be a
-		// child of the selected anchor. No profile row is written here.
-		const string sql = """
-			SET NOCOUNT ON;
-			SET XACT_ABORT ON;
-
-			DECLARE @MembershipCount int;
-			DECLARE @ObjectMembershipId uniqueidentifier;
-			DECLARE @StatusName nvarchar(64);
-			DECLARE @StatusIsActive bit;
-			DECLARE @MemberExists int = 0;
-			DECLARE @MemberSystemId uniqueidentifier;
-
-			SELECT
-			    @MembershipCount = COUNT(*),
-			    @ObjectMembershipId = MIN(om.ObjectMembershipId)
-			FROM dbo.pb_object_memberships AS om WITH (UPDLOCK, HOLDLOCK)
-			WHERE om.AccountId = @AccountId
-			  AND om.ObjectType COLLATE Latin1_General_100_BIN2
-			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) = @AnchorObjectId;
-
-			IF @MembershipCount = 0
-			    THROW 51011, 'No access membership exists for this account on the selected anchor.', 1;
-
-			IF @MembershipCount > 1
-			    THROW 51012, 'More than one access membership matches this account and anchor.', 1;
-
-			SELECT
-			    @StatusName = s.StatusName,
-			    @StatusIsActive = s.IsActive
-			FROM dbo.pb_object_memberships AS om
-			LEFT JOIN dbo.pb_system_membership_statuses AS s
-			    ON s.MembershipStatusId = om.MembershipStatusId
-			WHERE om.ObjectMembershipId = @ObjectMembershipId;
-
-			IF @StatusName IS NULL
-			   OR @StatusName <> N'Active'
-			   OR @StatusIsActive IS NULL
-			   OR @StatusIsActive <> 1
-			    THROW 51013, 'The access membership for this account on the selected anchor is not active.', 1;
-
-			SELECT
-			    @MemberExists = 1,
-			    @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
-
-			IF @MemberExists = 0
-			    THROW 51015, 'The member was not found.', 1;
-
-			-- The counts are unused. The locked reads hold this member's group
-			-- and place membership rows until the transaction ends, so the
-			-- graph snapshot cannot outlive those source rows.
-			DECLARE @LockedGroupMembers int;
-			DECLARE @LockedPlaceMembers int;
-
-			SELECT @LockedGroupMembers = COUNT(*)
-			FROM dbo.pb_group_members WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId;
-
-			SELECT @LockedPlaceMembers = COUNT(*)
-			FROM dbo.pb_place_members WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId;
-
-			""" + SeedRowsDeclarationSql + SeedResultCaptureSql + """
-			EXEC dbo.pb_show_tree_step5_topology_walker
-			    @AccountId = @AccountId;
-
-			""" + ExpansionRowsDeclarationSql + ExpansionResultCaptureSql + """
-
-			IF NOT EXISTS
-			(
-			    SELECT 1
-			    FROM #GraphEdges AS ge
-			    WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
-			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			      AND ge.ParentObjectId = @AnchorObjectId
-			      AND ge.ChildObjectType = N'member'
-			      AND ge.ChildObjectId = @MemberId
-			)
-			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
-			""";
-
-		await using (var prepare = new SqlCommand(sql, connection, transaction))
-		{
-			prepare.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-			prepare.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = save.AnchorObjectType;
-			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = save.AnchorObjectId;
-			await prepare.ExecuteNonQueryAsync(cancellationToken);
-		}
-
-		// Branch links are locked here, before the profile update. Placement
-		// and avatar commands later in this same transaction do not authorize
-		// again.
-		await AnchorWriteAuthorization.RequireAsync(
-			connection,
-			transaction,
-			accountId,
-			save.AnchorObjectType,
-			save.AnchorObjectId,
-			branch,
-			cancellationToken);
+		await RequireMemberWriteAsync(connection, transaction, accountId, memberId, save.AnchorObjectType, save.AnchorObjectId, branch, cancellationToken);
 
 		// Update only the submitted fields, then return the stored row for the response.
 		const string writeSql = """
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
-
-			DECLARE @MemberSystemId uniqueidentifier;
-			SELECT @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
 
 			UPDATE dbo.pb_members
 			SET
@@ -356,9 +246,7 @@ internal static class AnchorMemberProfileSave
 
 			INSERT INTO dbo.pb_member_write_audit
 			(
-			    SystemId,
 			    AccountId,
-			    SystemMembershipId,
 			    MemberId,
 			    Operation,
 			    RequestTraceId,
@@ -367,9 +255,7 @@ internal static class AnchorMemberProfileSave
 			)
 			VALUES
 			(
-			    @MemberSystemId,
 			    @AccountId,
-			    NULL,
 			    @MemberId,
 			    N'member.edit',
 			    @RequestTraceId,
@@ -421,6 +307,118 @@ internal static class AnchorMemberProfileSave
 			reader.IsDBNull(3) ? null : reader.GetString(3),
 			reader.IsDBNull(4) ? null : reader.GetString(4),
 			reader.GetDateTime(5));
+	}
+
+	/// <summary>Locks and authorizes the member and selected branch before a member-owned write.</summary>
+	internal static async Task RequireMemberWriteAsync(
+		SqlConnection connection, SqlTransaction transaction, Guid accountId, Guid memberId,
+		string anchorObjectType, Guid anchorObjectId, string? branch, CancellationToken cancellationToken)
+	{
+		// First command in the caller's transaction: lock the selected
+		// anchor's access membership and this member's structural rows,
+		// build the account graph once, and require the member to be a
+		// child of the selected anchor. No profile row is written here.
+		const string sql = """
+			SET NOCOUNT ON;
+			SET XACT_ABORT ON;
+
+			DECLARE @MembershipCount int;
+			DECLARE @ObjectMembershipId uniqueidentifier;
+			DECLARE @StatusName nvarchar(64);
+			DECLARE @StatusIsActive bit;
+			DECLARE @MemberExists int = 0;
+
+			SELECT
+			    @MembershipCount = COUNT(*),
+			    @ObjectMembershipId = MIN(om.ObjectMembershipId)
+			FROM dbo.pb_object_memberships AS om WITH (UPDLOCK, HOLDLOCK)
+			WHERE om.AccountId = @AccountId
+			  AND om.ObjectType COLLATE Latin1_General_100_BIN2
+			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) = @AnchorObjectId;
+
+			IF @MembershipCount = 0
+			    THROW 51011, 'No access membership exists for this account on the selected anchor.', 1;
+
+			IF @MembershipCount > 1
+			    THROW 51012, 'More than one access membership matches this account and anchor.', 1;
+
+			SELECT
+			    @StatusName = s.StatusName,
+			    @StatusIsActive = s.IsActive
+			FROM dbo.pb_object_memberships AS om
+			LEFT JOIN dbo.pb_system_membership_statuses AS s
+			    ON s.MembershipStatusId = om.MembershipStatusId
+			WHERE om.ObjectMembershipId = @ObjectMembershipId;
+
+			IF @StatusName IS NULL
+			   OR @StatusName <> N'Active'
+			   OR @StatusIsActive IS NULL
+			   OR @StatusIsActive <> 1
+			    THROW 51013, 'The access membership for this account on the selected anchor is not active.', 1;
+
+			SELECT
+			    @MemberExists = 1
+			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
+			WHERE m.MemberId = @MemberId;
+
+			IF @MemberExists = 0
+			    THROW 51015, 'The member was not found.', 1;
+
+			-- Lock the canonical placement before evaluating the account graph.
+			IF NOT EXISTS
+			(
+			    SELECT 1
+			    FROM dbo.pb_account_object_placements AS placement WITH (UPDLOCK, HOLDLOCK)
+			    WHERE placement.AccountId = @AccountId
+			      AND placement.ParentObjectType COLLATE Latin1_General_100_BIN2
+			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			      AND TRY_CONVERT(uniqueidentifier, placement.ParentObjectId) = @AnchorObjectId
+			      AND placement.ChildObjectType = N'member'
+			      AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = @MemberId
+			)
+			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
+
+			""" + SeedRowsDeclarationSql + SeedResultCaptureSql + """
+			EXEC dbo.pb_show_tree_step5_topology_walker
+			    @AccountId = @AccountId;
+
+			""" + ExpansionRowsDeclarationSql + ExpansionResultCaptureSql + """
+
+			IF NOT EXISTS
+			(
+			    SELECT 1
+			    FROM #GraphEdges AS ge
+			    WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
+			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			      AND ge.ParentObjectId = @AnchorObjectId
+			      AND ge.ChildObjectType = N'member'
+			      AND ge.ChildObjectId = @MemberId
+			)
+			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
+			""";
+
+		await using (var prepare = new SqlCommand(sql, connection, transaction))
+		{
+			prepare.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+			prepare.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
+			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchorObjectType;
+			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
+			await prepare.ExecuteNonQueryAsync(cancellationToken);
+		}
+
+		// Branch links are locked here, before the profile update. Placement
+		// and avatar commands later in this same transaction do not authorize
+		// again.
+		await AnchorWriteAuthorization.RequireCanonicalAsync(
+			connection,
+			transaction,
+			accountId,
+			anchorObjectType,
+			anchorObjectId,
+			branch,
+			cancellationToken);
+
 	}
 
 	/// <summary>
@@ -573,9 +571,10 @@ internal static class AnchorMemberProfileSave
 	/// </summary>
 	/// <param name="connection">Open connection that owns <paramref name="transaction"/>.</param>
 	/// <param name="transaction">The profile transaction. This method does not authorize or commit.</param>
+	/// <param name="accountId">Authenticated account owning the selected placement.</param>
 	/// <param name="memberId">Member whose placement on <paramref name="anchor"/> is updated.</param>
-	/// <param name="anchor">Selected anchor. The member must already have that system, group, or place membership row.</param>
-	/// <param name="placement">Sides to write. An omitted side keeps the stored value, or inherit when the settings row is inserted.</param>
+	/// <param name="anchor">Selected anchor. The member must already have a canonical placement on that anchor.</param>
+	/// <param name="placement">Sides to write. An omitted side keeps the stored value, the member-level fallback, or inherit when neither exists.</param>
 	/// <param name="cancellationToken">Cancels the command. Cancellation does not commit.</param>
 	/// <returns>The stored placement when the task completes, retaining the request's set flags.</returns>
 	/// <exception cref="Microsoft.Data.SqlClient.SqlException">51017 when the member has no placement row on the selected anchor.</exception>
@@ -583,122 +582,61 @@ internal static class AnchorMemberProfileSave
 	internal static async Task<StoredPlacement> ApplyPlacementAsync(
 		SqlConnection connection,
 		SqlTransaction transaction,
+		Guid accountId,
 		Guid memberId,
 		PreparedSave anchor,
 		PreparedPlacement placement,
 		CancellationToken cancellationToken)
 	{
-		// The structural membership identifies the settings row. It is not an access membership.
+		// The account-scoped canonical placement identifies the settings row.
 		const string sql = """
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
 
-			DECLARE @TargetMemberId uniqueidentifier;
-			DECLARE @TargetGroupMemberId uniqueidentifier;
-			DECLARE @TargetPlaceMemberId uniqueidentifier;
+			DECLARE @PlacementId uniqueidentifier;
+			SELECT @PlacementId = placement.AccountObjectPlacementId
+			FROM dbo.pb_account_object_placements AS placement WITH (UPDLOCK, HOLDLOCK)
+			WHERE placement.AccountId = @AccountId
+			  AND placement.ParentObjectType COLLATE Latin1_General_100_BIN2
+			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			  AND TRY_CONVERT(uniqueidentifier, placement.ParentObjectId) = @AnchorObjectId
+			  AND placement.ChildObjectType = N'member'
+			  AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = @MemberId;
 
-			IF @AnchorObjectType = N'system'
-			BEGIN
-			    SELECT @TargetMemberId = m.MemberId
-			    FROM dbo.pb_members AS m
-			    WHERE m.MemberId = @MemberId
-			      AND m.SystemId = @AnchorObjectId;
-			END
-			ELSE IF @AnchorObjectType = N'group'
-			BEGIN
-			    SELECT @TargetGroupMemberId = gm.GroupMemberId
-			    FROM dbo.pb_group_members AS gm
-			    WHERE gm.GroupId = @AnchorObjectId
-			      AND gm.MemberId = @MemberId;
-			END
-			ELSE IF @AnchorObjectType = N'place'
-			BEGIN
-			    SELECT @TargetPlaceMemberId = pm.PlaceMemberId
-			    FROM dbo.pb_place_members AS pm
-			    WHERE pm.PlaceId = @AnchorObjectId
-			      AND pm.MemberId = @MemberId;
-			END
-
-			IF @TargetMemberId IS NULL AND @TargetGroupMemberId IS NULL AND @TargetPlaceMemberId IS NULL
+			IF @PlacementId IS NULL
 			    THROW 51017, 'The member has no placement row on the selected anchor.', 1;
 
-			IF @TargetMemberId IS NOT NULL
+			UPDATE dbo.pb_member_visibility_permissions
+			SET
+			    VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
+			    VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
+			    PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
+			    PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
+			    UpdatedAtUtc = SYSUTCDATETIME()
+			WHERE AccountObjectPlacementId = @PlacementId;
+
+			IF @@ROWCOUNT = 0
 			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE MemberId = @TargetMemberId;
+			    -- Preserve the profile read's member-level fallback on the omitted side.
+			    INSERT INTO dbo.pb_member_visibility_permissions
+			        (AccountObjectPlacementId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
+			    SELECT @PlacementId,
+			           CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE COALESCE(memberPolicy.VisibilityMode, N'inherit') END,
+			           CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE memberPolicy.VisibilityTypeId END,
+			           CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE COALESCE(memberPolicy.PermissionMode, N'inherit') END,
+			           CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE memberPolicy.PermissionCode END
+			    FROM (VALUES (1)) AS seed(Unused)
+			    LEFT JOIN dbo.pb_member_visibility_permissions AS memberPolicy WITH (UPDLOCK, HOLDLOCK)
+			        ON memberPolicy.MemberId = @MemberId;
+			END;
 
-			    IF @@ROWCOUNT = 0
-			        -- An omitted side is inherit. A requested unset is stored as unset.
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (MemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-			ELSE IF @TargetGroupMemberId IS NOT NULL
-			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE GroupMemberId = @TargetGroupMemberId;
-
-			    IF @@ROWCOUNT = 0
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (GroupMemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetGroupMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-			ELSE
-			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE PlaceMemberId = @TargetPlaceMemberId;
-
-			    IF @@ROWCOUNT = 0
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (PlaceMemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetPlaceMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-
-			SELECT
-			    VisibilityMode,
-			    VisibilityTypeId,
-			    PermissionMode,
-			    PermissionCode
+			SELECT VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode
 			FROM dbo.pb_member_visibility_permissions
-			WHERE (@TargetMemberId IS NOT NULL AND MemberId = @TargetMemberId)
-			   OR (@TargetGroupMemberId IS NOT NULL AND GroupMemberId = @TargetGroupMemberId)
-			   OR (@TargetPlaceMemberId IS NOT NULL AND PlaceMemberId = @TargetPlaceMemberId);
+			WHERE AccountObjectPlacementId = @PlacementId;
 			""";
 
 		await using var command = new SqlCommand(sql, connection, transaction);
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
 		command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
 		command.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchor.AnchorObjectType;
 		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchor.AnchorObjectId;
@@ -877,21 +815,31 @@ internal static class AnchorMemberProfileSave
 	/// <summary>
 	/// Accepts an optional avatar from the save body without writing it.
 	/// </summary>
-	/// <param name="request">Save body. Null, or both avatar fields undefined, means no avatar change. One field without the other fails.</param>
-	/// <param name="avatar">The accepted bytes, declared type, and header dimensions when validation succeeds. Null when no avatar was submitted or validation fails.</param>
+	/// <param name="request">Save body. Null, or both avatar fields undefined, means no avatar change. Both JSON null means remove the stored image. One field without the other fails.</param>
+	/// <param name="avatar">The accepted bytes, declared type, and header dimensions when validation succeeds. Null when no image was submitted, the image is being removed, or validation fails.</param>
+	/// <param name="remove">True when both avatar fields are JSON null. False when the image is unchanged or replaced.</param>
 	/// <param name="error">The validation message when the method returns false. Null when it returns true.</param>
-	/// <returns>True when no avatar was submitted, or the base64 decodes to a non-empty payload of at most 2 MiB whose declared-format signature yields header dimensions of at most 2048 pixels on an edge. The complete image is not decoded.</returns>
+	/// <returns>True when no avatar was submitted, both fields are JSON null, or the base64 decodes to a non-empty payload of at most 2 MiB whose declared-format signature yields header dimensions of at most 2048 pixels on an edge. The complete image is not decoded.</returns>
 	internal static bool TryPrepareAvatar(
 		AnchorMemberProfileSaveRequest? request,
 		out PreparedAvatar? avatar,
+		out bool remove,
 		out string? error)
 	{
 		avatar = null;
+		remove = false;
 		error = null;
 		if (request is null
 			|| request.AvatarContentType.ValueKind is JsonValueKind.Undefined
 			&& request.AvatarImageBase64.ValueKind is JsonValueKind.Undefined)
 		{
+			return true;
+		}
+
+		if (request.AvatarContentType.ValueKind is JsonValueKind.Null
+			&& request.AvatarImageBase64.ValueKind is JsonValueKind.Null)
+		{
+			remove = true;
 			return true;
 		}
 
@@ -1017,21 +965,51 @@ internal static class AnchorMemberProfileSave
 	}
 
 	/// <summary>
+	/// Deletes the one avatar stored for the member. A member with no row is unchanged.
+	/// </summary>
+	/// <param name="connection">Open connection that owns <paramref name="transaction"/>.</param>
+	/// <param name="transaction">The profile transaction. This method does not authorize or commit.</param>
+	/// <param name="memberId">Member whose avatar row is deleted. Other members are not affected.</param>
+	/// <param name="cancellationToken">Cancels the command. Cancellation does not commit.</param>
+	/// <returns>The task completes when the delete has run.</returns>
+	/// <exception cref="Microsoft.Data.SqlClient.SqlException">51018 when pb_member_avatars is not installed.</exception>
+	internal static async Task RemoveAvatarAsync(
+		SqlConnection connection,
+		SqlTransaction transaction,
+		Guid memberId,
+		CancellationToken cancellationToken)
+	{
+		const string sql = """
+			SET NOCOUNT ON;
+			IF OBJECT_ID(N'dbo.pb_member_avatars', N'U') IS NULL
+			    THROW 51018, 'Avatar storage is not installed.', 1;
+
+			DELETE FROM dbo.pb_member_avatars
+			WHERE MemberId = @MemberId;
+			""";
+
+		await using var command = new SqlCommand(sql, connection, transaction);
+		command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
+		await command.ExecuteNonQueryAsync(cancellationToken);
+	}
+
+	/// <summary>
 	/// Opens or closes the member's one live fronting interval after the same branch gate used by profile Save.
+	/// A new interval stores the selected anchor. Closing finds the open interval by member and leaves that anchor in place.
 	/// </summary>
 	/// <param name="connection">Open connection that owns <paramref name="transaction"/> and the temporary graph tables.</param>
 	/// <param name="transaction">The fronting transaction. This method does not commit it. It is separate from profile Save.</param>
 	/// <param name="accountId">Authenticated account whose access membership and Owner grant are required.</param>
-	/// <param name="memberId">Member whose open interval is changed. SystemId may be null on the inserted row.</param>
+	/// <param name="memberId">Member whose open interval is changed. The interval is found by this member, including when it is closed from a different authorized anchor.</param>
 	/// <param name="anchorObjectType">Selected anchor type: system, group, or place.</param>
 	/// <param name="anchorObjectId">Selected anchor id.</param>
 	/// <param name="fronting">True opens an interval when none is open. False closes the one open interval. The same state writes no interval.</param>
 	/// <param name="branch">Selected occurrence chain. Null or an unreadable chain raises 51021.</param>
 	/// <param name="requestTraceId">Audit trace. Null or whitespace is stored as null.</param>
 	/// <param name="cancellationToken">Cancels either command. Cancellation does not commit.</param>
-	/// <returns>True when an open live interval exists after the write. False when none remains.</returns>
+	/// <returns>The stored fronting bit, and whether this batch inserted or closed an interval.</returns>
 	/// <exception cref="Microsoft.Data.SqlClient.SqlException">Membership, member, branch, storage, or duplicate-open-interval failures.</exception>
-	internal static async Task<bool> ApplyFrontingAsync(
+	internal static async Task<FrontingApplyResult> ApplyFrontingAsync(
 		SqlConnection connection,
 		SqlTransaction transaction,
 		Guid accountId,
@@ -1043,102 +1021,22 @@ internal static class AnchorMemberProfileSave
 		string? requestTraceId,
 		CancellationToken cancellationToken)
 	{
-		// Lock the selected access membership and require this member under that anchor before an interval changes.
-		const string sql = """
-			SET NOCOUNT ON;
-			SET XACT_ABORT ON;
-
-			DECLARE @MembershipCount int;
-			DECLARE @ObjectMembershipId uniqueidentifier;
-			DECLARE @StatusName nvarchar(64);
-			DECLARE @StatusIsActive bit;
-			DECLARE @MemberExists int = 0;
-			DECLARE @MemberSystemId uniqueidentifier;
-
-			SELECT
-			    @MembershipCount = COUNT(*),
-			    @ObjectMembershipId = MIN(om.ObjectMembershipId)
-			FROM dbo.pb_object_memberships AS om WITH (UPDLOCK, HOLDLOCK)
-			WHERE om.AccountId = @AccountId
-			  AND om.ObjectType COLLATE Latin1_General_100_BIN2
-			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) = @AnchorObjectId;
-
-			IF @MembershipCount = 0
-			    THROW 51011, 'No access membership exists for this account on the selected anchor.', 1;
-			IF @MembershipCount > 1
-			    THROW 51012, 'More than one access membership matches this account and anchor.', 1;
-
-			SELECT
-			    @StatusName = s.StatusName,
-			    @StatusIsActive = s.IsActive
-			FROM dbo.pb_object_memberships AS om
-			LEFT JOIN dbo.pb_system_membership_statuses AS s
-			    ON s.MembershipStatusId = om.MembershipStatusId
-			WHERE om.ObjectMembershipId = @ObjectMembershipId;
-
-			IF @StatusName IS NULL OR @StatusName <> N'Active' OR @StatusIsActive IS NULL OR @StatusIsActive <> 1
-			    THROW 51013, 'The access membership for this account on the selected anchor is not active.', 1;
-
-			SELECT @MemberExists = 1, @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
-
-			IF @MemberExists = 0
-			    THROW 51015, 'The member was not found.', 1;
-
-			IF OBJECT_ID(N'dbo.pb_front_history', N'U') IS NULL
-			    THROW 51019, 'Fronting storage is not installed.', 1;
-
-			""" + SeedRowsDeclarationSql + SeedResultCaptureSql + """
-			EXEC dbo.pb_show_tree_step5_topology_walker @AccountId = @AccountId;
-			""" + ExpansionRowsDeclarationSql + ExpansionResultCaptureSql + """
-
-			IF NOT EXISTS
-			(
-			    SELECT 1
-			    FROM #GraphEdges AS ge
-			    WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
-			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			      AND ge.ParentObjectId = @AnchorObjectId
-			      AND ge.ChildObjectType = N'member'
-			      AND ge.ChildObjectId = @MemberId
-			)
-			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
-			""";
-
-		await using (var prepare = new SqlCommand(sql, connection, transaction))
-		{
-			prepare.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-			prepare.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchorObjectType;
-			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
-			await prepare.ExecuteNonQueryAsync(cancellationToken);
-		}
-
-		await AnchorWriteAuthorization.RequireAsync(
-			connection,
-			transaction,
-			accountId,
-			anchorObjectType,
-			anchorObjectId,
-			branch,
-			cancellationToken);
+		// Use exactly the same locked canonical placement and branch gate as profile Save.
+		await RequireMemberWriteAsync(connection, transaction, accountId, memberId,
+			anchorObjectType, anchorObjectId, branch, cancellationToken);
 
 		// An unchanged fronting state still audits the attempt, but it does not insert or close an interval.
 		const string writeSql = """
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
 
-			DECLARE @MemberSystemId uniqueidentifier;
-			SELECT @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
+			IF OBJECT_ID(N'dbo.pb_front_history', N'U') IS NULL
+			    THROW 51019, 'Fronting storage is not installed.', 1;
 
 			DECLARE @OpenCount int;
 			SELECT @OpenCount = COUNT(*)
 			FROM dbo.pb_front_history WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId
+			WHERE MemberId = @MemberId AND AccountId = @AccountId
 			  AND EndTimeMs IS NULL
 			  AND IsLive = 1;
 
@@ -1149,7 +1047,8 @@ internal static class AnchorMemberProfileSave
 			BEGIN
 			    INSERT INTO dbo.pb_front_history
 			    (
-			        SystemId,
+			        AccountId, AnchorObjectType,
+			        AnchorObjectId,
 			        MemberId,
 			        StartTimeMs,
 			        EndTimeMs,
@@ -1160,7 +1059,8 @@ internal static class AnchorMemberProfileSave
 			    )
 			    VALUES
 			    (
-			        @MemberSystemId,
+			        @AccountId, @AnchorObjectType,
+			        CONVERT(nvarchar(36), @AnchorObjectId),
 			        @MemberId,
 			        DATEDIFF_BIG(MILLISECOND, '1970-01-01T00:00:00', SYSUTCDATETIME()),
 			        NULL,
@@ -1178,16 +1078,14 @@ internal static class AnchorMemberProfileSave
 			        EndTimeMs = DATEDIFF_BIG(MILLISECOND, '1970-01-01T00:00:00', SYSUTCDATETIME()),
 			        IsLive = 0,
 			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE MemberId = @MemberId
+			    WHERE MemberId = @MemberId AND AccountId = @AccountId
 			      AND EndTimeMs IS NULL
 			      AND IsLive = 1;
 			END;
 
 			INSERT INTO dbo.pb_member_write_audit
 			(
-			    SystemId,
 			    AccountId,
-			    SystemMembershipId,
 			    MemberId,
 			    Operation,
 			    RequestTraceId,
@@ -1196,9 +1094,7 @@ internal static class AnchorMemberProfileSave
 			)
 			VALUES
 			(
-			    @MemberSystemId,
 			    @AccountId,
-			    NULL,
 			    @MemberId,
 			    N'member.edit',
 			    @RequestTraceId,
@@ -1206,17 +1102,23 @@ internal static class AnchorMemberProfileSave
 			    CONVERT(nvarchar(36), @AnchorObjectId)
 			);
 
-			SELECT CASE
-			    WHEN EXISTS
-			    (
-			        SELECT 1
-			        FROM dbo.pb_front_history
-			        WHERE MemberId = @MemberId
-			          AND EndTimeMs IS NULL
-			          AND IsLive = 1
-			    ) THEN CAST(1 AS bit)
-			    ELSE CAST(0 AS bit)
-			END;
+			SELECT
+			    CAST(CASE
+			        WHEN EXISTS
+			        (
+			            SELECT 1
+			            FROM dbo.pb_front_history
+			            WHERE MemberId = @MemberId AND AccountId = @AccountId
+			              AND EndTimeMs IS NULL
+			              AND IsLive = 1
+			        ) THEN 1
+			        ELSE 0
+			    END AS bit),
+			    CAST(CASE
+			        WHEN @Fronting = 1 AND @OpenCount = 0 THEN 1
+			        WHEN @Fronting = 0 AND @OpenCount = 1 THEN 1
+			        ELSE 0
+			    END AS bit);
 			""";
 
 		await using var command = new SqlCommand(writeSql, connection, transaction);
@@ -1226,7 +1128,24 @@ internal static class AnchorMemberProfileSave
 		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
 		command.Parameters.Add("@Fronting", SqlDbType.Bit).Value = fronting;
 		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
-		var result = await command.ExecuteScalarAsync(cancellationToken);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		if (!await reader.ReadAsync(cancellationToken))
+		{
+			return new FrontingApplyResult(false, false);
+		}
+
+		return new FrontingApplyResult(ReadFlag(reader.GetValue(0)), ReadFlag(reader.GetValue(1)));
+	}
+
+	/// <summary>
+	/// Stored fronting after the batch, and whether that batch opened or closed an interval.
+	/// </summary>
+	/// <param name="StoredFronting">True when an open live interval exists after the write.</param>
+	/// <param name="IntervalChanged">True when the open count required an insert or a close.</param>
+	internal readonly record struct FrontingApplyResult(bool StoredFronting, bool IntervalChanged);
+
+	private static bool ReadFlag(object result)
+	{
 		return result is bool value ? value : result is int number ? number != 0 : result is byte flag && flag != 0;
 	}
 

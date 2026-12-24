@@ -467,23 +467,24 @@ internal sealed class SqlWorkspaceOpeningSession(IConfiguration configuration) :
 		SqlDataReader? reader = null;
 		try
 		{
-		var edges = await TimeCommand(profile, "copyEdges", async () =>
-		{
-			reader = await command.ExecuteReaderAsync(cancellationToken);
-			var rows = new List<WorkspaceGraphEdge>();
-			while (await reader.ReadAsync(cancellationToken))
+			var edges = await TimeCommand(profile, "copyEdges", async () =>
 			{
-				rows.Add(new WorkspaceGraphEdge(
-					reader.GetString(0),
-					reader.GetGuid(1),
-					reader.GetString(2),
-					reader.GetGuid(3),
-					reader.GetInt32(4),
-					reader.GetString(5)));
-			}
+				reader = await command.ExecuteReaderAsync(cancellationToken);
+				var rows = new List<WorkspaceGraphEdge>();
+				while (await reader.ReadAsync(cancellationToken))
+				{
+					rows.Add(new WorkspaceGraphEdge(
+						reader.GetString(0),
+						reader.GetGuid(1),
+						reader.GetString(2),
+						reader.GetGuid(3),
+						reader.GetInt32(4),
+						reader.GetString(5)));
+				}
 
-			return rows;
-		});
+				return rows;
+			});
+
 		var openReader = reader ?? throw new WorkspaceOpeningException("The opening copy did not return its reader.");
 		var occurrences = await TimeCommand(profile, "copyOccurrences", async () =>
 		{

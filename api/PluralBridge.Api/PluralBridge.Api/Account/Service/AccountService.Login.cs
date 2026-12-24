@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using PluralBridge.Api.Logging;
+
 namespace PluralBridge.Api.Account;
 
 public sealed partial class AccountService
@@ -14,7 +16,9 @@ public sealed partial class AccountService
 		LoginRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
+		AccountWorkflowLog.SignInStarted(correlationId);
 
 		// Login failures intentionally collapse to generic invalid/unavailable responses.
 		// The audit path is where operations can distinguish validation, status, and hash failures.

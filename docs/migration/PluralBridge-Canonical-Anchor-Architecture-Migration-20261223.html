@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PluralBridge - Canonical Architecture Migration</title>
+
+<style>
+    body {
+        font-family: Aptos, Calibri, Arial, sans-serif;
+        font-size: 11pt;
+        line-height: 1.5;
+        color: #243447;
+        background-color: #ffffff;
+        max-width: 1100px;
+        margin: 40px auto;
+        padding: 0 25px;
+    }
+
+    h1 {
+        color: #17365d;
+        font-size: 26pt;
+        margin-bottom: 4px;
+    }
+
+    h2 {
+        color: #24476b;
+        font-size: 18pt;
+        border-bottom: 2px solid #b8cce4;
+        padding-bottom: 5px;
+        margin-top: 30px;
+    }
+
+    h3 {
+        color: #24476b;
+        font-size: 14pt;
+    }
+
+    .subtitle {
+        color: #607080;
+        font-size: 14pt;
+        margin-bottom: 25px;
+    }
+
+    .metadata {
+        background-color: #edf2f7;
+        border: 1px solid #b8cce4;
+        padding: 15px;
+        margin-bottom: 25px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0 25px 0;
+    }
+
+    th {
+        background-color: #24476b;
+        color: #ffffff;
+        text-align: left;
+        font-weight: bold;
+        padding: 9px;
+        border: 1px solid #b8cce4;
+    }
+
+    td {
+        border: 1px solid #ccd5df;
+        padding: 8px 10px;
+        vertical-align: top;
+    }
+
+    tr:nth-child(even) {
+        background-color: #f4f7fa;
+    }
+
+    tr {
+        page-break-inside: avoid;
+    }
+
+    .retain {
+        background-color: #d9ead3;
+        color: #27632a;
+        font-weight: bold;
+    }
+
+    .repair {
+        background-color: #fff2cc;
+        color: #805600;
+        font-weight: bold;
+    }
+
+    .retire {
+        background-color: #f4cccc;
+        color: #990000;
+        font-weight: bold;
+    }
+
+    .review {
+        background-color: #d9e8fa;
+        color: #1c4587;
+        font-weight: bold;
+    }
+
+    .identifier {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 10pt;
+        white-space: nowrap;
+    }
+
+    .callout {
+        background-color: #edf2f7;
+        border-left: 5px solid #24476b;
+        padding: 15px;
+        margin: 20px 0;
+    }
+
+    .warning {
+        background-color: #fff2cc;
+        border-left: 5px solid #bf9000;
+        padding: 15px;
+        margin: 20px 0;
+    }
+
+    .footer {
+        border-top: 1px solid #b8cce4;
+        margin-top: 35px;
+        padding-top: 10px;
+        color: #607080;
+        font-size: 9pt;
+    }
+
+    @media print {
+        body {
+            margin: 0;
+            max-width: none;
+        }
+
+        h2, h3 {
+            page-break-after: avoid;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<h1>PluralBridge</h1>
+<div class="subtitle">
+    Canonical Anchor Architecture Migration
+</div>
+
+<div class="metadata">
+    <strong>Date:</strong> December 23, 2026<br>
+    <strong>Phase:</strong> 1 - Database Architectural Review<br>
+    <strong>Document status:</strong> Proposed migration specification<br>
+    <strong>Baseline branch:</strong>
+    <span class="identifier">feature/add-member-redesign</span><br>
+    <strong>Repair branch:</strong>
+    <span class="identifier">repair/canonical-anchor-architecture</span><br>
+    <strong>Schema baseline:</strong>
+    <span class="identifier">PluralBridgeChap2SafeSpine-122326-300.sql</span>
+</div>
+
+<h2>Objective</h2>
+
+<p>
+    Complete the transition of PluralBridge to a canonical,
+    anchor-centric architecture supporting Systems, Groups,
+    Places and Members without requiring a System anchor.
+</p>
+
+<p>
+    Eliminate obsolete system ownership assumptions, duplicated
+    topology mechanisms, legacy authorization dependencies and
+    superseded database structures while preserving existing
+    functionality and data.
+</p>
+
+<div class="callout">
+    <strong>Architectural requirement:</strong>
+    Configurations containing zero systems must support all
+    applicable application operations.
+</div>
+
+<h2>Table Classification</h2>
+
+<p>
+    The baseline database schema contains 46 tables.
+    Each table has been assigned a proposed disposition.
+</p>
+
+<table>
+    <tr>
+        <th style="width: 20%;">Status</th>
+        <th>Description</th>
+    </tr>
+    <tr>
+        <td class="retain" style="background-color:#d9ead3;color:#27632a;">
+            Retain
+        </td>
+        <td>Compatible with the anchor-centric architecture.</td>
+    </tr>
+    <tr>
+        <td class="repair" style="background-color:#fff2cc;color:#805600;">
+            Repair
+        </td>
+        <td>Required functionality with legacy dependencies.</td>
+    </tr>
+    <tr>
+        <td class="review" style="background-color:#d9e8fa;color:#1c4587;">
+            Review
+        </td>
+        <td>Requires an architectural decision.</td>
+    </tr>
+    <tr>
+        <td class="retire" style="background-color:#f4cccc;color:#990000;">
+            Retire
+        </td>
+        <td>Proposed removal following migration and verification.</td>
+    </tr>
+</table>
+
+<h2>1. Core Entities</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Proposed Action</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_systems</td>
+        <td class="retain">Retain</td>
+        <td>System anchor definition.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_groups</td>
+        <td class="repair">Repair</td>
+        <td>Remove legacy system and parent ownership columns.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_places</td>
+        <td class="retain">Retain</td>
+        <td>Place anchor definition.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_members</td>
+        <td class="repair">Repair</td>
+        <td>Remove the SystemId ownership dependency.</td>
+    </tr>
+</table>
+
+<h2>2. Placement, Membership and Relationships</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Proposed Action</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_object_placements</td>
+        <td class="retain">Retain</td>
+        <td>Canonical topology.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_object_links</td>
+        <td class="retain">Retain</td>
+        <td>Account-to-object associations.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_object_memberships</td>
+        <td class="retain">Retain</td>
+        <td>Account membership.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_object_membership_roles</td>
+        <td class="retain">Retain</td>
+        <td>Object membership roles.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_anchor_relationships</td>
+        <td class="retain">Retain</td>
+        <td>Canonical relationships.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_roles</td>
+        <td class="retain">Retain</td>
+        <td>Role definitions.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_membership_statuses</td>
+        <td class="repair">Repair</td>
+        <td>
+            Rename to pb_membership_statuses.
+            Currently referenced by canonical memberships.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_group_members</td>
+        <td class="review">Review</td>
+        <td>
+            Consider consolidation into canonical member placement.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_place_members</td>
+        <td class="review">Review</td>
+        <td>
+            Consider consolidation into canonical member placement.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_group_system_contexts</td>
+        <td class="retire">Retire</td>
+        <td>
+            Verify context semantics and migrate required data.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_member_system_contexts</td>
+        <td class="retire">Retire</td>
+        <td>
+            Verify context semantics and migrate required data.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_memberships</td>
+        <td class="retire">Retire</td>
+        <td>Replaced by object memberships.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_membership_roles</td>
+        <td class="retire">Retire</td>
+        <td>Replaced by object membership roles.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_object_links</td>
+        <td class="retire">Retire</td>
+        <td>Migrate required associations.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_object_placements</td>
+        <td class="retire">Retire</td>
+        <td>Replaced by account object placements.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_relationships</td>
+        <td class="retire">Retire</td>
+        <td>Migrate containment and relationship data.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_system_relationship_edges</td>
+        <td class="retire">Retire</td>
+        <td>Verify migration and eliminate duplication.</td>
+    </tr>
+</table>
+
+<h2>3. Visibility and Permissions</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Proposed Action</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_anchor_visibility_permissions</td>
+        <td class="retain">Retain</td>
+        <td>Anchor policies.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_member_visibility_permissions</td>
+        <td class="review">Review</td>
+        <td>
+            Depends on group and place membership tables.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_myself_relationship_policies</td>
+        <td class="retain">Retain</td>
+        <td>Object-level relationship policies.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_visibility_types</td>
+        <td class="retain">Retain</td>
+        <td>Visibility definitions.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_privacy_buckets</td>
+        <td class="retire">Retire</td>
+        <td>
+            Preserve required original import data.
+            Remove legacy API, UI and record count dependencies.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_visibility_scopes</td>
+        <td class="retire">Retire</td>
+        <td>Superseded visibility mechanism.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_visibility_scope_members</td>
+        <td class="retire">Retire</td>
+        <td>Dependent on obsolete visibility scopes.</td>
+    </tr>
+</table>
+
+<h2>4. Fronting</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Proposed Action</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_front_history</td>
+        <td class="repair">Repair</td>
+        <td>
+            Complete transition to AnchorObjectType and
+            AnchorObjectId. Remove legacy SystemId dependency.
+        </td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_front_history_members</td>
+        <td class="retain">Retain</td>
+        <td>Supports multiple fronting members.</td>
+    </tr>
+</table>
+
+<h2>5. Accounts and Authentication</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Purpose</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_accounts</td>
+        <td class="retain">Retain</td>
+        <td>Account identity.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_statuses</td>
+        <td class="retain">Retain</td>
+        <td>Account status definitions.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_credentials</td>
+        <td class="retain">Retain</td>
+        <td>Account authentication credentials.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_codes</td>
+        <td class="retain">Retain</td>
+        <td>Account verification and authentication codes.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_code_delivery_outbox</td>
+        <td class="retain">Retain</td>
+        <td>Account code delivery infrastructure.</td>
+    </tr>
+</table>
+
+<h2>6. Profiles and Supporting Data</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Purpose</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_custom_fields</td>
+        <td class="retain">Retain</td>
+        <td>Custom field definitions.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_member_avatars</td>
+        <td class="retain">Retain</td>
+        <td>Member avatar storage.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_member_notes</td>
+        <td class="retain">Retain</td>
+        <td>Member-to-note associations.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_notes</td>
+        <td class="retain">Retain</td>
+        <td>Note content.</td>
+    </tr>
+</table>
+
+<h2>7. Import and Interoperability</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Purpose</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_import_batches</td>
+        <td class="retain">Retain</td>
+        <td>Import batch tracking.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_source_records</td>
+        <td class="retain">Retain</td>
+        <td>Original imported source records.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_source_id_map</td>
+        <td class="retain">Retain</td>
+        <td>Source-to-canonical identity mappings.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_source_systems</td>
+        <td class="retain">Retain</td>
+        <td>External software platform definitions.</td>
+    </tr>
+</table>
+
+<p>
+    The term source system refers to external software platforms
+    such as Simply Plural and PluralKit. It is independent of the
+    PluralBridge System anchor type.
+</p>
+
+<h2>8. Audit and Provenance</h2>
+
+<table>
+    <tr>
+        <th>Table</th>
+        <th>Status</th>
+        <th>Proposed Action</th>
+    </tr>
+    <tr>
+        <td class="identifier">pb_account_audit_events</td>
+        <td class="repair">Repair</td>
+        <td>Generalize object context.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_member_write_audit</td>
+        <td class="repair">Repair</td>
+        <td>Remove legacy system membership dependencies.</td>
+    </tr>
+    <tr>
+        <td class="identifier">pb_model_provenance</td>
+        <td class="repair">Repair</td>
+        <td>Generalize provenance context.</td>
+    </tr>
+</table>
+
+<h2>Proposed Table Disposition Summary</h2>
+
+<table>
+    <tr>
+        <th>Status</th>
+        <th>Table Count</th>
+        <th>Percentage</th>
+    </tr>
+    <tr>
+        <td class="retain">Retain</td>
+        <td>25</td>
+        <td>54.3%</td>
+    </tr>
+    <tr>
+        <td class="repair">Repair</td>
+        <td>7</td>
+        <td>15.2%</td>
+    </tr>
+    <tr>
+        <td class="review">Review</td>
+        <td>3</td>
+        <td>6.5%</td>
+    </tr>
+    <tr>
+        <td class="retire">Retire</td>
+        <td>11</td>
+        <td>23.9%</td>
+    </tr>
+    <tr>
+        <td><strong>Total</strong></td>
+        <td><strong>46</strong></td>
+        <td><strong>100%</strong></td>
+    </tr>
+</table>
+
+<h2>First Architectural Decision</h2>
+
+<h3>Canonical Member Placement</h3>
+
+<p>
+    The current architecture has three mechanisms for
+    associating members with anchors.
+</p>
+
+<table>
+    <tr>
+        <th>Anchor Type</th>
+        <th>Current Mechanism</th>
+    </tr>
+    <tr>
+        <td>System</td>
+        <td class="identifier">pb_members.SystemId</td>
+    </tr>
+    <tr>
+        <td>Group</td>
+        <td class="identifier">pb_group_members</td>
+    </tr>
+    <tr>
+        <td>Place</td>
+        <td class="identifier">pb_place_members</td>
+    </tr>
+</table>
+
+<h3>Proposed Approach</h3>
+
+<p>
+    Consolidate these mechanisms into a single canonical
+    mechanism supporting membership under any anchor type.
+</p>
+
+<p>The canonical mechanism must support:</p>
+
+<ul>
+    <li>Membership under Systems, Groups and Places.</li>
+    <li>Multiple simultaneous anchor memberships.</li>
+    <li>Configurations containing zero systems.</li>
+    <li>Placement-specific visibility and permissions.</li>
+    <li>Preservation of existing member associations.</li>
+    <li>Consistent authorization and tree rendering.</li>
+</ul>
+
+<p>
+    Evaluate the existing
+    <span class="identifier">pb_account_object_placements</span>
+    table before introducing an additional table.
+</p>
+
+<div class="warning">
+    <strong>Decision pending:</strong>
+    The canonical member placement mechanism must be agreed upon
+    before implementing changes to membership, tree rendering,
+    authorization or visibility.
+</div>
+
+<h2>Migration Implementation Sequence</h2>
+
+<table>
+    <tr>
+        <th>Step</th>
+        <th>Subsystem</th>
+        <th>Objective</th>
+    </tr>
+    <tr>
+        <td>1</td>
+        <td>Anchor placement and containment</td>
+        <td>Establish canonical topology as the sole source.</td>
+    </tr>
+    <tr>
+        <td>2</td>
+        <td>Tree rendering</td>
+        <td>Eliminate inferred legacy containment.</td>
+    </tr>
+    <tr>
+        <td>3</td>
+        <td>Membership and authorization</td>
+        <td>Remove system ownership assumptions.</td>
+    </tr>
+    <tr>
+        <td>4</td>
+        <td>Relationship Editor</td>
+        <td>Eliminate legacy topology and authorization logic.</td>
+    </tr>
+    <tr>
+        <td>5</td>
+        <td>Member creation and editing</td>
+        <td>Remove legacy system ownership assignments.</td>
+    </tr>
+    <tr>
+        <td>6</td>
+        <td>Anchor creation and editing</td>
+        <td>Verify exclusively canonical operation.</td>
+    </tr>
+    <tr>
+        <td>7</td>
+        <td>Visibility and permissions</td>
+        <td>Retire superseded privacy structures.</td>
+    </tr>
+    <tr>
+        <td>8</td>
+        <td>Fronting</td>
+        <td>Complete transition to canonical anchor context.</td>
+    </tr>
+    <tr>
+        <td>9</td>
+        <td>Audit and provenance</td>
+        <td>Remove obsolete system-centric context.</td>
+    </tr>
+    <tr>
+        <td>10</td>
+        <td>Legacy APIs and UI</td>
+        <td>Remove superseded endpoints and consumers.</td>
+    </tr>
+    <tr>
+        <td>11</td>
+        <td>Import, export and reconstruction</td>
+        <td>Ensure canonical data population and preservation.</td>
+    </tr>
+</table>
+
+<h2>Implementation Rules</h2>
+
+<ol>
+    <li>Identify every dependency within the current subsystem.</li>
+    <li>Verify that canonical structures preserve required data.</li>
+    <li>Implement the canonical replacement.</li>
+    <li>Delete superseded application and stored procedure logic.</li>
+    <li>Run automated and functional regression tests.</li>
+    <li>Compare results against the established baseline.</li>
+    <li>Checkpoint the completed subsystem.</li>
+    <li>Obtain confirmation before moving to the next subsystem.</li>
+</ol>
+
+<h2>Physical Database Cleanup</h2>
+
+<p>
+    Following verification that all runtime and reconstruction
+    dependencies have been eliminated:
+</p>
+
+<ul>
+    <li>Drop obsolete foreign keys and constraints.</li>
+    <li>Drop obsolete columns.</li>
+    <li>Drop obsolete tables.</li>
+    <li>Perform a clean database rebuild.</li>
+    <li>Validate imports and reconstructed data.</li>
+</ul>
+
+<h2>Completion Criteria</h2>
+
+<table>
+    <tr>
+        <th style="width: 10%;">Verified</th>
+        <th>Requirement</th>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>All 12 canonical plural maps pass.</td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>
+            Zero-system configurations support every applicable
+            application operation.
+        </td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>Existing topology and relationships are preserved.</td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>Existing visibility and permissions are preserved.</td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>All applicable API and UI regression tests pass.</td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>The database can be rebuilt and populated successfully.</td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>
+            A final schema and source audit finds zero obsolete
+            system-centric dependencies.
+        </td>
+    </tr>
+    <tr>
+        <td>&#9744;</td>
+        <td>
+            The validated repair branch is committed and merged
+            into the baseline feature branch.
+        </td>
+    </tr>
+</table>
+
+<div class="callout">
+    <strong>Migration status:</strong>
+    All table dispositions remain proposals until reviewed.
+    Tables marked for retirement require dependency verification
+    and confirmation that their required data and functionality
+    have been preserved.
+</div>
+
+<div class="footer">
+    Needs of the Many &nbsp;|&nbsp; PluralBridge<br>
+    Canonical Anchor Architecture Migration<br>
+    Phase 1 - Database Architectural Review
+</div>
+
+</body>
+</html>

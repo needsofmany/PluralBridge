@@ -1,7 +1,7 @@
 ﻿/**
  * Member-card editor. One card shows drafts, tracks modified controls, and saves or restores them.
  * Depends on window.PluralBridge.changeTracking for markers, leave, and shared updates. The navigator supplies saveProfile and saveFronting.
- * Direct Save and Cancel keep the card expanded. Fronting, when saveFronting is supplied, persists immediately and is not part of the profile body. Avatar bytes stay a local preview until Save confirms them.
+ * Direct Save and Cancel keep the card expanded. Fronting, when saveFronting is supplied, persists immediately and is not part of the profile body. Avatar bytes stay a local preview until Save confirms them. Edit opens Upload a photo and Remove photo. Removal clears that preview and stays pending until Save or Cancel. A ready preview or a pending removal opens this card so Save and Cancel are visible. Dismissing the menu or cancelling the chooser leaves the card unchanged.
  * @param {object} member Initial member fields. Missing text is treated as empty. A missing member id is not invented.
  * @param {object} [options] Editing, preview, saveProfile, and saveFronting callbacks. A missing saveProfile uses the legacy edit path when that exists.
  * @returns {HTMLDetailsElement} The card element.
@@ -44,7 +44,7 @@ function createMemberAccordion(member, options) {
     /**
      * Draws one visibility-menu outline icon.
      *
-     * @param {string} kind only-me, selected-people, all-connections, inherit, chevron, or any other value, which draws the unset mark.
+     * @param {string} kind only-me, selected-people, all-connections, inherit, archive, restore, chevron, or any other value, which draws the unset mark.
      * @returns {SVGElement} The icon.
      */
     function sharingOutlineIcon(kind) {
@@ -100,6 +100,10 @@ function createMemberAccordion(member, options) {
         } else if (kind === "inherit") {
             addShape("path", { d: "M7 7h8a4 4 0 0 1 0 8H9" });
             addShape("path", { d: "M11 13 8 16l3 3" });
+        } else if (kind === "archive" || kind === "restore") {
+            addShape("rect", { x: "3", y: "3", width: "18", height: "4", rx: "1" });
+            addShape("path", { d: "M5 7v13h14V7" });
+            addShape("path", { d: kind === "archive" ? "M12 10v7m-3-3 3 3 3-3" : "M12 17v-7m-3 3 3-3 3 3" });
         } else if (kind === "chevron") {
             svg.setAttribute("width", "16");
             svg.setAttribute("height", "16");
@@ -219,7 +223,9 @@ function createMemberAccordion(member, options) {
         name.textContent = allowProfileEditing
             ? getProfileDisplayText("displayName")
             : (draftValues.displayName || "");
+        name.classList.toggle("is-empty", allowProfileEditing && !draftValues.displayName);
         pronouns.textContent = draftValues.pronouns || "";
+        pronouns.classList.toggle("is-empty", !draftValues.pronouns);
     }
 
     /**
@@ -239,6 +245,10 @@ function createMemberAccordion(member, options) {
             ? getProfileDisplayText(fieldName)
             : (draftValues[fieldName] || "");
         rowInfo.value.dataset.draftValue = draftValues[fieldName] || "";
+        rowInfo.value.classList.toggle("is-empty", allowProfileEditing && !draftValues[fieldName]);
+        if (fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
     }
 
     /**
@@ -313,7 +323,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} The member-card-unsaved class is removed. Visibility follows the dirty state.
      */
     function renderChangeState() {
-        const dirty = cardIsDirty();
+        const dirty = cardIsDirty() || !!(notesView && notesView.isDirty());
         cardDetails.classList.remove("member-card-unsaved");
         if (unsavedIndicator) {
             unsavedIndicator.classList.toggle("is-visible", dirty);
@@ -345,25 +355,22 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function updateSaveButtonState() {
+        if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
+            notesView.refresh();
+        }
         const dirty = cardIsDirty();
+        const composingNote = !!(notesView && notesView.isComposing());
+        const busy = isSaving || !!(notesView && notesView.isSaving());
         if (cancelButton) {
-            cancelButton.hidden = !dirty;
-            cancelButton.disabled = isSaving;
+            cancelButton.hidden = !dirty && !composingNote;
+            cancelButton.disabled = busy;
         }
-
-        if (!saveButton) {
-            return;
-        }
-
-        const nameMissing = !String(draftValues.displayName || "").trim();
-        saveButton.disabled = isSaving || !dirty || nameMissing;
-        saveButton.title = isSaving
-            ? "Saving profile changes"
-            : nameMissing
-                ? "Name is required."
-                : dirty
-                    ? "Save profile changes"
-                    : "No profile changes to save";
+        if (!saveButton) return;
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
+        const nameMissing = profileDirty && !String(draftValues.displayName || "").trim();
+        saveButton.disabled = busy || !dirty || nameMissing;
+        saveButton.title = busy ? "Saving card changes" : nameMissing ? "Name is required."
+            : dirty ? "Save card changes" : "No changes to save";
     }
 
     /**
@@ -400,6 +407,57 @@ function createMemberAccordion(member, options) {
 
         updateSummaryPreview();
         updateSaveButtonState();
+        if (editState.fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
+    }
+
+    /**
+     * Shows the description as collapsed text, expanded text, or hides the reading control while editing.
+     * More and Less do not change the draft. A disconnected preview is left alone.
+     * @returns {void} Nothing is returned.
+     */
+    function renderDescription() {
+        const rowInfo = fieldRows.description;
+        if (!rowInfo) {
+            return;
+        }
+
+        const editing = activeEdit && activeEdit.fieldName === "description";
+        rowInfo.value.classList.remove("is-overflowing", "is-expanded-reading");
+        if (editing || !rowInfo.value.isConnected) {
+            if (rowInfo.moreButton) {
+                rowInfo.moreButton.hidden = true;
+            }
+            return;
+        }
+
+        if (descriptionExpanded) {
+            rowInfo.value.classList.add("is-expanded-reading");
+            if (rowInfo.moreButton) {
+                rowInfo.moreButton.hidden = false;
+                rowInfo.moreButton.textContent = "Less";
+            }
+            return;
+        }
+
+        const overflow = rowInfo.value.scrollHeight > rowInfo.value.clientHeight + 1;
+        rowInfo.value.classList.toggle("is-overflowing", overflow);
+        if (rowInfo.moreButton) {
+            rowInfo.moreButton.hidden = !overflow;
+            rowInfo.moreButton.textContent = "More";
+        }
+    }
+
+    /**
+     * Measures the description after the browser has laid it out.
+     * @returns {void} Nothing is returned.
+     */
+    function scheduleDescriptionMeasure() {
+        renderDescription();
+        window.requestAnimationFrame(function () {
+            renderDescription();
+        });
     }
 
     /**
@@ -421,7 +479,7 @@ function createMemberAccordion(member, options) {
      * Creates the input or textarea for one profile field and wires its editing keys.
      *
      * @param {string} fieldName Draft field the editor writes.
-     * @param {boolean} isLongText True creates a textarea that stays open on blur.
+     * @param {boolean} isLongText True creates a textarea. Leaving it keeps the draft and returns to reading.
      * @returns {HTMLInputElement|HTMLTextAreaElement} The editor, already filled with the current draft.
      */
     function createEditorForField(fieldName, isLongText) {
@@ -458,14 +516,12 @@ function createMemberAccordion(member, options) {
         });
 
         /**
-         * Commits a short field when it loses focus. A description editor stays open.
+         * Commits the draft when focus leaves the editor.
+         * A click inside the textarea, including its scrollbar, does not blur it.
          *
          * @returns {void} Nothing is returned.
          */
         editor.addEventListener("blur", function () {
-            if (isLongText) {
-                return;
-            }
             closeActiveEditor(true);
         });
 
@@ -534,6 +590,9 @@ function createMemberAccordion(member, options) {
             editor: editor,
             editButton: rowInfo.editButton
         };
+        if (fieldName === "description") {
+            scheduleDescriptionMeasure();
+        }
 
         /**
          * Focuses and selects the editor after the current turn, once it is in the document.
@@ -581,15 +640,45 @@ function createMemberAccordion(member, options) {
         } else {
             value.classList.add("member-profile-field-value-short");
         }
+        value.classList.toggle("is-empty", allowProfileEditing && !rawValue);
 
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.className = "member-profile-field-edit-button";
         editButton.dataset.memberProfileEdit = fieldName;
-        editButton.title = "Edit " + labelText;
-        editButton.setAttribute("aria-label", "Edit " + labelText);
+        if (isLongText) {
+            editButton.title = "Edit " + labelText;
+            editButton.setAttribute("aria-label", "Edit " + labelText);
+            editButton.appendChild(createMemberActionIcon("edit"));
+        } else {
+            const actionText = fieldName === "pronouns" ? "Change pronouns" : "Change name";
+            editButton.classList.add("member-profile-change-action");
+            editButton.textContent = actionText;
+            editButton.title = actionText;
+            editButton.setAttribute("aria-label", actionText);
+        }
 
-        editButton.appendChild(createMemberActionIcon("edit"));
+        let moreButton = null;
+        if (isLongText) {
+            moreButton = document.createElement("button");
+            moreButton.type = "button";
+            moreButton.className = "member-description-more";
+            moreButton.textContent = "More";
+            moreButton.hidden = true;
+            /**
+             * Expands or collapses the description reading state.
+             * This does not open the editor or mark the field dirty.
+             *
+             * @param {MouseEvent} event Click on More or Less.
+             * @returns {void} Nothing is returned.
+             */
+            moreButton.addEventListener("click", function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                descriptionExpanded = !descriptionExpanded;
+                renderDescription();
+            });
+        }
 
         /**
          * Opens the editor for this field from the pencil.
@@ -614,16 +703,30 @@ function createMemberAccordion(member, options) {
             });
         }
 
-        row.appendChild(label);
+        if (isLongText) {
+            const heading = document.createElement("div");
+            heading.className = "member-description-heading";
+            heading.appendChild(label);
+            if (allowProfileEditing) {
+                heading.appendChild(editButton);
+            }
+            row.appendChild(heading);
+        } else {
+            row.appendChild(label);
+        }
         row.appendChild(value);
-        if (allowProfileEditing) {
+        if (allowProfileEditing && !isLongText) {
             row.appendChild(editButton);
+        }
+        if (moreButton) {
+            row.appendChild(moreButton);
         }
 
         fieldRows[fieldName] = {
             row: row,
             value: value,
             editButton: editButton,
+            moreButton: moreButton,
             isLongText: isLongText
         };
 
@@ -753,7 +856,7 @@ function createMemberAccordion(member, options) {
             restoreCardView(view);
 
             try {
-                await saveProfileChanges();
+                await saveCardChanges();
             } finally {
                 /**
                  * Restores the captured card view after Save, ignoring a hold that a newer Save replaced.
@@ -809,6 +912,9 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         button.addEventListener("pointerdown", function (event) {
+            // Keep the active editor in place until Cancel restores the whole card.
+            // Otherwise blur can move the button between pointerdown and click.
+            event.preventDefault();
             event.stopPropagation();
         });
 
@@ -821,9 +927,7 @@ function createMemberAccordion(member, options) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
-            if (isSaving || !cardIsDirty()) {
-                return;
-            }
+            if (isSaving || (!cardIsDirty() && !(notesView && notesView.isComposing()))) return;
 
             const view = captureCardView();
             view.open = true;
@@ -831,6 +935,8 @@ function createMemberAccordion(member, options) {
             if (changes) {
                 changes.restore(cardDetails);
             }
+            if (notesView && notesView.isComposing()) notesView.cancel();
+            renderChangeState();
             cardDetails.open = true;
             restoreCardView(view);
             /**
@@ -854,6 +960,7 @@ function createMemberAccordion(member, options) {
      */
     function setProfileBusy(isBusy) {
         isSaving = isBusy;
+        if (notesView) notesView.setBusy(isBusy);
 
         /**
          * Disables or enables one field pencil while the card is busy.
@@ -875,7 +982,7 @@ function createMemberAccordion(member, options) {
          * @param {Element|null} control A missing control is skipped.
          * @returns {void} Nothing is returned.
          */
-        [frontingButton, sharingButton, colorPencil, colorInput, avatarPencil, avatarFile].forEach(function (control) {
+        [frontingButton, sharingButton, colorPencil, colorInput, avatarPencil, avatarUpload, avatarRemoveItem, avatarFile].forEach(function (control) {
             if (control) {
                 control.disabled = isBusy;
             }
@@ -1156,6 +1263,38 @@ function createMemberAccordion(member, options) {
         changes.publishShared(getMemberIdForSave(), fields, cardDetails);
     }
 
+    /** Coordinates Notes validation and all marked card fields for direct and guarded Save. */
+    function saveCardChanges() {
+        if (cardSaveRequest) return cardSaveRequest;
+        cardSaveRequest = performCardSave().finally(function () { cardSaveRequest = null; });
+        return cardSaveRequest;
+    }
+
+    async function performCardSave() {
+        closeActiveEditor(true);
+        if (isSaving) return { saved: false, message: "A save is already in progress." };
+        const noteDirty = !!(notesView && notesView.isDirty());
+        if (noteDirty && !notesView.validate(false)) {
+            selectCardTab(notesTab);
+            notesView.validate(true);
+            return { saved: false, message: notesView.validationMessage() };
+        }
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
+        if (profileDirty) {
+            const result = await saveProfileChanges();
+            if (!result || result.saved !== true) return result || { saved: false };
+        }
+        if (noteDirty) {
+            setProfileBusy(true);
+            try {
+                const result = await notesView.save();
+                if (!result || result.saved !== true) return result || { saved: false };
+            } finally { setProfileBusy(false); }
+        }
+        renderChangeState();
+        return { saved: true };
+    }
+
     /**
      * Saves the marked profile controls.
      * An in-flight Fronting request is awaited first. A disconnected card does not apply the response. persisted true clears only controls the response confirms. A missing avatar confirmation keeps the preview and its marker. If Fronting is still marked and saveFronting exists, it is saved after the profile commit and a failure leaves that marker. A result that is not persisted updates the local baseline and does not claim the database stored it. A thrown failure leaves the markers in place.
@@ -1202,7 +1341,7 @@ function createMemberAccordion(member, options) {
             }
         }
 
-        const before = markedControls().slice();
+        const before = markedControls().filter(function (control) { return control !== notesControl; });
         const changes = changeTracking();
         const includeColor = before.indexOf(colorSwatch) >= 0;
         if (before.indexOf(avatarWrap) >= 0 && !pendingAvatar) {
@@ -1210,6 +1349,8 @@ function createMemberAccordion(member, options) {
             setProfileStatus(message, "error");
             return { saved: false, message: message };
         }
+
+        const removingAvatar = Boolean(pendingAvatar && pendingAvatar.remove === true);
 
         if (options && typeof options.saveProfile === "function") {
             setProfileBusy(true);
@@ -1272,6 +1413,15 @@ function createMemberAccordion(member, options) {
                             }
                             paintAvatar();
                             saved.push(avatarWrap);
+                        } else if (removingAvatar && outcome.profile.avatarSaved === true) {
+                            pendingAvatar = null;
+                            persistedValues.avatarObjectUrl = null;
+                            draftValues.avatarObjectUrl = null;
+                            if (member) {
+                                member.avatarObjectUrl = null;
+                            }
+                            paintAvatar();
+                            saved.push(avatarWrap);
                         }
                         changes.commit(cardDetails, saved);
                     }
@@ -1281,7 +1431,15 @@ function createMemberAccordion(member, options) {
                             avatarObjectUrl: outcome.profile.avatarUrl
                         }, cardDetails);
                     }
-                    if (before.indexOf(avatarWrap) >= 0 && !(outcome.profile.avatarSaved === true && outcome.profile.avatarUrl)) {
+                    if (removingAvatar && outcome.profile.avatarSaved === true && changes) {
+                        changes.publishShared(getMemberIdForSave(), {
+                            avatarObjectUrl: null
+                        }, cardDetails);
+                    }
+                    const avatarConfirmed = outcome.profile.avatarSaved === true && (
+                        outcome.profile.avatarUrl || removingAvatar
+                    );
+                    if (before.indexOf(avatarWrap) >= 0 && !avatarConfirmed) {
                         const message = "The avatar was not saved.";
                         setProfileStatus(message, "error");
                         return { saved: false, message: message };
@@ -1297,6 +1455,10 @@ function createMemberAccordion(member, options) {
                     }
                 } else {
                     applySuccessfulSave();
+                    if (removingAvatar) {
+                        pendingAvatar = null;
+                        paintAvatar();
+                    }
                     if (changes) {
                         changes.commit(cardDetails, before);
                     }
@@ -1564,9 +1726,15 @@ function createMemberAccordion(member, options) {
         }
 
         if (changes && marked.indexOf(avatarWrap) >= 0 && pendingAvatar) {
-            payload.avatarContentType = pendingAvatar.contentType;
-            payload.avatarImageBase64 = pendingAvatar.base64;
-            payload.avatarObjectUrl = draftValues.avatarObjectUrl;
+            if (pendingAvatar.remove === true) {
+                payload.avatarContentType = null;
+                payload.avatarImageBase64 = null;
+                payload.avatarObjectUrl = null;
+            } else {
+                payload.avatarContentType = pendingAvatar.contentType;
+                payload.avatarImageBase64 = pendingAvatar.base64;
+                payload.avatarObjectUrl = draftValues.avatarObjectUrl;
+            }
         }
 
         return payload;
@@ -1620,7 +1788,15 @@ function createMemberAccordion(member, options) {
 
     const fieldRows = {};
     let activeEdit = null;
+    let descriptionExpanded = false;
     let isSaving = false;
+    let notesView = null;
+    let noteSession = null;
+    let notesLoaded = false;
+    let notesLoadRequest = null;
+    const notesLoadAbort = new AbortController();
+    let notesControl = null;
+    let cardSaveRequest = null;
     let unsavedIndicator = null;
     let detachChanges = null;
     let profileControls = [];
@@ -1647,15 +1823,38 @@ function createMemberAccordion(member, options) {
     const avatarPlaceholder = document.createElement("span");
     avatarPlaceholder.className = "member-avatar-placeholder";
     avatarPlaceholder.setAttribute("aria-hidden", "true");
-    let avatarLoadProgress = null;
-    let avatarLoadToken = 0;
 
     const avatarPencil = document.createElement("button");
     avatarPencil.type = "button";
-    avatarPencil.className = "member-avatar-pencil";
-    avatarPencil.setAttribute("aria-label", "Choose an avatar image");
-    avatarPencil.title = "Choose an avatar image";
-    avatarPencil.appendChild(createMemberActionIcon("edit"));
+    avatarPencil.className = "member-avatar-pencil member-profile-change-action";
+    avatarPencil.textContent = "Change image";
+    avatarPencil.setAttribute("aria-label", "Change image");
+    avatarPencil.title = "Change image";
+    avatarPencil.setAttribute("aria-haspopup", "menu");
+    avatarPencil.setAttribute("aria-expanded", "false");
+
+    window.PluralBridge = window.PluralBridge || {};
+    window.PluralBridge.memberAvatarMenuSequence = (window.PluralBridge.memberAvatarMenuSequence || 0) + 1;
+    const avatarMenu = document.createElement("div");
+    avatarMenu.className = "member-avatar-menu";
+    avatarMenu.id = "member-avatar-menu-" + window.PluralBridge.memberAvatarMenuSequence;
+    avatarMenu.setAttribute("role", "menu");
+    avatarMenu.hidden = true;
+    avatarPencil.setAttribute("aria-controls", avatarMenu.id);
+
+    const avatarUpload = document.createElement("button");
+    avatarUpload.type = "button";
+    avatarUpload.className = "member-avatar-menu-item";
+    avatarUpload.setAttribute("role", "menuitem");
+    avatarUpload.textContent = "Upload a photo\u2026";
+
+    const avatarRemoveItem = document.createElement("button");
+    avatarRemoveItem.type = "button";
+    avatarRemoveItem.className = "member-avatar-menu-item";
+    avatarRemoveItem.setAttribute("role", "menuitem");
+    avatarRemoveItem.textContent = "Remove photo";
+    avatarMenu.appendChild(avatarUpload);
+    avatarMenu.appendChild(avatarRemoveItem);
 
     const avatarFile = document.createElement("input");
     avatarFile.type = "file";
@@ -1676,9 +1875,6 @@ function createMemberAccordion(member, options) {
     const pronouns = document.createElement("span");
     pronouns.className = "member-pronouns";
     pronouns.textContent = draftValues.pronouns || "";
-
-    const headerControls = document.createElement("span");
-    headerControls.className = "member-summary-controls";
 
     const sharingLabel = document.createElement("span");
     sharingLabel.className = "member-sharing-label";
@@ -1745,18 +1941,22 @@ function createMemberAccordion(member, options) {
     avatarWrap.appendChild(avatarPlaceholder);
     if (previewHeader) {
         avatarWrap.appendChild(avatarPencil);
+        avatarWrap.appendChild(avatarMenu);
         avatarWrap.appendChild(avatarFile);
     }
     summaryMain.appendChild(avatarWrap);
     summaryMain.appendChild(identity);
-    sharingLabel.appendChild(sharingControl);
-    headerControls.appendChild(sharingLabel);
+    sharingLabel.classList.add("member-header-visibility");
+    sharingLabel.replaceChildren(sharingControl);
+    let permissionLabel = null;
     if (previewHeader && window.PluralBridge.members && typeof window.PluralBridge.members.createPolicyDropdown === "function" && typeof window.PluralBridge.members.policyChoices === "function") {
-        const permissionLabel = document.createElement("span");
-        permissionLabel.className = "member-sharing-label";
-        permissionLabel.appendChild(document.createTextNode("Permissions:"));
+        permissionLabel = document.createElement("span");
+        permissionLabel.className = "member-sharing-label member-header-permissions";
         const permissionMenu = window.PluralBridge.members.createPolicyDropdown({
             label: "Permissions",
+            layout: "section",
+            heading: "Permissions:",
+            note: "What are you allowed to do.",
             choices: window.PluralBridge.members.policyChoices("permission", true),
             /**
              * Reads the permission draft for the permissions menu.
@@ -1809,18 +2009,19 @@ function createMemberAccordion(member, options) {
             event.preventDefault();
             event.stopPropagation();
         });
-        headerControls.appendChild(permissionLabel);
         cardDetails.paintPermission = permissionMenu.refresh;
     }
-    headerControls.appendChild(frontingButton);
-    headerControls.appendChild(chevron);
-
     if (previewHeader) {
         cardDetails.appendChild(colorStrip);
     }
     summary.appendChild(summaryMain);
     if (previewHeader) {
-        summary.appendChild(headerControls);
+        summary.appendChild(sharingLabel);
+        if (permissionLabel) {
+            summary.appendChild(permissionLabel);
+        }
+        summary.appendChild(frontingButton);
+        summary.appendChild(chevron);
     } else {
         summary.appendChild(chevron);
     }
@@ -1842,16 +2043,109 @@ function createMemberAccordion(member, options) {
     profilePanel.className = "member-profile-panel";
     profilePanel.setAttribute("aria-label", "Member profile fields");
 
-    const profileHeading = document.createElement("h3");
-    profileHeading.className = "me-section-heading";
-    profileHeading.textContent = "Profile";
+    const tabSequence = window.PluralBridge.memberSharingSequence;
+    const profileTabId = "member-profile-tab-" + tabSequence;
+    const notesTabId = "member-notes-tab-" + tabSequence;
+    const settingsTabId = "member-settings-tab-" + tabSequence;
+    const profilePaneId = "member-profile-panel-" + tabSequence;
+    const notesPaneId = "member-notes-panel-" + tabSequence;
+    const settingsPaneId = "member-settings-panel-" + tabSequence;
+    const tabList = document.createElement("div");
+    tabList.className = "member-card-tabs";
+    tabList.setAttribute("role", "tablist");
+    tabList.setAttribute("aria-label", "Member card sections");
+    const profileTab = document.createElement("button");
+    profileTab.type = "button";
+    profileTab.className = "member-card-tab is-active";
+    profileTab.id = profileTabId;
+    profileTab.setAttribute("role", "tab");
+    profileTab.setAttribute("aria-selected", "true");
+    profileTab.setAttribute("aria-controls", profilePaneId);
+    profileTab.tabIndex = 0;
+    profileTab.textContent = "Profile";
+    const notesTab = document.createElement("button");
+    notesTab.type = "button";
+    notesTab.className = "member-card-tab";
+    notesTab.id = notesTabId;
+    notesTab.setAttribute("role", "tab");
+    notesTab.setAttribute("aria-selected", "false");
+    notesTab.setAttribute("aria-controls", notesPaneId);
+    notesTab.tabIndex = -1;
+    notesTab.textContent = "Notes";
+    const settingsTab = document.createElement("button");
+    settingsTab.type = "button";
+    settingsTab.className = "member-card-tab";
+    settingsTab.id = settingsTabId;
+    settingsTab.setAttribute("role", "tab");
+    settingsTab.setAttribute("aria-selected", "false");
+    settingsTab.setAttribute("aria-controls", settingsPaneId);
+    settingsTab.tabIndex = -1;
+    settingsTab.textContent = "Settings";
+    const cardTabs = [profileTab, notesTab, settingsTab];
+    /**
+     * Shows one card tab and keeps the profile draft in place.
+     *
+     * @param {HTMLButtonElement} tab Profile, Notes, or Settings.
+     * @returns {void} Nothing is returned.
+     */
+    function selectCardTab(tab) {
+        if (tab === notesTab && notesView && !notesView.isComposing() && noteSession && !(options && options.loadNotes)) {
+            notesView.replaceSaved(noteSession.read());
+        }
+        if (tab === notesTab && notesView) ensureNotesLoaded();
+        cardTabs.forEach(function (item) {
+            const selected = item === tab;
+            item.classList.toggle("is-active", selected);
+            item.setAttribute("aria-selected", selected ? "true" : "false");
+            item.tabIndex = selected ? 0 : -1;
+            const pane = document.getElementById(item.getAttribute("aria-controls"));
+            if (pane) {
+                pane.inert = !selected;
+                pane.setAttribute("aria-hidden", selected ? "false" : "true");
+            }
+        });
+        if (notesView) notesView.refresh();
+        updateSaveButtonState();
+    }
+    cardTabs.forEach(function (tab) {
+        tab.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            selectCardTab(tab);
+        });
+    });
+    tabList.addEventListener("keydown", function (event) {
+        const index = cardTabs.indexOf(document.activeElement);
+        if (index < 0) {
+            return;
+        }
+        let next = index;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+            next = (index + 1) % cardTabs.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+            next = (index - 1 + cardTabs.length) % cardTabs.length;
+        } else if (event.key === "Home") {
+            next = 0;
+        } else if (event.key === "End") {
+            next = cardTabs.length - 1;
+        } else {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        selectCardTab(cardTabs[next]);
+        cardTabs[next].focus();
+    });
+    tabList.appendChild(profileTab);
+    tabList.appendChild(notesTab);
+    tabList.appendChild(settingsTab);
 
     const profileFields = document.createElement("div");
     profileFields.className = "member-profile-fields";
 
     profileFields.appendChild(createMemberProfileFieldRow("Name", "displayName", draftValues.displayName, false));
     profileFields.appendChild(createMemberProfileFieldRow("Pronouns", "pronouns", draftValues.pronouns, false));
-    profileFields.appendChild(createMemberProfileFieldRow("Description", "description", draftValues.description, true));
+    const descriptionRow = createMemberProfileFieldRow("Description", "description", draftValues.description, true);
 
     const colorRow = document.createElement("div");
     colorRow.className = "member-profile-color-row";
@@ -1871,19 +2165,22 @@ function createMemberAccordion(member, options) {
     colorSwatch.appendChild(colorInput);
     const colorPencil = document.createElement("button");
     colorPencil.type = "button";
-    colorPencil.className = "member-profile-field-edit-button member-color-pencil";
-    colorPencil.setAttribute("aria-label", "Edit color");
+    colorPencil.className = "member-profile-field-edit-button member-color-pencil member-profile-change-action";
+    colorPencil.textContent = "Change color";
+    colorPencil.setAttribute("aria-label", "Change color");
     colorPencil.title = "Member color is not loaded. Choosing a color stores a preview only.";
-    colorPencil.appendChild(createMemberActionIcon("edit"));
     colorRow.appendChild(colorLabel);
-    colorRow.appendChild(colorSwatch);
-    colorRow.appendChild(colorPencil);
     if (previewHeader) {
         const colorHelp = document.createElement("p");
         colorHelp.className = "member-color-help";
         colorHelp.textContent = "Used to identify this member throughout the app.";
         colorRow.appendChild(colorHelp);
     }
+    const colorControl = document.createElement("div");
+    colorControl.className = "member-profile-color-control";
+    colorControl.appendChild(colorSwatch);
+    colorControl.appendChild(colorPencil);
+    colorRow.appendChild(colorControl);
 
     const profileActions = document.createElement("div");
     profileActions.className = "member-profile-action-row";
@@ -1903,20 +2200,109 @@ function createMemberAccordion(member, options) {
     profileStatus.setAttribute("aria-live", "polite");
     profileStatus.textContent = "";
 
-    profilePanel.appendChild(profileHeading);
-    profilePanel.appendChild(profileFields);
-    if (previewHeader) {
-        const colorFooter = document.createElement("div");
-        colorFooter.className = "member-profile-color-footer";
-        colorFooter.appendChild(colorRow);
-        if (allowProfileEditing) {
-            colorFooter.appendChild(profileActions);
-        }
-        profilePanel.appendChild(colorFooter);
-    } else if (allowProfileEditing) {
-        profilePanel.appendChild(profileActions);
+    const profileFooter = document.createElement("div");
+    profileFooter.className = "member-profile-footer";
+    const profileFooterInfo = document.createElement("div");
+    profileFooterInfo.className = "member-profile-footer-info";
+    profileFooterInfo.appendChild(profileStatus);
+    profileFooter.appendChild(profileFooterInfo);
+    if (allowProfileEditing) {
+        profileFooter.appendChild(profileActions);
     }
-    profilePanel.appendChild(profileStatus);
+
+    const tabContent = document.createElement("div");
+    tabContent.className = "member-card-tab-content";
+    const profilePane = document.createElement("div");
+    profilePane.className = "member-card-profile-pane";
+    profilePane.id = profilePaneId;
+    profilePane.setAttribute("role", "tabpanel");
+    profilePane.setAttribute("aria-labelledby", profileTabId);
+    profilePane.setAttribute("aria-hidden", "false");
+    const profileContent = document.createElement("div");
+    profileContent.className = "member-card-profile-content";
+    profileContent.appendChild(profileFields);
+    profileContent.appendChild(descriptionRow);
+    profileContent.appendChild(colorRow);
+    profilePane.appendChild(profileContent);
+    const notesPane = document.createElement("div");
+    notesPane.className = "member-card-notes-pane";
+    notesPane.id = notesPaneId;
+    notesPane.setAttribute("role", "tabpanel");
+    notesPane.setAttribute("aria-labelledby", notesTabId);
+    notesPane.inert = true;
+    notesPane.setAttribute("aria-hidden", "true");
+    const settingsPane = document.createElement("div");
+    settingsPane.className = "member-card-settings-pane";
+    settingsPane.id = settingsPaneId;
+    settingsPane.setAttribute("role", "tabpanel");
+    settingsPane.setAttribute("aria-labelledby", settingsTabId);
+    settingsPane.inert = true;
+    settingsPane.setAttribute("aria-hidden", "true");
+
+    settingsPane.appendChild(window.PluralBridge.memberDelete.createDangerZone());
+    noteSession = window.PluralBridge.memberNotes.session(getMemberIdForSave());
+    function notesChanged() {
+        const changes = changeTracking();
+        if (changes && notesView) {
+            if (notesView.isDirty()) {
+                if (!controlIsMarked(notesControl)) changes.notify(notesControl);
+            } else if (controlIsMarked(notesControl)) {
+                changes.clear(cardDetails, [notesControl]);
+                changes.capture(cardDetails, [notesControl]);
+            }
+        }
+        renderChangeState();
+    }
+    notesView = window.PluralBridge.memberNotes.create(options && options.loadNotes ? [] : noteSession.read(), {
+        editable: allowProfileEditing,
+        footer: {
+            save: saveButton || document.createElement("button"),
+            cancel: cancelButton || document.createElement("button"),
+            status: profileStatus
+        },
+        isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
+        onChange: notesChanged,
+        retryLoad: ensureNotesLoaded,
+        save: async function (note) {
+            if (!options || typeof options.saveNote !== "function") throw new Error("Notes saving is unavailable for this card.");
+            const response = await options.saveNote(note);
+            const accepted = options.loadNotes ? window.PluralBridge.memberNotes.fromStoredNote(response) : response;
+            if (!accepted || !accepted.id) throw new Error(accepted && accepted.message || "The note was not accepted.");
+            const result = noteSession.accept(accepted);
+            const changes = changeTracking();
+            if (changes) changes.publishShared(getMemberIdForSave(), { notes: noteSession.read() }, cardDetails);
+            return result;
+        }
+    });
+    function ensureNotesLoaded() {
+        if (!options || typeof options.loadNotes !== "function" || notesLoaded || notesLoadAbort.signal.aborted) return;
+        if (notesLoadRequest) return notesLoadRequest;
+        notesView.setLoadState({ loading: true });
+        notesLoadRequest = Promise.resolve().then(function () { return options.loadNotes(notesLoadAbort.signal); })
+            .then(function (stored) {
+                if (notesLoadAbort.signal.aborted || !cardDetails.isConnected) return;
+                const notes = stored.map(window.PluralBridge.memberNotes.fromStoredNote);
+                noteSession.replace(notes);
+                notesView.replaceSaved(notes);
+                notesLoaded = true;
+                notesView.setLoadState({ loading: false });
+            }).catch(function (error) {
+                if (!notesLoadAbort.signal.aborted && cardDetails.isConnected) {
+                    notesView.setLoadState({ loading: false, error: error.message || "Notes could not be loaded." });
+                }
+            }).finally(function () { notesLoadRequest = null; });
+        return notesLoadRequest;
+    }
+    notesControl = notesView.changeControl;
+    notesControl.setAttribute("data-change-control", "");
+    notesControl.setAttribute("data-change-name", "Notes");
+    notesPane.appendChild(notesView.element);
+    tabContent.appendChild(profilePane);
+    tabContent.appendChild(notesPane);
+    tabContent.appendChild(settingsPane);
+    tabContent.appendChild(profileFooter);
+    profilePanel.appendChild(tabList);
+    profilePanel.appendChild(tabContent);
 
     const jsonBlock = document.createElement("pre");
     jsonBlock.className = "member-json json-output";
@@ -1932,7 +2318,7 @@ function createMemberAccordion(member, options) {
     rawJsonDetails.appendChild(jsonBlock);
 
     body.appendChild(profilePanel);
-    body.appendChild(rawJsonDetails);
+    profileFooterInfo.appendChild(rawJsonDetails);
     cardDetails.appendChild(body);
 
     /**
@@ -1967,6 +2353,9 @@ function createMemberAccordion(member, options) {
 
         if (previewHeader) {
             chevron.classList.toggle("is-expanded", cardDetails.open);
+        }
+        if (cardDetails.open) {
+            scheduleDescriptionMeasure();
         }
     });
 
@@ -2201,6 +2590,7 @@ function createMemberAccordion(member, options) {
         avatarPlaceholder.classList.remove("is-neutral");
         if (!draftValues.avatarObjectUrl) {
             avatarPlaceholder.hidden = false;
+            syncAvatarMenu();
             return;
         }
 
@@ -2210,6 +2600,57 @@ function createMemberAccordion(member, options) {
         preview.alt = "";
         preview.src = draftValues.avatarObjectUrl;
         avatarWrap.insertBefore(preview, avatarPencil);
+        syncAvatarMenu();
+    }
+
+    /**
+     * Enables Remove photo while a saved image or a pending upload is visible.
+     * A pending removal has neither, so that item stays disabled until Cancel or a new image restores one.
+     * @returns {void} Nothing is returned.
+     */
+    function syncAvatarMenu() {
+        if (!avatarRemoveItem) {
+            return;
+        }
+
+        const pendingUpload = Boolean(pendingAvatar && pendingAvatar.remove !== true && pendingAvatar.base64);
+        const canRemove = Boolean(draftValues.avatarObjectUrl) || pendingUpload;
+        avatarRemoveItem.disabled = !canRemove;
+        avatarRemoveItem.setAttribute("aria-disabled", canRemove ? "false" : "true");
+    }
+
+    /**
+     * Opens this card so Save and Cancel can be reached.
+     * Other marked profile controls stay as they are. This does not switch the workspace to the Expanded or Details presentation.
+     * @returns {void} An already open card stays open.
+     */
+    function revealPendingAvatarActions() {
+        if (!cardDetails.open) {
+            cardDetails.open = true;
+        }
+    }
+
+    /**
+     * Marks the current image for removal and shows the generated placeholder.
+     * A later avatar response cannot replace this draft while the avatar control stays marked.
+     * The card opens so Save and Cancel are visible while the removal stays pending.
+     * @returns {void} Nothing is returned.
+     */
+    function removeAvatar() {
+        if (isSaving) {
+            return;
+        }
+
+        releaseUnsavedAvatar();
+        pendingAvatar = { remove: true };
+        draftValues.avatarObjectUrl = null;
+        if (member) {
+            member.avatarObjectUrl = null;
+        }
+        notifyEdited(avatarWrap);
+        paintAvatar();
+        updateSaveButtonState();
+        revealPendingAvatarActions();
     }
 
     /**
@@ -2322,7 +2763,7 @@ function createMemberAccordion(member, options) {
     /**
      * Builds the visibility menu choices for the current draft.
      *
-     * @returns {Array<object>} Not loaded or Not set, Inherit, Only you, Trusted friends, All friends, and the disabled Selected people choice.
+     * @returns {Array<object>} Visibility policies followed by GUI-only Archive and Restore commands.
      */
     function visibilityChoices() {
         const choices = [];
@@ -2337,7 +2778,9 @@ function createMemberAccordion(member, options) {
             { id: 1, known: true, label: "Only you", icon: "only-me", disabled: false },
             { id: 2, known: true, label: "Trusted friends", icon: "selected-people", disabled: false },
             { id: 3, known: true, label: "All friends", icon: "all-connections", disabled: false },
-            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true }
+            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true },
+            { id: null, known: false, label: "Archive", icon: "archive", action: "archive", disabled: false },
+            { id: null, known: false, label: "Restore", icon: "restore", action: "restore", disabled: false }
         );
         return choices;
     }
@@ -2400,6 +2843,7 @@ function createMemberAccordion(member, options) {
             option.setAttribute("role", "option");
             option.tabIndex = -1;
             option.id = sharingList.id + "-option-" + index;
+            option.dataset.visibilityAction = item.action || "";
             option.dataset.visibilityId = item.id === null ? "" : String(item.id);
             option.dataset.visibilityKnown = item.known ? "true" : "false";
             option.dataset.visibilityInherit = item.inherit === true ? "true" : "false";
@@ -2418,16 +2862,26 @@ function createMemberAccordion(member, options) {
             return option;
         });
         sharingButton.replaceChildren();
-        sharingButton.appendChild(sharingOutlineIcon(choice.icon));
+        sharingButton.classList.add("member-header-menu");
+        const heading = document.createElement("span");
+        heading.className = "member-header-menu-heading";
+        const headingText = document.createElement("span");
+        headingText.textContent = "Visible to:";
+        const menuChevron = document.createElement("span");
+        menuChevron.className = "member-sharing-chevron member-header-menu-chevron" + (sharingList.hidden ? "" : " is-open");
+        menuChevron.setAttribute("aria-hidden", "true");
+        menuChevron.appendChild(sharingOutlineIcon("chevron"));
+        heading.appendChild(headingText);
+        heading.appendChild(menuChevron);
+        const note = document.createElement("span");
+        note.className = "member-header-menu-note";
+        note.textContent = "Who can see you.";
         const value = document.createElement("span");
         value.className = "member-sharing-value";
         value.textContent = choice.label;
+        sharingButton.appendChild(heading);
+        sharingButton.appendChild(note);
         sharingButton.appendChild(value);
-        const menuChevron = document.createElement("span");
-        menuChevron.className = "member-sharing-chevron" + (sharingList.hidden ? "" : " is-open");
-        menuChevron.setAttribute("aria-hidden", "true");
-        menuChevron.appendChild(sharingOutlineIcon("chevron"));
-        sharingButton.appendChild(menuChevron);
         if (!draftValues.visibilityKnown) {
             sharingButton.title = "Visibility is not loaded.";
         } else if (draftValues.visibilityInherit === true) {
@@ -2451,14 +2905,23 @@ function createMemberAccordion(member, options) {
         }
 
         const rect = sharingButton.getBoundingClientRect();
+        const maxWidth = Math.max(180, window.innerWidth - 16);
+        sharingList.style.minWidth = "180px";
+        sharingList.style.width = "max-content";
+        sharingList.style.maxWidth = maxWidth + "px";
+        const listWidth = sharingList.offsetWidth;
         const listHeight = sharingList.offsetHeight;
+        let left = rect.left;
+        if (left + listWidth > window.innerWidth - 8) {
+            left = window.innerWidth - listWidth - 8;
+        }
+        left = Math.max(8, left);
         let top = rect.bottom + 4;
         if (top + listHeight > window.innerHeight - 8) {
             top = Math.max(8, rect.top - listHeight - 4);
         }
-        sharingList.style.left = Math.max(8, rect.left) + "px";
+        sharingList.style.left = left + "px";
         sharingList.style.top = top + "px";
-        sharingList.style.width = rect.width + "px";
     }
 
     /**
@@ -2504,6 +2967,13 @@ function createMemberAccordion(member, options) {
                 setSharingOpen(false);
                 sharingButton.focus();
             }
+            return;
+        }
+
+        if (option.dataset.visibilityAction) {
+            // GUI-only commands: leave the visibility draft and Save state untouched.
+            setSharingOpen(false);
+            sharingButton.focus();
             return;
         }
 
@@ -2629,17 +3099,147 @@ function createMemberAccordion(member, options) {
 
     if (previewHeader) {
         /**
-         * Opens the avatar file chooser without toggling the card.
-         *
-         * @param {Event} event Click on the pencil or avatar frame.
+         * Places the avatar menu under the avatar, or above it when there is no room.
+         * @returns {void} A hidden menu is left alone.
+         */
+        function placeAvatarMenu() {
+            if (avatarMenu.hidden) {
+                return;
+            }
+
+            const rect = avatarWrap.getBoundingClientRect();
+            const listHeight = avatarMenu.offsetHeight;
+            const listWidth = avatarMenu.offsetWidth;
+            let top = rect.bottom + 4;
+            if (top + listHeight > window.innerHeight - 8) {
+                top = Math.max(8, rect.top - listHeight - 4);
+            }
+            let left = rect.left;
+            if (left + listWidth > window.innerWidth - 8) {
+                left = Math.max(8, window.innerWidth - listWidth - 8);
+            }
+            avatarMenu.style.left = left + "px";
+            avatarMenu.style.top = top + "px";
+            avatarMenu.style.minWidth = listWidth + "px";
+        }
+
+        /**
+         * Opens or closes the avatar menu. Closing does not change the draft.
+         * @param {boolean} open True opens the menu and focuses Upload a photo.
+         * @returns {void} A busy card stays closed.
+         */
+        function setAvatarMenuOpen(open) {
+            if (open && isSaving) {
+                return;
+            }
+
+            syncAvatarMenu();
+            avatarMenu.hidden = !open;
+            avatarPencil.setAttribute("aria-expanded", open ? "true" : "false");
+            cardDetails.classList.toggle("is-avatar-menu-open", open);
+            if (!open) {
+                return;
+            }
+
+            placeAvatarMenu();
+            avatarUpload.focus();
+        }
+
+        /**
+         * Closes the avatar menu when a pointer goes outside it.
+         * @param {PointerEvent} event Document pointerdown. A target inside the menu or pencil is ignored.
          * @returns {void} Nothing is returned.
          */
-        function openAvatarChooser(event) {
-            keepHeaderClick(event);
-            avatarFile.click();
+        function dismissAvatarMenu(event) {
+            if (avatarMenu.hidden || avatarMenu.contains(event.target) || avatarPencil.contains(event.target)) {
+                return;
+            }
+
+            setAvatarMenuOpen(false);
         }
+
         avatarPencil.addEventListener("mousedown", keepHeaderClick);
-        avatarPencil.addEventListener("click", openAvatarChooser);
+        /**
+         * Toggles the avatar menu without choosing a file or removing the photo.
+         * @param {MouseEvent} event Click on Edit.
+         * @returns {void} Nothing is returned.
+         */
+        avatarPencil.addEventListener("click", function (event) {
+            keepHeaderClick(event);
+            setAvatarMenuOpen(avatarMenu.hidden);
+        });
+        /**
+         * Opens the menu from the arrow keys and closes it on Escape.
+         * Enter and Space use the button click, which only toggles the menu.
+         * @param {KeyboardEvent} event Keydown on Edit.
+         * @returns {void} Nothing is returned.
+         */
+        avatarPencil.addEventListener("keydown", function (event) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                setAvatarMenuOpen(true);
+                return;
+            }
+
+            if (event.key === "Escape" && !avatarMenu.hidden) {
+                event.preventDefault();
+                event.stopPropagation();
+                setAvatarMenuOpen(false);
+            }
+        });
+        avatarMenu.addEventListener("mousedown", keepHeaderClick);
+        /**
+         * Starts the existing file chooser. Cancelling that chooser does not mark the card.
+         * @param {MouseEvent} event Click on Upload a photo.
+         * @returns {void} Nothing is returned.
+         */
+        avatarUpload.addEventListener("click", function (event) {
+            keepHeaderClick(event);
+            setAvatarMenuOpen(false);
+            avatarFile.click();
+        });
+        /**
+         * Marks the current photo for removal through the existing pending path.
+         * @param {MouseEvent} event Click on Remove photo.
+         * @returns {void} A disabled item does nothing.
+         */
+        avatarRemoveItem.addEventListener("click", function (event) {
+            keepHeaderClick(event);
+            if (avatarRemoveItem.disabled) {
+                return;
+            }
+
+            setAvatarMenuOpen(false);
+            removeAvatar();
+        });
+        /**
+         * Moves between the menu items or closes the menu without changing the draft.
+         * @param {KeyboardEvent} event Arrow keys, Escape, and Tab.
+         * @returns {void} Nothing is returned.
+         */
+        avatarMenu.addEventListener("keydown", function (event) {
+            const items = [avatarUpload, avatarRemoveItem];
+            const current = items.indexOf(document.activeElement);
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                const next = event.key === "ArrowDown"
+                    ? Math.min(items.length - 1, Math.max(0, current) + 1)
+                    : Math.max(0, current - 1);
+                items[next].focus();
+                return;
+            }
+
+            if (event.key === "Escape" || event.key === "Tab") {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                }
+                event.stopPropagation();
+                setAvatarMenuOpen(false);
+                avatarPencil.focus();
+            }
+        });
         /**
          * Stops an avatar pointerdown, except the file input itself, from toggling the card.
          *
@@ -2659,10 +3259,10 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         avatarWrap.addEventListener("click", function (event) {
-            if (event.target === avatarFile || event.target === avatarPencil || avatarPencil.contains(event.target)) {
+            if (event.target === avatarFile || avatarMenu.contains(event.target) || avatarPencil.contains(event.target)) {
                 return;
             }
-            openAvatarChooser(event);
+            event.stopPropagation();
         });
         /**
          * Stops the file input click from also toggling the card.
@@ -2675,7 +3275,7 @@ function createMemberAccordion(member, options) {
         });
         /**
          * Stores a chosen avatar as a local preview and marks the avatar.
-         * An empty selection, including chooser cancel, returns without changing the image or marker. A decode that finishes after a newer choice or after the card is removed is ignored.
+         * An empty selection, including chooser cancel, and a rejected file return without a pending change or opening the card. A ready preview opens the card. A decode that finishes after a newer choice or after the card is removed is ignored.
          *
          * @returns {void} Nothing is returned.
          */
@@ -2710,6 +3310,7 @@ function createMemberAccordion(member, options) {
                 notifyEdited(avatarWrap);
                 paintAvatar();
                 updateSaveButtonState();
+                revealPendingAvatarActions();
             /**
              * Shows the avatar error on a card that is still connected.
              *
@@ -2870,8 +3471,13 @@ function createMemberAccordion(member, options) {
             }
         });
         document.addEventListener("pointerdown", dismissSharing, true);
+        document.addEventListener("pointerdown", dismissAvatarMenu, true);
         window.addEventListener("resize", placeSharingList);
+        window.addEventListener("resize", placeAvatarMenu);
+        window.addEventListener("resize", measureDescriptionOnResize);
+        document.addEventListener("pointerdown", completeDescriptionOnPointerDown, true);
         window.addEventListener("scroll", placeSharingList, true);
+        window.addEventListener("scroll", placeAvatarMenu, true);
         /**
          * Stops a Fronting pointerdown from toggling the card.
          *
@@ -3018,6 +3624,8 @@ function createMemberAccordion(member, options) {
              */
             const removalObserver = new MutationObserver(function () {
                 if (!cardDetails.isConnected) {
+                    notesLoadAbort.abort();
+                    notesView.destroy();
                     releaseUnsavedAvatar();
                     // A loaded image is a blob URL stored as the persisted value. The unsaved-preview release leaves that URL in place.
                     if (
@@ -3032,13 +3640,61 @@ function createMemberAccordion(member, options) {
                         detachChanges = null;
                     }
                     document.removeEventListener("pointerdown", dismissSharing, true);
+                    document.removeEventListener("pointerdown", dismissAvatarMenu, true);
                     window.removeEventListener("resize", placeSharingList);
+                    window.removeEventListener("resize", placeAvatarMenu);
+                    window.removeEventListener("resize", measureDescriptionOnResize);
+                    document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
                     window.removeEventListener("scroll", placeSharingList, true);
+                    window.removeEventListener("scroll", placeAvatarMenu, true);
                     removalObserver.disconnect();
                 }
             });
             removalObserver.observe(document.body, { childList: true, subtree: true });
         });
+    } else {
+        window.addEventListener("resize", measureDescriptionOnResize);
+        document.addEventListener("pointerdown", completeDescriptionOnPointerDown, true);
+        queueMicrotask(function () {
+            if (!cardDetails.isConnected || !document.body) {
+                return;
+            }
+            const removalObserver = new MutationObserver(function () {
+                if (!cardDetails.isConnected) {
+                    notesLoadAbort.abort();
+                    notesView.destroy();
+                    window.removeEventListener("resize", measureDescriptionOnResize);
+                    document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
+                    removalObserver.disconnect();
+                }
+            });
+            removalObserver.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+
+    /**
+     * Remeasures the description preview after the card width changes.
+     * @returns {void} Nothing is returned.
+     */
+    function measureDescriptionOnResize() {
+        scheduleDescriptionMeasure();
+    }
+
+    /**
+     * Ends description editing when the pointer starts outside its row.
+     * Clicks inside the editor, including its scrollbar, leave the textarea in place.
+     *
+     * @param {PointerEvent} event Pointer down anywhere in the document.
+     * @returns {void} Nothing is returned.
+     */
+    function completeDescriptionOnPointerDown(event) {
+        if (!activeEdit || activeEdit.fieldName !== "description") {
+            return;
+        }
+        if (event.target && (event.target === activeEdit.editor || activeEdit.editor.contains(event.target))) {
+            return;
+        }
+        closeActiveEditor(true);
     }
 
     paintPreviewControls();
@@ -3077,6 +3733,9 @@ function createMemberAccordion(member, options) {
      * @returns {void}
      */
     function applyExternal(fields) {
+        if (notesView && Array.isArray(fields.notes) && !notesView.isComposing()) {
+            notesView.replaceSaved(fields.notes);
+        }
         if (!fields) {
             return;
         }
@@ -3265,7 +3924,7 @@ function createMemberAccordion(member, options) {
         const summaryHit = event.target && event.target.closest
             ? event.target.closest("summary")
             : null;
-        if (summaryHit && cardDetails.contains(summaryHit) && cardDetails.open && changes.dirty(cardDetails)) {
+        if (summaryHit === summary && cardDetails.open && changes.dirty(cardDetails)) {
             event.preventDefault();
             event.stopPropagation();
             /**
@@ -3331,6 +3990,7 @@ function createMemberAccordion(member, options) {
      * @returns {*} The draft value for that control.
      */
     function readTracked(control) {
+        if (control === notesControl) return notesView.isDirty();
         const fieldName = profileFieldName(control);
         if (fieldName) {
             return draftValues[fieldName];
@@ -3369,6 +4029,10 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function writeTracked(control, value) {
+        if (control === notesControl) {
+            notesView.cancel({ notify: false });
+            return;
+        }
         const fieldName = profileFieldName(control);
         if (fieldName) {
             draftValues[fieldName] = value || "";
@@ -3440,16 +4104,17 @@ function createMemberAccordion(member, options) {
         detachChanges = changeOwner.attach({
             container: cardDetails,
             memberId: getMemberIdForSave(),
-            save: saveProfileChanges,
+            save: saveCardChanges,
             read: readTracked,
             write: writeTracked,
             /**
              * Reports whether a control belongs to the set this card can persist.
-             * Profile fields always do. Visibility, permission, and avatar do when saveProfile exists. Fronting does only when saveFronting exists. Otherwise its marker is a local draft that profile Save does not clear.
+             * Profile fields and page-session Notes do. Visibility, permission, and avatar do when saveProfile exists. Fronting does only when saveFronting exists. Otherwise its marker is a local draft that profile Save does not clear.
              * @param {Element} control Control being classified.
              * @returns {boolean} True when the control is one this card can persist.
              */
             persists: function (control) {
+                if (control === notesControl) return true;
                 if (profileControls.indexOf(control) >= 0 || profileFieldName(control)) {
                     return true;
                 }
@@ -3468,104 +4133,19 @@ function createMemberAccordion(member, options) {
     }
 
     /**
-     * Shows or hides this card's avatar loading bar. The bar is created on the first request.
-     * A pending avatar edit is not a load, so the bar stays hidden.
-     * @param {boolean} loading True while this card's avatar request is in flight.
-     * @returns {void}
-     */
-    cardDetails.setWorkspaceAvatarLoading = function (loading) {
-        if (surfaceIsModified(avatarWrap) || surfaceIsModified(avatarFile)) {
-            hideAvatarLoad();
-            return;
-        }
-
-        if (!loading) {
-            hideAvatarLoad();
-            return;
-        }
-
-        avatarLoadToken += 1;
-        if (!avatarLoadProgress) {
-            avatarLoadProgress = document.createElement("span");
-            avatarLoadProgress.className = "navigator-load-progress member-avatar-load";
-            avatarLoadProgress.setAttribute("aria-hidden", "true");
-            avatarLoadProgress.appendChild(document.createElement("span"));
-            if (avatarPencil.parentNode === avatarWrap) {
-                avatarWrap.insertBefore(avatarLoadProgress, avatarPencil);
-            } else {
-                avatarWrap.appendChild(avatarLoadProgress);
-            }
-        }
-
-        avatarLoadProgress.hidden = false;
-    };
-
-    /**
-     * Hides the bar and ignores a load or error from an older image.
-     * @returns {void}
-     */
-    function hideAvatarLoad() {
-        avatarLoadToken += 1;
-        if (avatarLoadProgress) {
-            avatarLoadProgress.hidden = true;
-        }
-    }
-
-    /**
-     * Removes the bar when this image loads or fails. The image is already applied.
-     * @param {HTMLImageElement} preview The image this card just accepted.
-     * @returns {void}
-     */
-    function clearAvatarLoadWhenSettled(preview) {
-        const token = avatarLoadToken;
-        /**
-         * Hides the bar for this image. A newer request has a different token and keeps its bar.
-         * @returns {void}
-         */
-        function settled() {
-            if (token !== avatarLoadToken) {
-                return;
-            }
-
-            hideAvatarLoad();
-        }
-
-        if (preview.complete) {
-            settled();
-            return;
-        }
-
-        preview.addEventListener("load", settled);
-        preview.addEventListener("error", settled);
-    }
-
-    /**
      * Publishes one loaded avatar. A pending avatar edit keeps its preview and this method returns false.
-     * Other edits, expansion, and scroll position are left alone. The image is applied before its load settles.
+     * Other edits, expansion, and scroll position are left alone.
      * @param {string|null} objectUrl Object URL for the image. Null leaves the placeholder when the avatar is clean.
      * @returns {boolean} True when the card accepted the URL. False when a pending edit kept the current preview.
      */
     cardDetails.applyWorkspaceAvatar = function (objectUrl) {
         if (surfaceIsModified(avatarWrap) || surfaceIsModified(avatarFile)) {
-            hideAvatarLoad();
             return false;
         }
 
         applyExternal({
             avatarObjectUrl: objectUrl
         });
-        if (!objectUrl) {
-            hideAvatarLoad();
-            return true;
-        }
-
-        const preview = avatarWrap.querySelector(".member-avatar-image");
-        if (!preview) {
-            hideAvatarLoad();
-            return true;
-        }
-
-        clearAvatarLoadWhenSettled(preview);
         return true;
     };
 
@@ -3574,3 +4154,113 @@ function createMemberAccordion(member, options) {
 
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.createMemberAccordion = createMemberAccordion;
+
+
+/** Shared GUI for the Member Settings tab and the tree's Delete member dialog. */
+window.PluralBridge.memberDelete = (function () {
+    let sequence = 0;
+    let activeDialog = null;
+
+    function createDangerZone() {
+        sequence += 1;
+        const dangerZone = document.createElement("section");
+        dangerZone.className = "member-settings-danger-zone";
+        const dangerHeading = document.createElement("h4");
+        dangerHeading.className = "member-settings-danger-heading";
+        dangerHeading.id = "member-danger-zone-" + sequence;
+        dangerHeading.textContent = "DANGER ZONE";
+        dangerZone.setAttribute("aria-labelledby", dangerHeading.id);
+        dangerZone.appendChild(dangerHeading);
+
+        const deleteRow = document.createElement("div");
+        deleteRow.className = "member-settings-delete-row";
+        const deleteLabel = document.createElement("span");
+        deleteLabel.className = "member-settings-delete-label";
+        deleteLabel.textContent = "Delete this member";
+        deleteRow.appendChild(deleteLabel);
+
+        const deleteConfirmation = document.createElement("div");
+        deleteConfirmation.className = "member-settings-delete-confirmation";
+        const deleteInput = document.createElement("input");
+        deleteInput.type = "text";
+        deleteInput.className = "member-settings-delete-input";
+        deleteInput.id = "member-delete-confirmation-" + sequence;
+        deleteInput.autocomplete = "off";
+        deleteInput.spellcheck = false;
+        deleteInput.placeholder = "Type DELETE";
+        const deleteInstruction = document.createElement("label");
+        deleteInstruction.htmlFor = deleteInput.id;
+        deleteInstruction.textContent = "Type 'DELETE' and click 'Apply'.";
+        deleteConfirmation.appendChild(deleteInstruction);
+        const deleteControls = document.createElement("div");
+        deleteControls.className = "member-settings-delete-controls";
+        const deleteApply = document.createElement("button");
+        deleteApply.type = "button";
+        deleteApply.className = "member-settings-delete-apply";
+        deleteApply.textContent = "Apply";
+        deleteApply.disabled = true;
+        // Confirmation is local command UI, separate from the saved profile draft.
+        deleteInput.addEventListener("input", function (event) {
+            event.stopPropagation();
+            deleteApply.disabled = deleteInput.value !== "DELETE";
+        });
+        deleteInput.addEventListener("change", function (event) {
+            event.stopPropagation();
+        });
+        deleteControls.appendChild(deleteInput);
+        deleteControls.appendChild(deleteApply);
+        deleteConfirmation.appendChild(deleteControls);
+        deleteRow.appendChild(deleteConfirmation);
+        dangerZone.appendChild(deleteRow);
+        return dangerZone;
+    }
+
+    function closeDialog() {
+        if (activeDialog) activeDialog.close();
+    }
+
+    function openDialog(row, opener) {
+        // Replacing a dialog removes it before a later close event can return focus.
+        if (activeDialog) {
+            const previous = activeDialog;
+            activeDialog = null;
+            previous.close();
+            previous.remove();
+        }
+        const zone = createDangerZone();
+        const headingId = zone.querySelector(".member-settings-danger-heading").id + "-dialog";
+        const dialog = document.createElement("dialog");
+        dialog.className = "member-delete-dialog";
+        dialog.setAttribute("aria-labelledby", headingId);
+        const header = document.createElement("header");
+        header.className = "member-delete-dialog-heading";
+        const title = document.createElement("h2");
+        title.id = headingId;
+        title.className = "member-delete-dialog-title";
+        const name = String(row.nodeLabel || row.anchorName || "Member").replace(/^Member:\s*/i, "");
+        title.textContent = "Delete member: " + name;
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "member-delete-dialog-close";
+        close.setAttribute("aria-label", "Close");
+        close.textContent = "×";
+        close.addEventListener("click", function () { dialog.close(); });
+        header.appendChild(title);
+        header.appendChild(close);
+        dialog.appendChild(header);
+        dialog.appendChild(zone);
+        zone.querySelector("input").autofocus = true;
+        dialog.addEventListener("close", function () {
+            dialog.remove();
+            if (activeDialog === dialog) {
+                activeDialog = null;
+                if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+            }
+        }, { once: true });
+        document.body.appendChild(dialog);
+        activeDialog = dialog;
+        dialog.showModal();
+    }
+
+    return { createDangerZone: createDangerZone, openDialog: openDialog, closeDialog: closeDialog };
+}());

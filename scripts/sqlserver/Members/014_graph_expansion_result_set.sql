@@ -93,23 +93,9 @@ BEGIN
     SELECT ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource
     FROM @ExistingGraphEdges;
 
-    SELECT DISTINCT wt.ObjectId AS SystemId
-    INTO #ExpansionScopedSystems
-    FROM @SrcWalkTopology wt
-    WHERE wt.ObjectType = N'system';
 
-    SELECT
-        g.SystemId,
-        g.GroupId,
-        g.GroupName,
-        COALESCE(g.ParentGroupId, gp.GroupId) AS ResolvedParentGroupId
-    INTO #ExpansionGroupResolved
-    FROM dbo.pb_groups g
-    JOIN #ExpansionScopedSystems ss
-      ON ss.SystemId = g.SystemId
-    LEFT JOIN dbo.pb_groups gp
-      ON gp.SystemId = g.SystemId
-     AND gp.SourceGroupId = g.ParentSourceGroupId;
+
+
 
     INSERT INTO #BuiltGraphEdges (ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource)
     SELECT DISTINCT
@@ -121,47 +107,9 @@ BEGIN
         te.EdgeSource
     FROM @SrcTopologyEdges te;
 
-    INSERT INTO #BuiltGraphEdges (ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource)
-    SELECT
-        N'system',
-        gr.SystemId,
-        N'group',
-        gr.GroupId,
-        2000 + ROW_NUMBER() OVER (PARTITION BY gr.SystemId ORDER BY gr.GroupName, gr.GroupId),
-        N'system-group'
-    FROM #ExpansionGroupResolved gr
-    WHERE (gr.ResolvedParentGroupId IS NULL
-       OR  NOT EXISTS (SELECT 1 FROM #ExpansionGroupResolved p WHERE p.GroupId = gr.ResolvedParentGroupId))
-      AND NOT EXISTS
-      (
-          SELECT 1
-          FROM #BuiltGraphEdges e
-          WHERE e.ParentObjectType = N'system'
-            AND e.ParentObjectId = gr.SystemId
-            AND e.ChildObjectType = N'group'
-            AND e.ChildObjectId = gr.GroupId
-      );
 
-    INSERT INTO #BuiltGraphEdges (ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource)
-    SELECT
-        N'group',
-        gr.ResolvedParentGroupId,
-        N'group',
-        gr.GroupId,
-        2000 + ROW_NUMBER() OVER (PARTITION BY gr.ResolvedParentGroupId ORDER BY gr.GroupName, gr.GroupId),
-        N'group-group'
-    FROM #ExpansionGroupResolved gr
-    WHERE gr.ResolvedParentGroupId IS NOT NULL
-      AND EXISTS (SELECT 1 FROM #ExpansionGroupResolved p WHERE p.GroupId = gr.ResolvedParentGroupId)
-      AND NOT EXISTS
-      (
-          SELECT 1
-          FROM #BuiltGraphEdges e
-          WHERE e.ParentObjectType = N'group'
-            AND e.ParentObjectId = gr.ResolvedParentGroupId
-            AND e.ChildObjectType = N'group'
-            AND e.ChildObjectId = gr.GroupId
-      );
+
+
 
     ;WITH GroupNodes AS
     (
@@ -206,7 +154,16 @@ BEGIN
         N'system-member'
     FROM (SELECT DISTINCT wt.ObjectId FROM @SrcWalkTopology wt WHERE wt.ObjectType = N'system') s
     JOIN dbo.pb_members m
-      ON m.SystemId = s.ObjectId
+      ON EXISTS
+      (
+          SELECT 1
+          FROM dbo.pb_account_object_placements AS p
+          WHERE p.AccountId = @AccountId
+            AND p.ParentObjectType = N'system'
+            AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = s.ObjectId
+            AND p.ChildObjectType = N'member'
+            AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+      )
     WHERE NOT EXISTS
     (
         SELECT 1

@@ -1,9 +1,10 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 using System.Diagnostics;
 
 namespace PluralBridge.Api.Controllers;
@@ -30,11 +31,7 @@ public sealed class MembersController(
 	[HttpGet]
 	public async Task<IActionResult> Get(Guid systemId)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		var connectionString = configuration.GetConnectionString(Globals.connectionString);
 
@@ -109,6 +106,7 @@ public sealed class MembersController(
 			{
 				members = await ReadMembersAsync(
 					connection,
+					accessContext.CurrentAccount!.AccountId,
 					currentSystem.SystemId);
 				count = members.Count;
 
@@ -177,11 +175,7 @@ public sealed class MembersController(
 		Guid systemId,
 		Guid memberId)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -256,6 +250,7 @@ public sealed class MembersController(
 			{
 				member = await ReadMemberAsync(
 					connection,
+					accessContext.CurrentAccount!.AccountId,
 					currentSystem.SystemId,
 					memberId);
 
@@ -336,11 +331,7 @@ public sealed class MembersController(
 		Guid systemId,
 		AddMemberRequest? request)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -361,6 +352,15 @@ public sealed class MembersController(
 
 			if (request is null || string.IsNullOrWhiteSpace(request.DisplayName))
 			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					null,
+					null,
+					systemId,
+					"system",
+					"DisplayName",
+					null));
 				return BadRequest(new
 				{
 					api = Globals.apiName,
@@ -411,6 +411,15 @@ public sealed class MembersController(
 					nameof(LogStageParts.error_path),
 					nameof(LogStageParts.reached));
 
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"add",
+					accessContext.CurrentAccount?.AccountId,
+					null,
+					systemId,
+					"system",
+					MutationLog.MemberTextFields,
+					null));
 				return Forbid();
 			}
 
@@ -422,13 +431,27 @@ public sealed class MembersController(
 				nameof(LogStageParts.started));
 
 			Member member;
+			var memberCommitted = false;
+			Guid? writtenMemberId = null;
 
 			try
 			{
 				member = await CreateMemberAsync(
 					connection,
+					accessContext.CurrentAccount!.AccountId,
 					currentSystem.SystemId,
 					request);
+				writtenMemberId = member.MemberId;
+				MutationLog.Write(MutationLog.MemberChange(
+					"committed",
+					"add",
+					accessContext.CurrentAccount.AccountId,
+					member.MemberId,
+					currentSystem.SystemId,
+					"system",
+					MutationLog.MemberTextFields,
+					dataAccessStopwatch.Elapsed));
+				memberCommitted = true;
 
 				await MemberWriteAuditWriter.WriteAsync(
 					connection,
@@ -447,9 +470,32 @@ public sealed class MembersController(
 					nameof(LogStageParts.completed),
 					dataAccessStopwatch.Elapsed);
 			}
-			catch
+			catch (Exception failure)
 			{
 				dataAccessStopwatch.Stop();
+				if (memberCommitted)
+				{
+					MutationLog.Write(MutationLog.MemberAuditFailure(
+						"add",
+						accessContext.CurrentAccount.AccountId,
+						writtenMemberId,
+						currentSystem.SystemId,
+						"system",
+						failure,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						MutationLog.ClassifyAutocommitFailure(failure),
+						"add",
+						accessContext.CurrentAccount.AccountId,
+						null,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
 
 				requestTrace.LogStage(
 					logger,
@@ -499,12 +545,12 @@ public sealed class MembersController(
 	/// <param name="connection">An open SQL Server connection to the PluralBridge proof database.</param>
 	/// <param name="systemId">The PluralBridge system identifier used to scope the member query.</param>
 	/// <returns>The member rows ordered by display name and member identifier.</returns>
-	private static async Task<List<Member>> ReadMembersAsync(SqlConnection connection, Guid systemId)
+	private static async Task<List<Member>> ReadMembersAsync(SqlConnection connection, Guid accountId, Guid systemId)
 	{
 		const string sql = """
 		                   SELECT
 		                       MemberId,
-		                       SystemId,
+		                       @SystemId AS SystemId,
 		                       DisplayName,
 		                       Pronouns,
 		                       Description,
@@ -520,14 +566,22 @@ public sealed class MembersController(
 		                       ImportedAtUtc,
 		                       CreatedAtUtc,
 		                       UpdatedAtUtc
-		                   FROM dbo.pb_members
-		                   WHERE SystemId = @SystemId
+		                   FROM dbo.pb_members AS m
+		                   WHERE EXISTS (
+		                       SELECT 1 FROM dbo.pb_account_object_placements AS p
+		                       WHERE p.AccountId = @AccountId
+		                         AND p.ParentObjectType = N'system'
+		                         AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = @SystemId
+		                         AND p.ChildObjectType = N'member'
+		                         AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+		                   )
 		                   ORDER BY DisplayName, MemberId;
 		                   """;
 
 		var members = new List<Member>();
 
 		await using var command = new SqlCommand(sql, connection);
+		command.Parameters.AddWithValue("@AccountId", accountId);
 		command.Parameters.AddWithValue("@SystemId", systemId);
 
 		await using var reader = await command.ExecuteReaderAsync();
@@ -573,11 +627,7 @@ public sealed class MembersController(
 		Guid memberId,
 		EditMemberRequest? request)
 	{
-		var requestTrace = RequestTraceContext.Create(
-			HttpContext.TraceIdentifier,
-			HttpContext.Request.Headers.TryGetValue(Globals.correlationID, out var correlationId)
-				? correlationId.ToString()
-				: null);
+		var requestTrace = RequestTraceContext.Create(HttpContext);
 
 		try
 		{
@@ -598,6 +648,15 @@ public sealed class MembersController(
 
 			if (request is null || string.IsNullOrWhiteSpace(request.DisplayName))
 			{
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"edit",
+					null,
+					memberId,
+					systemId,
+					"system",
+					"DisplayName",
+					null));
 				return BadRequest(new
 				{
 					api = Globals.apiName,
@@ -650,6 +709,15 @@ public sealed class MembersController(
 					nameof(LogStageParts.error_path),
 					nameof(LogStageParts.reached));
 
+				MutationLog.Write(MutationLog.MemberChange(
+					"rejected",
+					"edit",
+					accessContext.CurrentAccount?.AccountId,
+					memberId,
+					systemId,
+					"system",
+					MutationLog.MemberTextFields,
+					null));
 				return Forbid();
 			}
 
@@ -661,14 +729,42 @@ public sealed class MembersController(
 				nameof(LogStageParts.started));
 
 			Member? member;
+			var memberCommitted = false;
 
 			try
 			{
 				member = await UpdateMemberAsync(
 					connection,
+					accessContext.CurrentAccount!.AccountId,
 					currentSystem.SystemId,
 					memberId,
 					request);
+
+				if (member is null)
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						"rejected",
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						"committed",
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						member.MemberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+					memberCommitted = true;
+				}
 
 				if (member is null)
 				{
@@ -709,9 +805,32 @@ public sealed class MembersController(
 					nameof(LogStageParts.completed),
 					dataAccessStopwatch.Elapsed);
 			}
-			catch
+			catch (Exception failure)
 			{
 				dataAccessStopwatch.Stop();
+				if (memberCommitted)
+				{
+					MutationLog.Write(MutationLog.MemberAuditFailure(
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						failure,
+						dataAccessStopwatch.Elapsed));
+				}
+				else
+				{
+					MutationLog.Write(MutationLog.MemberChange(
+						MutationLog.ClassifyAutocommitFailure(failure),
+						"edit",
+						accessContext.CurrentAccount.AccountId,
+						memberId,
+						currentSystem.SystemId,
+						"system",
+						MutationLog.MemberTextFields,
+						dataAccessStopwatch.Elapsed));
+				}
 
 				requestTrace.LogStage(
 					logger,
@@ -762,13 +881,14 @@ public sealed class MembersController(
 	/// <returns>The selected member row, or null when no matching row exists.</returns>
 	private static async Task<Member?> ReadMemberAsync(
 		SqlConnection connection,
+		Guid accountId,
 		Guid systemId,
 		Guid memberId)
 	{
 		const string sql = """
 	                   SELECT
 	                       MemberId,
-	                       SystemId,
+	                       @SystemId AS SystemId,
 	                       DisplayName,
 	                       Pronouns,
 	                       Description,
@@ -784,12 +904,20 @@ public sealed class MembersController(
 	                       ImportedAtUtc,
 	                       CreatedAtUtc,
 	                       UpdatedAtUtc
-	                   FROM dbo.pb_members
-	                   WHERE SystemId = @SystemId
+	                   FROM dbo.pb_members AS m
+	                   WHERE EXISTS (
+	                       SELECT 1 FROM dbo.pb_account_object_placements AS p
+	                       WHERE p.AccountId = @AccountId
+	                         AND p.ParentObjectType = N'system'
+	                         AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = @SystemId
+	                         AND p.ChildObjectType = N'member'
+	                         AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+	                   )
 	                     AND MemberId = @MemberId;
 	                   """;
 
 		await using var command = new SqlCommand(sql, connection);
+		command.Parameters.AddWithValue("@AccountId", accountId);
 		command.Parameters.AddWithValue("@SystemId", systemId);
 		command.Parameters.AddWithValue("@MemberId", memberId);
 
@@ -830,6 +958,7 @@ public sealed class MembersController(
 	/// <returns>The created member row.</returns>
 	private static async Task<Member> CreateMemberAsync(
 		SqlConnection connection,
+		Guid accountId,
 		Guid systemId,
 		AddMemberRequest? request)
 	{
@@ -840,7 +969,6 @@ public sealed class MembersController(
 	                   INSERT INTO dbo.pb_members
 	                   (
 	                       MemberId,
-	                       SystemId,
 	                       DisplayName,
 	                       Pronouns,
 	                       Description,
@@ -860,7 +988,6 @@ public sealed class MembersController(
 	                   VALUES
 	                   (
 	                       @MemberId,
-	                       @SystemId,
 	                       @DisplayName,
 	                       @Pronouns,
 	                       @Description,
@@ -877,10 +1004,17 @@ public sealed class MembersController(
 	                       @CreatedAtUtc,
 	                       @UpdatedAtUtc
 	                   );
+	                   INSERT INTO dbo.pb_account_object_placements
+	                       (AccountId, ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, CreatedAtUtc)
+	                   VALUES
+	                       (@AccountId, N'system', CONVERT(nvarchar(36), @SystemId), N'member',
+	                        CONVERT(nvarchar(36), @MemberId), @CreatedAtUtc);
 	                   """;
 
-		await using var command = new SqlCommand(sql, connection);
+		await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
+		await using var command = new SqlCommand(sql, connection, transaction);
 		command.Parameters.AddWithValue("@MemberId", memberId);
+		command.Parameters.AddWithValue("@AccountId", accountId);
 		command.Parameters.AddWithValue("@SystemId", systemId);
 		command.Parameters.AddWithValue("@DisplayName", request?.DisplayName.Trim());
 		command.Parameters.AddWithValue("@Pronouns", string.IsNullOrWhiteSpace(request?.Pronouns) ? DBNull.Value : request.Pronouns.Trim());
@@ -899,6 +1033,7 @@ public sealed class MembersController(
 		command.Parameters.AddWithValue("@UpdatedAtUtc", nowUtc);
 
 		await command.ExecuteNonQueryAsync();
+		await transaction.CommitAsync();
 
 		return new Member(
 			memberId,
@@ -931,6 +1066,7 @@ public sealed class MembersController(
 	/// <returns>The updated member row, or null when no matching current-system member exists.</returns>
 	private static async Task<Member?> UpdateMemberAsync(
 		SqlConnection connection,
+		Guid accountId,
 		Guid systemId,
 		Guid memberId,
 		EditMemberRequest? request)
@@ -938,7 +1074,7 @@ public sealed class MembersController(
 		var nowUtc = DateTime.UtcNow;
 
 		const string sql = """
-	                   UPDATE dbo.pb_members
+	                   UPDATE m
 	                   SET
 	                       DisplayName = @DisplayName,
 	                       Pronouns = @Pronouns,
@@ -950,11 +1086,20 @@ public sealed class MembersController(
 	                       ReceiveMessageBoardNotifications = @ReceiveMessageBoardNotifications,
 	                       SupportsDescriptionMarkdown = @SupportsDescriptionMarkdown,
 	                       UpdatedAtUtc = @UpdatedAtUtc
-	                   WHERE SystemId = @SystemId
-	                     AND MemberId = @MemberId;
+	                   FROM dbo.pb_members AS m
+	                   WHERE m.MemberId = @MemberId
+	                     AND EXISTS (
+	                         SELECT 1 FROM dbo.pb_account_object_placements AS p
+	                         WHERE p.AccountId = @AccountId
+	                           AND p.ParentObjectType = N'system'
+	                           AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = @SystemId
+	                           AND p.ChildObjectType = N'member'
+	                           AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+	                     );
 	                   """;
 
 		await using var command = new SqlCommand(sql, connection);
+		command.Parameters.AddWithValue("@AccountId", accountId);
 		command.Parameters.AddWithValue("@SystemId", systemId);
 		command.Parameters.AddWithValue("@MemberId", memberId);
 		command.Parameters.AddWithValue("@DisplayName", request?.DisplayName.Trim());
@@ -977,6 +1122,7 @@ public sealed class MembersController(
 
 		return await ReadMemberAsync(
 			connection,
+			accountId,
 			systemId,
 			memberId);
 	}

@@ -128,8 +128,8 @@ public sealed class WorkspaceTreeLoadProfileTests
 	public void Navigator_MeasuresTreeDomCompletionOnTheRunClock()
 	{
 		var script = File.ReadAllText(SourcePath("js", "navigator.js"));
-		var load = FunctionBody(script, "function startLoad(replacing)");
-		var select = FunctionBody(script, "function selectAnchor(row, profileId, profileRequest)");
+		var load = FunctionBody(script, "function startLoad(replacing, preferredPathKey)");
+		var select = FunctionBody(script, "function selectAnchor(row, profileId, profileRequest, reapplyCurrent)");
 		var mark = FunctionBody(script, "function markTreeProfile(request, name)");
 		var finish = FunctionBody(script, "function finishTreeProfile(request, outcome, openContinues)");
 		var origin = load.IndexOf("origin: window.performance.now()", StringComparison.Ordinal);

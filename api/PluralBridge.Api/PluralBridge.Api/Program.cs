@@ -6,11 +6,15 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using PluralBridge.Api;
 using PluralBridge.Api.Account;
+using PluralBridge.Api.Controllers;
 using PluralBridge.Api.Workspace;
 using Serilog;
 using Serilog.Events;
+using System.Diagnostics;
 using System.Security.Claims;
 
+try
+{
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
@@ -20,8 +24,8 @@ builder.Host.UseSerilog((context, services, loggerConfiguration) =>
 		.MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
 		.MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
 		.Enrich.FromLogContext()
-		.WriteTo.Console()
-		.WriteTo.Debug()
+		.WriteTo.Console(new PluralBridge.Api.Logging.PluralBridgeConsoleFormatter())
+		.WriteTo.Debug(new PluralBridge.Api.Logging.PluralBridgeConsoleFormatter())
 		.WriteTo.File(
 			path: "logs/pb-api-.log",
 			rollingInterval: RollingInterval.Day,
@@ -106,6 +110,15 @@ else
 }
 
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
+builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorCreationGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorCreationGateway(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<PluralBridge.Api.Anchors.SqlAnchorCreationGateway>>()));
+builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
+builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(services =>
+    new PluralBridge.Api.Relationships.SqlRelationshipSessionFactory(services.GetRequiredService<IConfiguration>(),
+        services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.SqlRelationshipSessionFactory>>()));
+builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipGateway>(services =>
+    new PluralBridge.Api.Relationships.RelationshipGateway(services.GetRequiredService<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(),
+        services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.RelationshipGateway>>()));
 // The workspace tree is a second opening path. The service constructs its SQL session.
 // Idle timeout and budget come from WorkspaceContext configuration, not from the browser flag.
 builder.Services.AddOptions<WorkspaceContextOptions>()
@@ -123,7 +136,12 @@ builder.Services.AddSingleton<PluralBridge.Api.Workspace.IAvatarBatchGraphSessio
 builder.Services.AddSingleton<PluralBridge.Api.Workspace.WorkspaceAvatarBatchService>();
 builder.Services.AddHostedService<WorkspaceContextCleanupService>();
 
+RequestTraceContext.DetailedRequestTracing =
+	builder.Configuration.GetValue("Diagnostics:DetailedRequestTracing", false);
+
 var app = builder.Build();
+HostProcessDiagnostics.Register(app.Lifetime);
+app.UseMiddleware<PluralBridge.Api.Logging.ApiRequestCompletionMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -155,10 +173,14 @@ var allowedBrowserCssFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCas
 	"base.css",
 	"layout.css",
 	"members.css",
+	"member-notes.css",
+	"add-member-view.css",
 	"avatars.css",
 	"navigator.css",
+	"navigator-demo.css",
 	"developer-tools.css",
 	"legacy-app.css",
+	"session-screen.css",
 	"account-screens.css",
 	"members-mobile.css",
 	"shell.css"
@@ -169,12 +191,22 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"bootstrap.js",
 	"api-client.js",
 	"avatars.js",
+	"add-object-dialog.js",
+	"add-member-view.js",
+	"add-member-dialog.js",
+	"relationship-dialog.js",
+	"policy-dropdown.js",
+	"dialog-tree.js",
+	"member-toolbar.js",
 	"members.js",
 	"developer-tools.js",
 	"navigator.js",
+	"navigator-demo.js",
 	"member-change-tracking.js",
+	"member-notes.js",
 	"member-card.js",
 	"legacy-app.js",
+	"session-screen.js",
 	"account-screens.js",
 	"shell.js"
 };
@@ -184,7 +216,13 @@ var allowedBrowserImageFiles = new HashSet<string>(StringComparer.OrdinalIgnoreC
 	"pluralbridge-about-logo-smaller.png",
 	"pluralbridge-about-logo-small.png",
 	"pluralbridge-nameplate.png",
-	"members-workspace-background.jpg"
+	"members-workspace-background.jpg",
+	"mono-bridge.png",
+	"account-bridge.svg",
+	"navigator-demo-elizabeth.png",
+	"navigator-demo-carrie-ann.png",
+	"navigator-demo-heather.png",
+	"navigator-demo-margaret.jpg"
 };
 
 // require login for the browser button app files
@@ -428,7 +466,17 @@ app.MapPost(Globals.browserLoginRoute, async (
 // add logout endpoint
 app.MapPost(Globals.browserLogoutRoute, async (HttpContext context) =>
 {
+	Guid? accountId = null;
+	var accountValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+	if (Guid.TryParse(accountValue, out var parsedAccountId))
+	{
+		accountId = parsedAccountId;
+	}
+
+	var signOutWatch = Stopwatch.StartNew();
 	await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+	signOutWatch.Stop();
+	PluralBridge.Api.Account.AccountWorkflowLog.WriteSignOut(context.TraceIdentifier, accountId, signOutWatch.Elapsed);
 
 	return Results.Redirect(Globals.browserLoginRoute);
 }).RequireAuthorization();
@@ -460,3 +508,14 @@ app.MapGet("/debug/browser-paths", () =>
 app.MapControllers().RequireAuthorization();
 
 app.Run();
+}
+catch (Exception exception)
+{
+	// The host failure is recorded and then rethrown. Stopping handlers do not flush.
+	HostProcessDiagnostics.LogHostFailure(Log.Logger, exception);
+	throw;
+}
+finally
+{
+	Log.CloseAndFlush();
+}

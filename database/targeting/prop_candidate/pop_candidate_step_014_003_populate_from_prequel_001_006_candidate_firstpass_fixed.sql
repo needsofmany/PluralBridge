@@ -544,6 +544,8 @@ INSERT INTO dbo.pb_front_history
 (
     FrontHistoryId,
     SystemId,
+    AnchorObjectType,
+    AnchorObjectId,
     MemberId,
     StartTimeMs,
     EndTimeMs,
@@ -558,6 +560,8 @@ INSERT INTO dbo.pb_front_history
 SELECT
     sr.FrontHistoryId,
     sr.SystemId,
+    CASE WHEN sr.SystemId IS NULL THEN NULL ELSE N'system' END,
+    CASE WHEN sr.SystemId IS NULL THEN NULL ELSE CONVERT(nvarchar(36), sr.SystemId) END,
     sr.MemberId,
     sr.StartTimeMs,
     sr.EndTimeMs,
