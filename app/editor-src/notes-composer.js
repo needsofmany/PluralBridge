@@ -18,7 +18,7 @@ export function createNotesComposer(container, options = {}) {
     let externallyBusy = false;
     let loading = false;
     let loadError = null;
-    const editable = options.editable !== false;
+    let editable = options.editable !== false;
     const changed = options.onChange || (() => {});
     const node = (tag, className, text) => {
         const el = document.createElement(tag);
@@ -193,11 +193,11 @@ export function createNotesComposer(container, options = {}) {
         if (editor) editor.view.dom.classList.toggle('is-empty', editor.isEmpty);
     }
     function updateTools() {
-        headingSelect.disabled = !composing || !editor || saving || externallyBusy;
+        headingSelect.disabled = !editable || !composing || !editor || saving || externallyBusy;
         headingSelect.value = String(editor ? editor.getAttributes('heading').level || 0 : 0);
         tools.forEach((el, name) => {
             const isHistory = name === 'undo' || name === 'redo';
-            el.disabled = !composing || !editor || saving || externallyBusy || (isHistory && !editor.can()[name]());
+            el.disabled = !editable || !composing || !editor || saving || externallyBusy || (isHistory && !editor.can()[name]());
             if (!isHistory) el.setAttribute('aria-pressed', String(editor ? editor.isActive(name) : false));
         });
     }
@@ -236,8 +236,9 @@ export function createNotesComposer(container, options = {}) {
             save.hidden = false;
             updateSaveState();
         }
-        titleInput.disabled = saving || externallyBusy;
-        if (editor && editor.isEditable !== !(saving || externallyBusy)) editor.setEditable(!(saving || externallyBusy), false);
+        titleInput.disabled = !editable || saving || externallyBusy;
+        if (!editable) linkRow.hidden = true;
+        if (editor && editor.isEditable !== (editable && !saving && !externallyBusy)) editor.setEditable(editable && !saving && !externallyBusy, false);
         updateTools();
         updatePlaceholder();
         measure();
@@ -245,7 +246,7 @@ export function createNotesComposer(container, options = {}) {
     function isDirty() { return !!(composing && editor && baseline && (titleInput.value !== baseline.title || JSON.stringify(editor.getJSON()) !== baseline.body)); }
     function updateSaveState() {
         if (!ownsFooter()) return;
-        save.disabled = saving || externallyBusy || !composing || !isDirty();
+        save.disabled = !editable || saving || externallyBusy || !composing || !isDirty();
         save.title = saving ? 'Saving note' : isDirty() ? 'Save note' : 'No note changes to save';
     }
     function clearValidation() {
@@ -371,7 +372,7 @@ export function createNotesComposer(container, options = {}) {
         if (notify) changed();
     }
     async function saveCurrent() {
-        if (destroyed || saving) return { saved: false, message: 'The note is not available for saving.' };
+        if (!editable || destroyed || saving) return { saved: false, message: 'The note is not available for saving.' };
         if (!composing || !isDirty()) return { saved: true };
         attempted = true;
         if (!validate(true)) return { saved: false, message: status.textContent };
@@ -437,6 +438,7 @@ export function createNotesComposer(container, options = {}) {
         isDirty,
         isSaving: () => saving || externallyBusy,
         setBusy: value => { externallyBusy = !!value; updateView(); },
+        setEditable: value => { editable = value === true; updateView(); },
         setLoadState: state => { if (destroyed) return; loading = !!state.loading; loadError = state.error || null; updateView(); },
         validate: (focus = true) => { attempted = true; return validate(focus); },
         validationMessage: () => status.textContent,

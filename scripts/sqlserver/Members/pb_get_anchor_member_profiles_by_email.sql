@@ -1,14 +1,16 @@
-/****** Object:  StoredProcedure [dbo].[pb_get_anchor_member_profiles_by_email]    Script Date: 11/9/2026 8:38:03 PM ******/
+/****** Object:  StoredProcedure [dbo].[pb_get_anchor_member_profiles_by_email]    Script Date: 12/24/2026 4:15:15 AM ******/
 SET ANSI_NULLS ON
 GO
 
 SET QUOTED_IDENTIFIER ON
 GO
 
-ALTER   PROCEDURE [dbo].[pb_get_anchor_member_profiles_by_email]
+
+CREATE PROCEDURE [dbo].[pb_get_anchor_member_profiles_by_email]
     @Email nvarchar(320),
     @AnchorObjectType nvarchar(64),
-    @AnchorName nvarchar(510)
+    @AnchorName nvarchar(510),
+    @BranchJson nvarchar(max) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -75,14 +77,134 @@ BEGIN
         EdgeSource nvarchar(64) NOT NULL
     );
 
+    DECLARE @SeedRows TABLE
+    (
+        RowKind nvarchar(8) NOT NULL,
+        ParentObjectType nvarchar(32) NULL,
+        ParentObjectId uniqueidentifier NULL,
+        ChildObjectType nvarchar(32) NULL,
+        ChildObjectId uniqueidentifier NULL,
+        EdgeRank int NULL,
+        EdgeSource nvarchar(64) NULL,
+        SystemId uniqueidentifier NULL,
+        EdgeLabel nvarchar(max) NULL
+    );
+
+    DELETE FROM @SeedRows;
+
+    INSERT INTO @SeedRows
+    (
+        RowKind,
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource,
+        SystemId,
+        EdgeLabel
+    )
     EXEC dbo.pb_show_tree_step5_topology_seed_builder
         @AccountId = @AccountId;
+
+    INSERT INTO #TopologyEdges
+    (
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource
+    )
+    SELECT
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource
+    FROM @SeedRows
+    WHERE RowKind = N'edge';
+
+    INSERT INTO #SystemEdgeLabels
+    (
+        SystemId,
+        EdgeLabel
+    )
+    SELECT
+        SystemId,
+        EdgeLabel
+    FROM @SeedRows
+    WHERE RowKind = N'label';
 
     EXEC dbo.pb_show_tree_step5_topology_walker
         @AccountId = @AccountId;
 
+    DECLARE @WalkTopology dbo.pb_WalkTopologyRows;
+    DECLARE @TopologyEdges dbo.pb_GraphEdgeRows;
+    DECLARE @ExistingGraphEdges dbo.pb_GraphEdgeRows;
+    DECLARE @ExpansionRows TABLE
+    (
+        ParentObjectType nvarchar(32) NOT NULL,
+        ParentObjectId uniqueidentifier NOT NULL,
+        ChildObjectType nvarchar(32) NOT NULL,
+        ChildObjectId uniqueidentifier NOT NULL,
+        EdgeRank int NOT NULL,
+        EdgeSource nvarchar(64) NOT NULL
+    );
+
+    DELETE FROM @WalkTopology;
+    DELETE FROM @TopologyEdges;
+    DELETE FROM @ExistingGraphEdges;
+    DELETE FROM @ExpansionRows;
+
+    INSERT INTO @WalkTopology (ParentObjectType, ParentObjectId, ObjectType, ObjectId, Depth, PathKey)
+    SELECT ParentObjectType, ParentObjectId, ObjectType, ObjectId, Depth, PathKey
+    FROM #WalkTopology;
+
+    INSERT INTO @TopologyEdges (ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource)
+    SELECT ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource
+    FROM #TopologyEdges;
+
+    INSERT INTO @ExistingGraphEdges (ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource)
+    SELECT ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, EdgeRank, EdgeSource
+    FROM #GraphEdges;
+
+    INSERT INTO @ExpansionRows
+    (
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource
+    )
     EXEC dbo.pb_show_tree_step5_graph_expansion
-        @AccountId = @AccountId;
+        @AccountId = @AccountId,
+        @InputContractVersion = 1,
+        @WalkTopology = @WalkTopology,
+        @TopologyEdges = @TopologyEdges,
+        @ExistingGraphEdges = @ExistingGraphEdges;
+
+    DELETE FROM #GraphEdges;
+
+    INSERT INTO #GraphEdges
+    (
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource
+    )
+    SELECT
+        ParentObjectType,
+        ParentObjectId,
+        ChildObjectType,
+        ChildObjectId,
+        EdgeRank,
+        EdgeSource
+    FROM @ExpansionRows;
 
     DECLARE @AccountMapAnchors TABLE
     (
@@ -212,7 +334,23 @@ BEGIN
         m.MemberId,
         m.DisplayName,
         m.Pronouns,
-        m.Description
+        m.Description,
+        m.Color,
+        vt.VisibilityTypeId,
+        vt.VisibilityCode AS VisibilityTypeCode,
+        vt.DisplayName AS VisibilityTypeName,
+        CAST(CASE
+            WHEN EXISTS
+            (
+                SELECT 1
+                FROM dbo.pb_front_history AS fh
+                WHERE fh.MemberId = m.MemberId AND fh.AccountId = @AccountId
+                  AND fh.EndTimeMs IS NULL
+                  AND fh.IsLive = 1
+            )
+            THEN 1
+            ELSE 0
+        END AS bit) AS IsFronting
     FROM dbo.pb_members AS m
     INNER JOIN
     (
@@ -227,10 +365,247 @@ BEGIN
         GROUP BY ge.ChildObjectId
     ) AS anchorMembers
         ON anchorMembers.MemberId = m.MemberId
+    LEFT JOIN dbo.pb_visibility_types AS vt
+        ON vt.VisibilityTypeId = m.VisibilityTypeId
     ORDER BY
         anchorMembers.EdgeRank,
         m.DisplayName,
         m.MemberId;
+
+    IF @BranchJson IS NOT NULL
+    BEGIN
+        DECLARE @BranchNodes TABLE
+        (
+            Ordinal int NOT NULL PRIMARY KEY,
+            ObjectType nvarchar(32) NOT NULL,
+            ObjectId uniqueidentifier NOT NULL
+        );
+
+        DECLARE @SubmittedCount int = 0;
+        DECLARE @BranchCount int = 0;
+        DECLARE @BranchValid bit = 0;
+
+        IF ISJSON(@BranchJson) = 1
+           AND LEFT(LTRIM(@BranchJson), 1) = N'['
+        BEGIN
+            SELECT @SubmittedCount = COUNT(*)
+            FROM OPENJSON(@BranchJson);
+
+            INSERT INTO @BranchNodes (Ordinal, ObjectType, ObjectId)
+            SELECT
+                TRY_CONVERT(int, item.[key]),
+                fields.ObjectType,
+                fields.ObjectId
+            FROM OPENJSON(@BranchJson) AS item
+            CROSS APPLY OPENJSON(item.[value])
+            WITH
+            (
+                ObjectType nvarchar(32) '$.objectType',
+                ObjectId uniqueidentifier '$.objectId'
+            ) AS fields
+            WHERE TRY_CONVERT(int, item.[key]) IS NOT NULL
+              AND fields.ObjectType IS NOT NULL
+              AND fields.ObjectId IS NOT NULL;
+
+            SELECT @BranchCount = COUNT(*)
+            FROM @BranchNodes;
+        END
+
+        IF @SubmittedCount = @BranchCount
+           AND @BranchCount BETWEEN 1 AND 32
+           AND NOT EXISTS
+           (
+               SELECT ObjectType, ObjectId
+               FROM @BranchNodes
+               GROUP BY ObjectType, ObjectId
+               HAVING COUNT(*) > 1
+           )
+           AND NOT EXISTS
+           (
+               SELECT 1
+               FROM @BranchNodes
+               WHERE ObjectType COLLATE Latin1_General_100_BIN2
+                     NOT IN (N'system', N'group', N'place')
+           )
+           AND EXISTS
+           (
+               SELECT 1
+               FROM @BranchNodes
+               WHERE Ordinal = 0
+                 AND ObjectType COLLATE Latin1_General_100_BIN2
+                     = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+                 AND ObjectId = @AnchorObjectId
+           )
+           AND (SELECT MIN(Ordinal) FROM @BranchNodes) = 0
+           AND (SELECT MAX(Ordinal) FROM @BranchNodes) = @BranchCount - 1
+           AND NOT EXISTS
+           (
+               SELECT 1
+               FROM @BranchNodes AS child
+               INNER JOIN @BranchNodes AS parent
+                   ON parent.Ordinal = child.Ordinal + 1
+               WHERE NOT EXISTS
+               (
+                   SELECT 1
+                   FROM #GraphEdges AS ge
+                   WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
+                         = parent.ObjectType COLLATE Latin1_General_100_BIN2
+                     AND ge.ParentObjectId = parent.ObjectId
+                     AND ge.ChildObjectType COLLATE Latin1_General_100_BIN2
+                         = child.ObjectType COLLATE Latin1_General_100_BIN2
+                     AND ge.ChildObjectId = child.ObjectId
+               )
+           )
+           AND EXISTS
+           (
+               SELECT 1
+               FROM @BranchNodes AS root
+               INNER JOIN #GraphEdges AS ge
+                   ON ge.ParentObjectType = N'account'
+                  AND ge.ParentObjectId = @AccountId
+                  AND ge.ChildObjectType COLLATE Latin1_General_100_BIN2
+                      = root.ObjectType COLLATE Latin1_General_100_BIN2
+                  AND ge.ChildObjectId = root.ObjectId
+               WHERE root.Ordinal = @BranchCount - 1
+           )
+            SET @BranchValid = 1;
+
+        SELECT @BranchValid AS BranchValid;
+
+        IF @BranchValid = 1
+           AND OBJECT_ID(N'dbo.pb_anchor_visibility_permissions', N'U') IS NOT NULL
+        BEGIN
+            SELECT
+                node.Ordinal,
+                node.ObjectType,
+                node.ObjectId,
+                setting.VisibilityMode,
+                setting.VisibilityTypeId,
+                setting.PermissionMode,
+                setting.PermissionCode
+            FROM @BranchNodes AS node
+            LEFT JOIN dbo.pb_anchor_visibility_permissions AS setting
+                ON setting.AccountId = @AccountId
+               AND (
+                    (node.ObjectType = N'system' AND setting.SystemId = node.ObjectId)
+                    OR (node.ObjectType = N'group' AND setting.GroupId = node.ObjectId)
+                    OR (node.ObjectType = N'place' AND setting.PlaceId = node.ObjectId)
+               )
+            ORDER BY node.Ordinal;
+        END
+        ELSE IF @BranchValid = 1
+        BEGIN
+            SELECT
+                node.Ordinal,
+                node.ObjectType,
+                node.ObjectId,
+                CAST(NULL AS nvarchar(16)) AS VisibilityMode,
+                CAST(NULL AS int) AS VisibilityTypeId,
+                CAST(NULL AS nvarchar(16)) AS PermissionMode,
+                CAST(NULL AS nvarchar(16)) AS PermissionCode
+            FROM @BranchNodes AS node
+            ORDER BY node.Ordinal;
+        END
+        ELSE
+        BEGIN
+            SELECT
+                CAST(NULL AS int) AS Ordinal,
+                CAST(NULL AS nvarchar(32)) AS ObjectType,
+                CAST(NULL AS uniqueidentifier) AS ObjectId,
+                CAST(NULL AS nvarchar(16)) AS VisibilityMode,
+                CAST(NULL AS int) AS VisibilityTypeId,
+                CAST(NULL AS nvarchar(16)) AS PermissionMode,
+                CAST(NULL AS nvarchar(16)) AS PermissionCode
+            WHERE 1 = 0;
+        END
+
+        DECLARE @SelectedMembers TABLE
+        (
+            MemberId uniqueidentifier NOT NULL PRIMARY KEY,
+            EdgeRank int NOT NULL
+        );
+
+        INSERT INTO @SelectedMembers (MemberId, EdgeRank)
+        SELECT
+            ge.ChildObjectId,
+            MIN(ge.EdgeRank)
+        FROM #GraphEdges AS ge
+        WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
+              = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+          AND ge.ParentObjectId = @AnchorObjectId
+          AND ge.ChildObjectType = N'member'
+        GROUP BY ge.ChildObjectId;
+
+        SELECT
+            selected.MemberId,
+            setting.VisibilityMode,
+            setting.VisibilityTypeId,
+            setting.PermissionMode,
+            setting.PermissionCode
+        FROM @SelectedMembers AS selected
+        INNER JOIN dbo.pb_account_object_placements AS placement
+            ON placement.AccountId = @AccountId
+           AND placement.ParentObjectType COLLATE Latin1_General_100_BIN2
+               = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+           AND TRY_CONVERT(uniqueidentifier, placement.ParentObjectId) = @AnchorObjectId
+           AND placement.ChildObjectType = N'member'
+           AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = selected.MemberId
+        OUTER APPLY
+        (
+            SELECT TOP (1)
+                policy.VisibilityMode,
+                policy.VisibilityTypeId,
+                policy.PermissionMode,
+                policy.PermissionCode
+            FROM dbo.pb_member_visibility_permissions AS policy
+            WHERE policy.AccountObjectPlacementId = placement.AccountObjectPlacementId
+               OR policy.MemberId = selected.MemberId
+            ORDER BY CASE WHEN policy.AccountObjectPlacementId = placement.AccountObjectPlacementId
+                          THEN 0 ELSE 1 END,
+                     policy.MemberVisibilityPermissionId
+        ) AS setting;
+
+        SELECT
+            selected.MemberId,
+            CAST(CASE WHEN openFront.MemberId IS NULL THEN 0 ELSE 1 END AS bit) AS IsFronting
+        FROM @SelectedMembers AS selected
+        LEFT JOIN
+        (
+            SELECT DISTINCT fh.MemberId
+            FROM dbo.pb_front_history AS fh
+            WHERE fh.AccountId = @AccountId AND fh.EndTimeMs IS NULL
+              AND fh.IsLive = 1
+        ) AS openFront
+            ON openFront.MemberId = selected.MemberId;
+
+        SELECT
+            avatar.MemberId,
+            avatar.UpdatedAtUtc
+        FROM dbo.pb_member_avatars AS avatar
+        INNER JOIN @SelectedMembers AS selected
+            ON selected.MemberId = avatar.MemberId;
+    END
+
+    IF OBJECT_ID(N'tempdb..#AvatarBatchGraphEdges') IS NOT NULL
+    BEGIN
+        INSERT INTO #AvatarBatchGraphEdges
+        (
+            ParentObjectType,
+            ParentObjectId,
+            ChildObjectType,
+            ChildObjectId,
+            EdgeRank,
+            EdgeSource
+        )
+        SELECT
+            ParentObjectType,
+            ParentObjectId,
+            ChildObjectType,
+            ChildObjectId,
+            EdgeRank,
+            EdgeSource
+        FROM #GraphEdges;
+    END
 END;
 GO
 
