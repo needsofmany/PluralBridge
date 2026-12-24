@@ -244,23 +244,21 @@ internal static partial class AnchorMemberProfileSave
 			    UpdatedAtUtc = @UpdatedAtUtc
 			WHERE MemberId = @MemberId;
 
-			INSERT INTO dbo.pb_member_write_audit
+			INSERT INTO dbo.pb_account_audit_events
 			(
-			    AccountId,
-			    MemberId,
-			    Operation,
-			    RequestTraceId,
-			    AnchorObjectType,
-			    AnchorObjectId
+			    ActorAccountId, TargetAccountId,
+			    EventName, Outcome, ReasonCode,
+			    CorrelationId, Source,
+			    ObjectType, ObjectId,
+			    AnchorObjectType, AnchorObjectId
 			)
 			VALUES
 			(
-			    @AccountId,
-			    @MemberId,
-			    N'member.edit',
-			    @RequestTraceId,
-			    @AnchorObjectType,
-			    CONVERT(nvarchar(36), @AnchorObjectId)
+			    @AccountId, @AccountId,
+			    N'member.edit', N'succeeded', N'none',
+			    COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',
+			    N'member', CONVERT(nvarchar(36), @MemberId),
+			    @AnchorObjectType, CONVERT(nvarchar(36), @AnchorObjectId)
 			);
 
 			SELECT
@@ -1082,23 +1080,21 @@ internal static partial class AnchorMemberProfileSave
 			      AND IsLive = 1;
 			END;
 
-			INSERT INTO dbo.pb_member_write_audit
+			INSERT INTO dbo.pb_account_audit_events
 			(
-			    AccountId,
-			    MemberId,
-			    Operation,
-			    RequestTraceId,
-			    AnchorObjectType,
-			    AnchorObjectId
+			    ActorAccountId, TargetAccountId,
+			    EventName, Outcome, ReasonCode,
+			    CorrelationId, Source,
+			    ObjectType, ObjectId,
+			    AnchorObjectType, AnchorObjectId
 			)
 			VALUES
 			(
-			    @AccountId,
-			    @MemberId,
-			    N'member.edit',
-			    @RequestTraceId,
-			    @AnchorObjectType,
-			    CONVERT(nvarchar(36), @AnchorObjectId)
+			    @AccountId, @AccountId,
+			    N'member.edit', N'succeeded', N'none',
+			    COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',
+			    N'member', CONVERT(nvarchar(36), @MemberId),
+			    @AnchorObjectType, CONVERT(nvarchar(36), @AnchorObjectId)
 			);
 
 			SELECT

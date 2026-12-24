@@ -56,19 +56,6 @@ internal static class AccountTestDatabase
 			FROM dbo.pb_systems
 			WHERE SystemName LIKE 'RUNTIME_TEST_SYSTEM_%';
 
-			DELETE memberAudit
-			FROM dbo.pb_member_write_audit AS memberAudit
-			WHERE memberAudit.AccountId IN
-				(
-					SELECT AccountId
-					FROM @RuntimeAccounts
-				)
-				OR memberAudit.AnchorObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, memberAudit.AnchorObjectId) IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
-
 			DECLARE @RuntimeMembers TABLE (MemberId uniqueidentifier NOT NULL PRIMARY KEY);
 			INSERT INTO @RuntimeMembers (MemberId)
 			SELECT DISTINCT TRY_CONVERT(uniqueidentifier, p.ChildObjectId)
@@ -134,6 +121,16 @@ internal static class AccountTestDatabase
 				(
 					SELECT AccountId
 					FROM @RuntimeAccounts
+				)
+				OR
+				(
+					auditEvents.ObjectType = N'member'
+					AND auditEvents.AnchorObjectType = N'system'
+					AND TRY_CONVERT(uniqueidentifier, auditEvents.AnchorObjectId) IN
+					(
+						SELECT SystemId
+						FROM @RuntimeSystems
+					)
 				);
 
 			DELETE codes
