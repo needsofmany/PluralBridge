@@ -1833,8 +1833,8 @@ window.PluralBridge.members = (function () {
      * @param {Element} opener Element that opened the dialog.
      * @returns {void} The dialog is modal.
      */
-    function presentRelationshipDialog(opener) {
-        window.PluralBridge.relationshipDialog.present(relationshipDialogHost(), opener);
+    function presentRelationshipDialog(opener, sourcePathKey) {
+        window.PluralBridge.relationshipDialog.present(relationshipDialogHost(), opener, sourcePathKey);
     }
 
     /**
@@ -1862,7 +1862,7 @@ window.PluralBridge.members = (function () {
     /**
      * Schedules the add or relationship dialog for the next turn.
      *
-     * @param {object} options opener and mode. An unrecognized mode opens the member dialog.
+     * @param {object} options opener, mode, and optional relationship sourcePathKey. An unrecognized mode opens the member dialog.
      * @returns {void} A dialog closed before the turn runs is not opened again.
      */
     function openAddMemberDialog(options) {
@@ -1871,6 +1871,7 @@ window.PluralBridge.members = (function () {
         const mode = requested === "group" || requested === "system" || requested === "place" || requested === "relationship"
             ? requested
             : "member";
+        const sourcePathKey = options && typeof options.sourcePathKey === "string" ? options.sourcePathKey : "";
         const scheduledEpoch = ++addMemberDialogEpoch;
         /**
          * Opens the scheduled dialog unless a newer close advanced the dialog epoch.
@@ -1883,7 +1884,7 @@ window.PluralBridge.members = (function () {
             }
             destroyAddMemberDialog();
             if (mode === "relationship") {
-                presentRelationshipDialog(opener);
+                presentRelationshipDialog(opener, sourcePathKey);
                 return;
             }
             presentAddMemberDialog(opener, mode);

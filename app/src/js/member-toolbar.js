@@ -121,6 +121,7 @@ window.PluralBridge.memberToolbar = (function () {
     }
 
     let addMenuController = null;
+    let anchorAddMenu = null;
 
     /**
      * Aborts the listeners owned by the current Add menu.
@@ -128,10 +129,24 @@ window.PluralBridge.memberToolbar = (function () {
      * @returns {void} A missing controller does nothing.
      */
     function releaseAddMenuHandlers() {
+        closeAnchorAddMenu();
+        anchorAddMenu = null;
         if (addMenuController) {
             addMenuController.abort();
             addMenuController = null;
         }
+    }
+
+    function openAnchorAddMenu(opener, x, y, sourcePathKey) {
+        return anchorAddMenu ? anchorAddMenu.open(opener, x, y, sourcePathKey) : false;
+    }
+
+    function setAddMenuEnabled(enabled) {
+        if (anchorAddMenu) anchorAddMenu.setEnabled(enabled);
+    }
+
+    function closeAnchorAddMenu() {
+        if (anchorAddMenu) anchorAddMenu.close();
     }
 
     /**
@@ -169,33 +184,7 @@ window.PluralBridge.memberToolbar = (function () {
         return window.PluralBridge.dialogTree.dialogOutlineIcon(iconType);
     }
 
-    /**
-     * Builds the Add menu and replaces any previous menu listeners.
-     *
-     * @param {object} options Callbacks toggleAddMember, toggleAddGroup, toggleAddPlace, and toggleAddSystem. memberActionsEnabled false disables Member.
-     * @returns {HTMLDetailsElement} The menu. A missing callback leaves that option disabled.
-     */
-    function createAddMenu(options) {
-        releaseAddMenuHandlers();
-        const controller = new AbortController();
-        addMenuController = controller;
-        const signal = controller.signal;
-
-        const details = document.createElement("details");
-        details.className = "member-toolbar-add-menu";
-
-        const summary = document.createElement("summary");
-        summary.className = "member-toolbar-button member-toolbar-add-trigger";
-        summary.setAttribute("aria-haspopup", "menu");
-        summary.setAttribute("aria-expanded", "false");
-        summary.setAttribute("aria-label", "Add item");
-        summary.appendChild(createToolbarIcon("add"));
-
-        const label = document.createElement("span");
-        label.className = "member-toolbar-label";
-        label.textContent = "Add item";
-        summary.appendChild(label);
-
+    function createMenuChevron() {
         const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         chevron.setAttribute("class", "member-toolbar-add-chevron");
         chevron.setAttribute("viewBox", "0 0 24 24");
@@ -209,6 +198,47 @@ window.PluralBridge.memberToolbar = (function () {
         chevronPath.setAttribute("stroke-linecap", "round");
         chevronPath.setAttribute("stroke-linejoin", "round");
         chevron.appendChild(chevronPath);
+        return chevron;
+    }
+
+    /**
+     * Builds the Add menu and replaces any previous menu listeners.
+     *
+     * @param {object} options Callbacks toggleAddMember, toggleAddGroup, toggleAddPlace, and toggleAddSystem. memberActionsEnabled false disables Member.
+     * @returns {HTMLDetailsElement} The menu. A missing callback leaves that option disabled.
+     */
+    function createAddMenu(options) {
+        releaseAddMenuHandlers();
+        const controller = new AbortController();
+        addMenuController = controller;
+        const signal = controller.signal;
+        let contextOpener = null;
+        let contextSourcePathKey = null;
+        let addEnabled = true;
+
+        const details = document.createElement("details");
+        details.className = "member-toolbar-add-menu";
+
+        const summary = document.createElement("summary");
+        summary.className = "member-toolbar-button member-toolbar-add-trigger";
+        summary.setAttribute("aria-haspopup", "menu");
+        summary.setAttribute("aria-expanded", "false");
+        summary.setAttribute("aria-label", "Add item");
+        summary.setAttribute("aria-disabled", "false");
+        summary.addEventListener("click", function (event) {
+            if (!addEnabled) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, { signal: signal });
+        summary.appendChild(createToolbarIcon("add"));
+
+        const label = document.createElement("span");
+        label.className = "member-toolbar-label";
+        label.textContent = "Add item";
+        summary.appendChild(label);
+
+        const chevron = createMenuChevron();
         summary.appendChild(chevron);
 
         const popover = document.createElement("div");
@@ -251,7 +281,18 @@ window.PluralBridge.memberToolbar = (function () {
                  * @returns {void} Nothing is returned.
                  */
                 button.addEventListener("click", function () {
-                    clickHandler();
+                    const opener = contextOpener;
+                    const sourcePathKey = contextSourcePathKey;
+                    if (opener) {
+                        closeMenu();
+                        // The existing Add callback uses the active element as the dialog opener.
+                        if (opener.isConnected && opener.getClientRects().length) {
+                            opener.focus({ preventScroll: true });
+                        } else {
+                            summary.focus({ preventScroll: true });
+                        }
+                    }
+                    clickHandler(opener, sourcePathKey);
                     details.open = false;
                 });
             }
@@ -270,6 +311,11 @@ window.PluralBridge.memberToolbar = (function () {
                 options.toggleAddMember();
             }
         }));
+        const separator = document.createElement("div");
+        separator.className = "member-toolbar-add-separator";
+        separator.setAttribute("role", "separator");
+        popover.appendChild(separator);
+
         /**
          * Opens the system add action when that callback exists.
          *
@@ -301,6 +347,32 @@ window.PluralBridge.memberToolbar = (function () {
             }
         }));
 
+        const relationshipSeparator = document.createElement("div");
+        relationshipSeparator.className = "member-toolbar-add-separator";
+        relationshipSeparator.setAttribute("role", "separator");
+        const relationshipItem = createAddOption("Edit relationships", "relationship",
+            Boolean(options && typeof options.toggleAddRelationship === "function"), function (opener, sourcePathKey) {
+                window.PluralBridge.members.openAddMemberDialog({
+                    opener: opener,
+                    mode: "relationship",
+                    sourcePathKey: sourcePathKey
+                });
+            });
+        const deleteSeparator = document.createElement("div");
+        deleteSeparator.className = "member-toolbar-add-separator";
+        deleteSeparator.setAttribute("role", "separator");
+
+        const deleteItem = document.createElement("button");
+        deleteItem.type = "button";
+        deleteItem.className = "member-tree-context-menu-item";
+        deleteItem.setAttribute("role", "menuitem");
+        deleteItem.disabled = true;
+        deleteItem.title = "Anchor deletion is not implemented yet.";
+        deleteItem.appendChild(dialogOutlineIcon("delete"));
+        const deleteLabel = document.createElement("span");
+        deleteLabel.textContent = "Delete";
+        deleteItem.appendChild(deleteLabel);
+
         details.appendChild(summary);
         details.appendChild(popover);
 
@@ -310,8 +382,56 @@ window.PluralBridge.memberToolbar = (function () {
          * @returns {void} Nothing is returned.
          */
         function syncExpanded() {
+            if (!addEnabled && details.open) details.open = false;
             summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+            if (!details.open) clearContextPlacement();
         }
+
+        function clearContextPlacement() {
+            contextOpener = null;
+            contextSourcePathKey = null;
+            relationshipSeparator.remove();
+            relationshipItem.remove();
+            deleteSeparator.remove();
+            deleteItem.remove();
+            popover.style.removeProperty("position");
+            popover.style.removeProperty("left");
+            popover.style.removeProperty("top");
+        }
+
+        // Open the existing toolbar popover at the selected anchor's pointer/keyboard location.
+        function openAtAnchor(opener, x, y, sourcePathKey) {
+            if (!addEnabled || signal.aborted || !details.isConnected || !opener.isConnected) return false;
+
+            contextOpener = opener;
+            contextSourcePathKey = sourcePathKey;
+            popover.appendChild(relationshipSeparator);
+            popover.appendChild(relationshipItem);
+            popover.appendChild(deleteSeparator);
+            popover.appendChild(deleteItem);
+            popover.style.position = "fixed";
+            popover.style.left = "0px";
+            popover.style.top = "0px";
+            details.open = true;
+            syncExpanded();
+            popover.style.left = Math.max(4, Math.min(x, window.innerWidth - popover.offsetWidth - 4)) + "px";
+            popover.style.top = Math.max(4, Math.min(y, window.innerHeight - popover.offsetHeight - 4)) + "px";
+
+            const first = popover.querySelector(".member-toolbar-add-option:not(:disabled)");
+            (first || summary).focus({ preventScroll: true });
+            return true;
+        }
+
+        function closeContextMenu() {
+            if (contextOpener) closeMenu();
+        }
+        function setEnabled(enabled) {
+            addEnabled = enabled === true;
+            summary.setAttribute("aria-disabled", String(!addEnabled));
+            summary.tabIndex = addEnabled ? 0 : -1;
+            if (!addEnabled) closeMenu();
+        }
+        anchorAddMenu = { open: openAtAnchor, close: closeContextMenu, setEnabled: setEnabled };
 
         /**
          * Closes the Add menu when it is open.
@@ -322,6 +442,7 @@ window.PluralBridge.memberToolbar = (function () {
             if (details.open) {
                 details.open = false;
             }
+            syncExpanded();
         }
 
         details.addEventListener("toggle", syncExpanded, { signal: signal });
@@ -358,11 +479,21 @@ window.PluralBridge.memberToolbar = (function () {
          * @returns {void} Other keys are left to the browser.
          */
         details.addEventListener("keydown", function (event) {
+            if (!addEnabled && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
             if (event.key === "Escape" && details.open) {
                 event.preventDefault();
                 event.stopPropagation();
+                const opener = contextOpener || summary;
                 closeMenu();
-                summary.focus();
+                if (opener.isConnected && opener.getClientRects().length) {
+                    opener.focus({ preventScroll: true });
+                } else {
+                    summary.focus({ preventScroll: true });
+                }
                 return;
             }
 
@@ -407,6 +538,101 @@ window.PluralBridge.memberToolbar = (function () {
             closeMenu();
         }, { capture: true, signal: signal });
 
+        window.addEventListener("resize", closeContextMenu, { signal: signal });
+        window.addEventListener("scroll", closeContextMenu, { capture: true, signal: signal });
+        window.addEventListener("blur", closeContextMenu, { signal: signal });
+
+        return details;
+    }
+
+    /** Builds the Relationships dropdown using the existing toolbar menu styles. */
+    function createRelationshipMenu(options, addMenu, signal) {
+        const details = document.createElement("details");
+        details.className = "member-toolbar-relationships-menu";
+        const summary = document.createElement("summary");
+        summary.className = "member-toolbar-button member-toolbar-add-trigger";
+        summary.setAttribute("aria-expanded", "false");
+        summary.setAttribute("aria-controls", "member-toolbar-relationships-menu");
+        const label = document.createElement("span");
+        label.className = "member-toolbar-label";
+        label.textContent = "Relationships";
+        summary.appendChild(label);
+        summary.appendChild(createMenuChevron());
+
+        const popover = document.createElement("div");
+        popover.className = "member-toolbar-add-popover";
+        popover.id = "member-toolbar-relationships-menu";
+
+        function createDirectionFilter(text) {
+            const row = document.createElement("label");
+            row.className = "member-toolbar-relationship-filter";
+            row.title = "Relationship direction filtering is not implemented yet.";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = true;
+            checkbox.disabled = true;
+            row.appendChild(checkbox);
+            const textLabel = document.createElement("span");
+            textLabel.textContent = text;
+            row.appendChild(textLabel);
+            return row;
+        }
+        popover.appendChild(createDirectionFilter("My relationships (me -> ?)"));
+        popover.appendChild(createDirectionFilter("Relationships to me (me <- ?)"));
+
+        const separator = document.createElement("div");
+        separator.className = "member-toolbar-add-separator";
+        separator.setAttribute("role", "separator");
+        popover.appendChild(separator);
+
+        const editor = document.createElement("button");
+        editor.type = "button";
+        editor.className = "member-toolbar-add-option";
+        editor.disabled = !(options && typeof options.toggleAddRelationship === "function");
+        editor.appendChild(dialogOutlineIcon("relationship"));
+        const editorLabel = document.createElement("span");
+        editorLabel.textContent = "Editor";
+        editor.appendChild(editorLabel);
+        editor.addEventListener("click", function () {
+            if (editor.disabled) return;
+            closeMenu();
+            // Retain the persistent trigger as the existing editor's opener.
+            summary.focus();
+            options.toggleAddRelationship();
+        }, { signal: signal });
+        popover.appendChild(editor);
+        details.appendChild(summary);
+        details.appendChild(popover);
+
+        function syncExpanded() {
+            summary.setAttribute("aria-expanded", String(details.open));
+            if (details.open) {
+                addMenu.open = false;
+                closeAnchorAddMenu();
+            }
+        }
+        function closeMenu() {
+            details.open = false;
+            syncExpanded();
+        }
+        details.addEventListener("toggle", syncExpanded, { signal: signal });
+        details.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && details.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMenu();
+                summary.focus();
+            }
+        }, { signal: signal });
+        details.addEventListener("focusout", function () {
+            window.setTimeout(function () {
+                if (!signal.aborted && details.open && !details.contains(document.activeElement)) closeMenu();
+            }, 0);
+        }, { signal: signal });
+        document.addEventListener("pointerdown", function (event) {
+            if (!details.contains(event.target)) closeMenu();
+        }, { capture: true, signal: signal });
+        signal.addEventListener("abort", closeMenu, { once: true });
         return details;
     }
 
@@ -518,19 +744,8 @@ window.PluralBridge.memberToolbar = (function () {
         const addMenu = createAddMenu(options);
         primaryGroup.appendChild(addMenu);
 
-        const relationshipEnabled = Boolean(options && typeof options.toggleAddRelationship === "function");
-        const relationshipButton = createToolbarButton("relationship", "Relationship Editor", {
-            disabled: !relationshipEnabled,
-            title: "Relationship Editor",
-            onClick: function () {
-                if (!relationshipEnabled) return;
-                addMenu.open = false;
-                // Preserve the actual opener for focus restoration, including touch browsers.
-                relationshipButton.focus();
-                options.toggleAddRelationship();
-            }
-        });
-        primaryGroup.appendChild(relationshipButton);
+        const relationshipMenu = createRelationshipMenu(options, addMenu, addMenuController.signal);
+        primaryGroup.appendChild(relationshipMenu);
 
         const presentation = "expanded";
         const presentationButton = createToolbarButton(
@@ -556,6 +771,9 @@ window.PluralBridge.memberToolbar = (function () {
         createMemberToolbar: createMemberToolbar,
         createThemeToolbarButton: createThemeToolbarButton,
         releaseAddMenuHandlers: releaseAddMenuHandlers,
+        openAnchorAddMenu: openAnchorAddMenu,
+        closeAnchorAddMenu: closeAnchorAddMenu,
+        setAddMenuEnabled: setAddMenuEnabled,
         setTreeToggleVisible: setTreeToggleVisible
     };
 })();
