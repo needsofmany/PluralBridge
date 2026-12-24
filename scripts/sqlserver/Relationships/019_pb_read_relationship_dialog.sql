@@ -475,23 +475,7 @@ BEGIN
                       AND relationship.ParentSystemId = node.ParentObjectId
                       AND relationship.TargetSystemId IS NULL
                 )
-                OR EXISTS
-                (
-                    SELECT 1
-                    FROM dbo.pb_groups AS childGroup WITH (UPDLOCK, HOLDLOCK)
-                    LEFT JOIN dbo.pb_groups AS sourceParent WITH (UPDLOCK, HOLDLOCK)
-                        ON sourceParent.SystemId = childGroup.SystemId
-                       AND sourceParent.SourceGroupId = childGroup.ParentSourceGroupId
-                    WHERE node.ObjectType = N'group'
-                      AND childGroup.GroupId = node.ObjectId
-                      AND (
-                            (node.ParentObjectType = N'group'
-                             AND COALESCE(childGroup.ParentGroupId, sourceParent.GroupId) = node.ParentObjectId)
-                            OR (node.ParentObjectType = N'system'
-                                AND childGroup.SystemId = node.ParentObjectId
-                                AND COALESCE(childGroup.ParentGroupId, sourceParent.GroupId) IS NULL)
-                          )
-                ) THEN CAST(1 AS bit)
+                THEN CAST(1 AS bit)
                 ELSE CAST(0 AS bit)
             END,
             CASE
