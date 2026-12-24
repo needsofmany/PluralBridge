@@ -89,15 +89,15 @@ internal static class AccountTestDatabase
 			                    AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = members.MemberId);
 
 			DELETE membershipRoles
-			FROM dbo.pb_system_membership_roles AS membershipRoles
-			INNER JOIN dbo.pb_system_memberships AS memberships
-				ON memberships.SystemMembershipId = membershipRoles.SystemMembershipId
+			FROM dbo.pb_object_membership_roles AS membershipRoles
+			INNER JOIN dbo.pb_object_memberships AS memberships
+				ON memberships.ObjectMembershipId = membershipRoles.ObjectMembershipId
 			WHERE memberships.AccountId IN
 				(
 					SELECT AccountId
 					FROM @RuntimeAccounts
 				)
-				OR memberships.SystemId IN
+				OR memberships.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, memberships.ObjectId) IN
 				(
 					SELECT SystemId
 					FROM @RuntimeSystems
@@ -111,18 +111,7 @@ internal static class AccountTestDatabase
 					FROM @RuntimeAccounts
 				);
 
-			DELETE memberships
-			FROM dbo.pb_system_memberships AS memberships
-			WHERE memberships.AccountId IN
-				(
-					SELECT AccountId
-					FROM @RuntimeAccounts
-				)
-				OR memberships.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
+
 
 			DELETE relationships
 			FROM dbo.pb_system_relationships AS relationships
@@ -246,26 +235,11 @@ internal static class AccountTestDatabase
 
 			DECLARE @CreatedAtUtc datetime2(3) = SYSUTCDATETIME();
 
-			INSERT INTO dbo.pb_system_memberships
-			(
-				SystemMembershipId,
-				AccountId,
-				SystemId,
-				MembershipStatusId,
-				CreatedAtUtc
-			)
-			VALUES
-			(
-				@SystemMembershipId,
-				@AccountId,
-				@SystemId,
-				@ActiveMembershipStatusId,
-				@CreatedAtUtc
-			);
+
 
 			INSERT INTO dbo.pb_object_memberships
 			(
-				AccountId,
+				ObjectMembershipId, AccountId,
 				ObjectType,
 				ObjectId,
 				MembershipStatusId,
@@ -273,16 +247,16 @@ internal static class AccountTestDatabase
 			)
 			VALUES
 			(
-				@AccountId,
+				@SystemMembershipId, @AccountId,
 				N'system',
 				CONVERT(nvarchar(128), @SystemId),
 				@ActiveMembershipStatusId,
 				@CreatedAtUtc
 			);
 
-			INSERT INTO dbo.pb_system_membership_roles
+			INSERT INTO dbo.pb_object_membership_roles
 			(
-				SystemMembershipId,
+				ObjectMembershipId,
 				RoleId
 			)
 			VALUES

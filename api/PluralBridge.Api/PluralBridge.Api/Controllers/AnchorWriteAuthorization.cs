@@ -304,16 +304,16 @@ internal static partial class AnchorWriteAuthorization
 			        (
 			            SELECT 1
 			            FROM dbo.pb_system_relationships AS relationship WITH (UPDLOCK, HOLDLOCK)
-			            INNER JOIN dbo.pb_system_memberships AS childMembership WITH (UPDLOCK, HOLDLOCK)
+			            INNER JOIN dbo.pb_object_memberships AS childMembership WITH (UPDLOCK, HOLDLOCK)
 			                ON childMembership.AccountId = @AccountId
-			               AND childMembership.SystemId = relationship.SystemId
+			               AND childMembership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, childMembership.ObjectId) = relationship.SystemId
 			            INNER JOIN dbo.pb_system_membership_statuses AS childStatus
 			                ON childStatus.MembershipStatusId = childMembership.MembershipStatusId
 			               AND childStatus.StatusName = N'Active'
 			               AND childStatus.IsActive = 1
-			            INNER JOIN dbo.pb_system_memberships AS parentMembership WITH (UPDLOCK, HOLDLOCK)
+			            INNER JOIN dbo.pb_object_memberships AS parentMembership WITH (UPDLOCK, HOLDLOCK)
 			                ON parentMembership.AccountId = @AccountId
-			               AND parentMembership.SystemId = relationship.ParentSystemId
+			               AND parentMembership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, parentMembership.ObjectId) = relationship.ParentSystemId
 			            INNER JOIN dbo.pb_system_membership_statuses AS parentStatus
 			                ON parentStatus.MembershipStatusId = parentMembership.MembershipStatusId
 			               AND parentStatus.StatusName = N'Active'
@@ -351,11 +351,11 @@ internal static partial class AnchorWriteAuthorization
 			         AND EXISTS
 			         (
 			             SELECT 1
-			             FROM dbo.pb_system_memberships AS membership WITH (UPDLOCK, HOLDLOCK)
+			             FROM dbo.pb_object_memberships AS membership WITH (UPDLOCK, HOLDLOCK)
 			             INNER JOIN dbo.pb_system_membership_statuses AS status
 			                 ON status.MembershipStatusId = membership.MembershipStatusId
 			             WHERE membership.AccountId = @AccountId
-			               AND membership.SystemId = node.ObjectId
+			               AND membership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, membership.ObjectId) = node.ObjectId
 			               AND status.StatusName = N'Active'
 			               AND status.IsActive = 1
 			         )
