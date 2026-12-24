@@ -18,8 +18,12 @@ internal static partial class AnchorMemberProfileSave
             DECLARE @Exists int, @LockedGroupRows int, @LockedPlaceRows int;
             SELECT @Exists=COUNT(*) FROM dbo.pb_members WITH (UPDLOCK,HOLDLOCK) WHERE MemberId=@MemberId;
             IF @Exists<>1 THROW 51015,'The member was not found.',1;
-            SELECT @LockedGroupRows=COUNT(*) FROM dbo.pb_group_members WITH (UPDLOCK,HOLDLOCK) WHERE MemberId=@MemberId;
-            SELECT @LockedPlaceRows=COUNT(*) FROM dbo.pb_place_members WITH (UPDLOCK,HOLDLOCK) WHERE MemberId=@MemberId;
+            SELECT @LockedGroupRows=COUNT(*) FROM dbo.pb_account_object_placements WITH (UPDLOCK,HOLDLOCK)
+            WHERE AccountId=@AccountId AND ParentObjectType=N'group' AND ChildObjectType=N'member'
+              AND TRY_CONVERT(uniqueidentifier,ChildObjectId)=@MemberId;
+            SELECT @LockedPlaceRows=COUNT(*) FROM dbo.pb_account_object_placements WITH (UPDLOCK,HOLDLOCK)
+            WHERE AccountId=@AccountId AND ParentObjectType=N'place' AND ChildObjectType=N'member'
+              AND TRY_CONVERT(uniqueidentifier,ChildObjectId)=@MemberId;
             """ + SeedRowsDeclarationSql + SeedResultCaptureSql + """
             EXEC dbo.pb_show_tree_step5_topology_walker @AccountId=@AccountId;
             """ + ExpansionRowsDeclarationSql + ExpansionResultCaptureSql + """

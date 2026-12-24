@@ -1,9 +1,10 @@
-/****** Object:  StoredProcedure [dbo].[pb_get_anchor_member_profiles_by_email]    Script Date: 12/24/2026 4:15:15 AM ******/
+/****** Object:  StoredProcedure [dbo].[pb_get_anchor_member_profiles_by_email]    Script Date: 12/24/2026 12:27:01 PM ******/
 SET ANSI_NULLS ON
 GO
 
 SET QUOTED_IDENTIFIER ON
 GO
+
 
 
 CREATE PROCEDURE [dbo].[pb_get_anchor_member_profiles_by_email]
@@ -350,7 +351,8 @@ BEGIN
             )
             THEN 1
             ELSE 0
-        END AS bit) AS IsFronting
+        END AS bit) AS IsFronting,
+        CAST(ISNULL(m.IsArchived, 0) AS bit) AS IsArchived
     FROM dbo.pb_members AS m
     INNER JOIN
     (
@@ -607,6 +609,7 @@ BEGIN
         FROM #GraphEdges;
     END
 END;
+
 GO
 
 

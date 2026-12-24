@@ -617,17 +617,16 @@ internal static partial class AnchorMemberProfileSave
 
 			IF @@ROWCOUNT = 0
 			BEGIN
-			    -- Preserve the profile read's member-level fallback on the omitted side.
+			    -- A new placement inherits any side that was not explicitly changed.
 			    INSERT INTO dbo.pb_member_visibility_permissions
 			        (AccountObjectPlacementId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			    SELECT @PlacementId,
-			           CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE COALESCE(memberPolicy.VisibilityMode, N'inherit') END,
-			           CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE memberPolicy.VisibilityTypeId END,
-			           CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE COALESCE(memberPolicy.PermissionMode, N'inherit') END,
-			           CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE memberPolicy.PermissionCode END
-			    FROM (VALUES (1)) AS seed(Unused)
-			    LEFT JOIN dbo.pb_member_visibility_permissions AS memberPolicy WITH (UPDLOCK, HOLDLOCK)
-			        ON memberPolicy.MemberId = @MemberId;
+			    VALUES (
+			        @PlacementId,
+			        CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
+			        CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
+			        CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
+			        CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END
+			    );
 			END;
 
 			SELECT VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode
