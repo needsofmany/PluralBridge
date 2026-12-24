@@ -41,7 +41,7 @@ internal readonly record struct AnchorWriteFact(
 /// <remarks>
 /// A permission code of owner is not a role. Explicit and Not set stop the walk. The account boundary denies when the root itself has no Owner grant.
 /// </remarks>
-internal static class AnchorWriteAuthorization
+internal static partial class AnchorWriteAuthorization
 {
 	/// <summary>
 	/// Decides whether the supplied branch facts grant an active Owner role for the selected anchor.
@@ -235,7 +235,33 @@ internal static class AnchorWriteAuthorization
 		// parent group. The account edge is a placement whose parent is
 		// the account. The legacy system-root alternative applies only
 		// when this account has no placement roots.
-		const string sql = """
+		const string sql = BranchFactsSql + """
+			ORDER BY ISNULL(node.BranchIndex, 0), node.Ordinal;
+			""";
+
+		await using var command = new SqlCommand(sql, connection, transaction);
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
+		command.Parameters.Add("@BranchNodes", SqlDbType.NVarChar, -1).Value = BranchNodesJson(nodes);
+		var facts = new List<AnchorWriteFact>(nodes.Count);
+		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+		while (await reader.ReadAsync(cancellationToken))
+		{
+			facts.Add(new AnchorWriteFact(
+				reader.GetString(1),
+				reader.GetGuid(2),
+				reader.IsDBNull(3) ? null : reader.GetString(3),
+				reader.GetBoolean(4),
+				reader.GetBoolean(5),
+				reader.GetBoolean(6)));
+		}
+
+		return facts;
+	}
+
+	/// <summary>
+	/// Locked branch facts for one or more submitted branches. The single-branch write and read gates keep using <see cref="ReadFactsAsync"/>.
+	/// </summary>
+	private const string BranchFactsSql = """
 			SELECT
 			    node.Ordinal,
 			    node.ObjectType,
@@ -274,47 +300,8 @@ internal static class AnchorWriteAuthorization
 			                  = node.ObjectType COLLATE Latin1_General_100_BIN2
 			              AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = node.ObjectId
 			        )
-			        OR EXISTS
-			        (
-			            SELECT 1
-			            FROM dbo.pb_system_relationships AS relationship WITH (UPDLOCK, HOLDLOCK)
-			            INNER JOIN dbo.pb_system_memberships AS childMembership WITH (UPDLOCK, HOLDLOCK)
-			                ON childMembership.AccountId = @AccountId
-			               AND childMembership.SystemId = relationship.SystemId
-			            INNER JOIN dbo.pb_system_membership_statuses AS childStatus
-			                ON childStatus.MembershipStatusId = childMembership.MembershipStatusId
-			               AND childStatus.StatusName = N'Active'
-			               AND childStatus.IsActive = 1
-			            INNER JOIN dbo.pb_system_memberships AS parentMembership WITH (UPDLOCK, HOLDLOCK)
-			                ON parentMembership.AccountId = @AccountId
-			               AND parentMembership.SystemId = relationship.ParentSystemId
-			            INNER JOIN dbo.pb_system_membership_statuses AS parentStatus
-			                ON parentStatus.MembershipStatusId = parentMembership.MembershipStatusId
-			               AND parentStatus.StatusName = N'Active'
-			               AND parentStatus.IsActive = 1
-			            WHERE node.ObjectType = N'system'
-			              AND node.ParentObjectType = N'system'
-			              AND relationship.SystemId = node.ObjectId
-			              AND relationship.ParentSystemId = node.ParentObjectId
-			              AND relationship.TargetSystemId IS NULL
-			        )
-			        OR EXISTS
-			        (
-			            SELECT 1
-			            FROM dbo.pb_groups AS childGroup WITH (UPDLOCK, HOLDLOCK)
-			            LEFT JOIN dbo.pb_groups AS sourceParent WITH (UPDLOCK, HOLDLOCK)
-			                ON sourceParent.SystemId = childGroup.SystemId
-			               AND sourceParent.SourceGroupId = childGroup.ParentSourceGroupId
-			            WHERE node.ObjectType = N'group'
-			              AND childGroup.GroupId = node.ObjectId
-			              AND (
-			                    (node.ParentObjectType = N'group'
-			                     AND COALESCE(childGroup.ParentGroupId, sourceParent.GroupId) = node.ParentObjectId)
-			                    OR (node.ParentObjectType = N'system'
-			                        AND childGroup.SystemId = node.ParentObjectId
-			                        AND COALESCE(childGroup.ParentGroupId, sourceParent.GroupId) IS NULL)
-			                  )
-			        ) THEN CAST(1 AS bit)
+			        
+			         THEN CAST(1 AS bit)
 			        ELSE CAST(0 AS bit)
 			    END AS LinkedToNext,
 			    CASE
@@ -341,27 +328,30 @@ internal static class AnchorWriteAuthorization
 			         AND EXISTS
 			         (
 			             SELECT 1
-			             FROM dbo.pb_system_memberships AS membership WITH (UPDLOCK, HOLDLOCK)
+			             FROM dbo.pb_object_memberships AS membership WITH (UPDLOCK, HOLDLOCK)
 			             INNER JOIN dbo.pb_system_membership_statuses AS status
 			                 ON status.MembershipStatusId = membership.MembershipStatusId
 			             WHERE membership.AccountId = @AccountId
-			               AND membership.SystemId = node.ObjectId
+			               AND membership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, membership.ObjectId) = node.ObjectId
 			               AND status.StatusName = N'Active'
 			               AND status.IsActive = 1
 			         )
 			         AND NOT EXISTS
 			         (
 			             SELECT 1
-			             FROM dbo.pb_system_relationships AS relationship WITH (UPDLOCK, HOLDLOCK)
-			             WHERE relationship.SystemId = node.ObjectId
-			               AND relationship.ParentSystemId IS NOT NULL
-			               AND relationship.TargetSystemId IS NULL
+			             FROM dbo.pb_account_object_placements AS relationship WITH (UPDLOCK, HOLDLOCK)
+			             WHERE relationship.AccountId = @AccountId
+			               AND relationship.ChildObjectType = N'system'
+			               AND TRY_CONVERT(uniqueidentifier, relationship.ChildObjectId) = node.ObjectId
+			               AND relationship.ParentObjectType = N'system'
 			         ) THEN CAST(1 AS bit)
 			        ELSE CAST(0 AS bit)
-			    END AS AccountChild
+			    END AS AccountChild,
+			    node.BranchIndex
 			FROM OPENJSON(@BranchNodes)
 			WITH
 			(
+			    BranchIndex int '$.branchIndex',
 			    Ordinal int '$.ordinal',
 			    ObjectType nvarchar(32) '$.objectType',
 			    ObjectId uniqueidentifier '$.objectId',
@@ -375,27 +365,7 @@ internal static class AnchorWriteAuthorization
 			        OR (node.ObjectType = N'group' AND setting.GroupId = node.ObjectId)
 			        OR (node.ObjectType = N'place' AND setting.PlaceId = node.ObjectId)
 			   )
-			ORDER BY node.Ordinal;
 			""";
-
-		await using var command = new SqlCommand(sql, connection, transaction);
-		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-		command.Parameters.Add("@BranchNodes", SqlDbType.NVarChar, -1).Value = BranchNodesJson(nodes);
-		var facts = new List<AnchorWriteFact>(nodes.Count);
-		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-		while (await reader.ReadAsync(cancellationToken))
-		{
-			facts.Add(new AnchorWriteFact(
-				reader.GetString(1),
-				reader.GetGuid(2),
-				reader.IsDBNull(3) ? null : reader.GetString(3),
-				reader.GetBoolean(4),
-				reader.GetBoolean(5),
-				reader.GetBoolean(6)));
-		}
-
-		return facts;
-	}
 
 	/// <summary>
 	/// Builds the JSON array consumed by the lock query. Each node names the following node as its parent.

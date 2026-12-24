@@ -381,7 +381,6 @@ BEGIN
                 SELECT 1
                 FROM dbo.pb_front_history AS fh
                 WHERE fh.MemberId = m.MemberId
-                  AND fh.SystemId = m.SystemId
                   AND fh.EndTimeMs IS NULL
                   AND fh.IsLive = 1
             )

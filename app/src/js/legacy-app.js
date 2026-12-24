@@ -1,12 +1,29 @@
 ﻿const apiBaseUrl = "";
 
+/**
+ * Writes one legacy URL when log-urls is enabled.
+ * The path assigned or requested is unchanged.
+ * @param {string} operation Function or step that built the URL.
+ * @param {string} constructed Path or URL before browser resolution.
+ * @param {string} [method] HTTP method for a request. Omitted for an image or navigation assignment.
+ * @returns {void}
+ */
+function logUrl(operation, constructed, method) {
+  const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+  if (diagnostics && typeof diagnostics.logUrl === "function") {
+    diagnostics.logUrl(operation, constructed, method);
+  }
+}
+
 let selectedSystemId = null;
 const membersUiStorageKeyPrefix = "pb.membersUiState.";
 let membersUiStorageKey = null;
 let membersUiStorageLoaded = false;
 let membersUiStorageLoading = false;
+let membersTreeDismissController = null;
 
 const output = document.getElementById("appOutput");
+let contractRenderGeneration = 0;
 const contractButtons = document.querySelectorAll("[data-contract]");
 const sessionButtons = document.querySelectorAll("[data-session-action]");
 const loginForm = document.getElementById("loginForm");
@@ -55,6 +72,7 @@ function updateSessionStatus() {
 }
 
 function clearOutput() {
+    window.PluralBridge.navigatorDemo?.unmount();
     const membersApi = window.PluralBridge && window.PluralBridge.members
         ? window.PluralBridge.members
         : null;
@@ -137,22 +155,7 @@ function applyPersistedMembersUiState(state, persistedState) {
         return;
     }
 
-    const persistedVersion =
-        typeof persistedState.version === "number"
-            ? persistedState.version
-            : 0;
-
-    if (persistedVersion >= 3) {
-        if (typeof persistedState.systemPanelPinned === "boolean") {
-            state.systemPanelPinned = persistedState.systemPanelPinned;
-        }
-
-        if (typeof persistedState.systemPanelOpen === "boolean") {
-            state.systemPanelOpen = persistedState.systemPanelOpen;
-        } else if (state.systemPanelPinned) {
-            state.systemPanelOpen = true;
-        }
-    }
+    /* Pin and open stay at the startup default. A stored closed or unpinned flag does not replace it. */
 
     if (typeof persistedState.preferredSystemId === "string") {
         state.preferredSystemId = persistedState.preferredSystemId;
@@ -488,106 +491,58 @@ function createMeCount(labelText, valueText) {
     return item;
 }
 
-function renderMe(payload) {
-    clearOutput();
+/**
+ * Builds the shared full-page frame. Session and later full-page screens use it.
+ * The title and toolbar stay visible. The body is the only scroller.
+ * The leading toolbar group is empty so the row matches the Members toolbar when a screen has few actions.
+ * @param {string} titleText Page title.
+ * @returns {{page: HTMLElement, body: HTMLElement}} The frame and its scrolling body.
+ */
+function createAppPage(titleText) {
+    const page = document.createElement("section");
+    page.className = "app-page member-list";
 
-    const wrapper = document.createElement("section");
-    wrapper.className = "member-list";
-
+    const header = document.createElement("div");
+    header.className = "member-screen-header app-page-header";
     const heading = document.createElement("h2");
     heading.className = "output-heading";
-    heading.textContent = "Session";
+    heading.textContent = titleText;
+    header.appendChild(heading);
 
-    const note = document.createElement("p");
-    note.className = "output-note";
-    note.textContent = "PluralBridge proof context for this session.";
-
-    wrapper.appendChild(heading);
-    wrapper.appendChild(note);
-
-    const details = document.createElement("details");
-    details.className = "member-card";
-    details.open = true;
-
-    const summary = document.createElement("summary");
-    summary.className = "member-summary";
-
-    const identity = document.createElement("span");
-    identity.className = "member-identity";
-
-    const name = document.createElement("span");
-    name.className = "member-name";
-    name.textContent = payload && payload.mode ? payload.mode : "read-only proof";
-
-    const subtitle = document.createElement("span");
-    subtitle.className = "member-pronouns";
-    subtitle.textContent = payload && payload.database ? payload.database : "";
-
-    const chevron = document.createElement("span");
-    chevron.className = "member-chevron";
-    chevron.setAttribute("aria-hidden", "true");
-    chevron.textContent = "v";
-
-    identity.appendChild(name);
-    identity.appendChild(subtitle);
-
-    summary.appendChild(identity);
-    summary.appendChild(chevron);
-    details.appendChild(summary);
+    const toolbar = document.createElement("div");
+    toolbar.className = "member-toolbar app-page-toolbar";
+    toolbar.setAttribute("aria-label", titleText + " toolbar");
+    const leading = document.createElement("div");
+    leading.className = "member-toolbar-group";
+    const trailing = document.createElement("div");
+    trailing.className = "member-toolbar-group member-toolbar-view-group";
+    if (window.PluralBridge.members && typeof window.PluralBridge.members.createThemeToolbarButton === "function") {
+        trailing.appendChild(window.PluralBridge.members.createThemeToolbarButton());
+    }
+    toolbar.appendChild(leading);
+    toolbar.appendChild(trailing);
 
     const body = document.createElement("div");
-    body.className = "member-body";
-
-    const fields = document.createElement("div");
-    fields.className = "me-fields";
-
-    fields.appendChild(createMeField("API", payload && payload.api ? payload.api : ""));
-    fields.appendChild(createMeField("Phase", payload && payload.phase ? payload.phase : ""));
-    fields.appendChild(createMeField("Write access", payload && payload.canWrite ? "enabled" : "disabled"));
-
-    if (payload && payload.proofSystem) {
-        fields.appendChild(createMeField("Proof system ID", payload.proofSystem.systemId || ""));
-        fields.appendChild(createMeField("Proof system name", payload.proofSystem.systemName || "(unnamed system)"));
-    }
-
-    body.appendChild(fields);
-
-    const countsHeading = document.createElement("h3");
-    countsHeading.className = "me-section-heading";
-    countsHeading.textContent = "Read-only record counts";
-    body.appendChild(countsHeading);
-
-    const countsGrid = document.createElement("div");
-    countsGrid.className = "me-count-grid";
-
-    if (payload && payload.counts) {
-        Object.keys(payload.counts).forEach(function (key) {
-            countsGrid.appendChild(createMeCount(key, payload.counts[key]));
-        });
-    }
-
-    body.appendChild(countsGrid);
-
-    const jsonBlock = document.createElement("pre");
-    jsonBlock.className = "member-json json-output";
-    jsonBlock.textContent = JSON.stringify(payload, null, 2);
-
-    const jsonDetails = document.createElement("details");
-    jsonDetails.className = "me-json-details";
-
-    const jsonSummary = document.createElement("summary");
-    jsonSummary.textContent = "Raw JSON";
-
-    jsonDetails.appendChild(jsonSummary);
-    jsonDetails.appendChild(jsonBlock);
-    body.appendChild(jsonDetails);
-
-    details.appendChild(body);
-    wrapper.appendChild(details);
-
-    output.appendChild(wrapper);
-    updateSessionStatus();
+    body.className = "app-page-body";
+    page.appendChild(header);
+    page.appendChild(toolbar);
+    page.appendChild(body);
+    return {
+        page: page,
+        body: body
+    };
 }
+
+/**
+ * Shows the Session screen from the current account payload.
+ * The screen module paints the page. This function stays so the contract route can call it.
+ * @param {object} payload The /api/me payload.
+ * @returns {void}
+ */
+function renderMe(payload) {
+    window.PluralBridge.sessionScreen.render(payload);
+}
+
 
 function getPrivacyBucketsFromPayload(payload) {
     if (Array.isArray(payload)) {
@@ -1735,6 +1690,223 @@ function requestMembersSystemTree(state, onComplete) {
         });
 }
 
+/**
+ * Reports whether the tree panel should move without a slide.
+ * Reduced motion skips the slide. Phone widths keep the immediate show and hide.
+ * @returns {boolean} True when the panel should jump to its target.
+ */
+function treePanelMotionIsImmediate() {
+    if (!window.matchMedia) {
+        return false;
+    }
+
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        || window.matchMedia("(max-width: 720px)").matches;
+}
+
+/**
+ * Drops a slide that has not finished. A newer click must not run the old completion.
+ * @param {HTMLElement} panel The members tree panel.
+ * @returns {void}
+ */
+function cancelTreePanelMotion(panel) {
+    if (panel.treeMotionListener) {
+        panel.removeEventListener("transitionend", panel.treeMotionListener);
+        panel.treeMotionListener = null;
+    }
+
+    panel.treeMotionToken = (panel.treeMotionToken || 0) + 1;
+}
+
+/**
+ * Sets the pinned or overlay classes. The two modes are not both left on.
+ * @param {HTMLElement} panel The members tree panel.
+ * @param {boolean} pinned True when the panel reserves a column.
+ * @returns {void}
+ */
+function applyTreePanelMode(panel, pinned) {
+    panel.classList.toggle("is-pinned", pinned);
+    panel.classList.toggle("is-overlay", !pinned);
+}
+
+/**
+ * Applies pinned and open state to the tree panel and the toolbar label.
+ * The label follows the target. A desktop slide finishes by removing a closed panel from the row.
+ * @param {HTMLElement} panel The members tree panel.
+ * @param {object} state Members UI state. systemPanelPinned and systemPanelOpen are read.
+ * @returns {void}
+ */
+function syncMembersTreePanel(panel, state) {
+    if (!panel || !state) {
+        return;
+    }
+
+    const pinned = state.systemPanelPinned === true;
+    const visible = pinned || state.systemPanelOpen === true;
+    const pinButton = panel.querySelector(".member-systems-pin-button");
+    if (pinButton) {
+        pinButton.setAttribute("aria-pressed", String(pinned));
+        pinButton.setAttribute("aria-label", pinned ? "Unpin panel" : "Pin panel");
+        pinButton.title = pinned ? "Unpin panel" : "Pin panel";
+        const pinIcon = pinButton.querySelector(".member-systems-pin-icon");
+        if (pinIcon) {
+            pinIcon.classList.toggle("is-unpinned", !pinned);
+        }
+    }
+
+    const systemsButton = document.querySelector(".member-toolbar .member-toolbar-tree-toggle");
+    const membersApi = window.PluralBridge && window.PluralBridge.members
+        ? window.PluralBridge.members
+        : null;
+    if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
+        membersApi.setTreeToggleVisible(systemsButton, visible);
+    }
+
+    cancelTreePanelMotion(panel);
+    const token = panel.treeMotionToken;
+    panel.treeMotionTargetVisible = visible;
+    panel.treeMotionPinned = pinned;
+    const showing = panel.hidden !== true;
+
+    if (treePanelMotionIsImmediate()) {
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, pinned);
+        panel.hidden = !visible;
+        return;
+    }
+
+    if (visible && showing && !panel.classList.contains("is-collapsed")) {
+        applyTreePanelMode(panel, pinned);
+        return;
+    }
+
+    if (!visible && !showing) {
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, pinned);
+        return;
+    }
+
+    if (visible) {
+        applyTreePanelMode(panel, pinned);
+        panel.hidden = false;
+        panel.classList.add("is-collapsed");
+        panel.getBoundingClientRect();
+        panel.classList.remove("is-collapsed");
+        return;
+    }
+
+    panel.classList.add("is-collapsed");
+
+    /**
+     * Removes a closed panel after its own slide. An older token or a different property does nothing.
+     * @param {TransitionEvent} event The transition that ended.
+     * @returns {void}
+     */
+    function finishTreePanelClose(event) {
+        const expected = panel.classList.contains("is-overlay") ? "transform" : "width";
+        if (!event || event.target !== panel || event.propertyName !== expected || panel.treeMotionToken !== token) {
+            return;
+        }
+
+        panel.removeEventListener("transitionend", finishTreePanelClose);
+        if (panel.treeMotionListener === finishTreePanelClose) {
+            panel.treeMotionListener = null;
+        }
+
+        if (panel.treeMotionTargetVisible) {
+            return;
+        }
+
+        panel.hidden = true;
+        panel.classList.remove("is-collapsed");
+        applyTreePanelMode(panel, panel.treeMotionPinned === true);
+    }
+
+    panel.treeMotionListener = finishTreePanelClose;
+    panel.addEventListener("transitionend", finishTreePanelClose);
+}
+
+/**
+ * Drops the listeners that close an unpinned tree overlay.
+ * @returns {void}
+ */
+function releaseMembersTreeDismiss() {
+    if (membersTreeDismissController) {
+        membersTreeDismissController.abort();
+        membersTreeDismissController = null;
+    }
+}
+
+/** Creates the Members toolbar gear and its GUI-only Settings dialog. */
+function createMembersSettingsButton() {
+    let settingsDialog = null;
+    const settingsButton = document.createElement("button");
+    settingsButton.type = "button";
+    settingsButton.className = "member-toolbar-settings";
+    settingsButton.setAttribute("aria-label", "Members settings");
+    settingsButton.setAttribute("aria-haspopup", "dialog");
+    settingsButton.title = "Settings";
+    const gear = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    gear.setAttribute("class", "member-toolbar-settings-icon");
+    gear.setAttribute("viewBox", "0 0 24 24");
+    gear.setAttribute("aria-hidden", "true");
+    gear.setAttribute("focusable", "false");
+    const gearPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const teeth = [];
+    for (let tooth = 0; tooth < 8; tooth += 1) {
+        [-17, -10, 10, 17].forEach(function (offset, index) {
+            const angle = (tooth * 45 + offset) * Math.PI / 180;
+            const radius = index === 0 || index === 3 ? 7.5 : 10;
+            teeth.push((12 + radius * Math.cos(angle)).toFixed(2) + " " + (12 + radius * Math.sin(angle)).toFixed(2));
+        });
+    }
+    gearPath.setAttribute("d", "M" + teeth.join("L") + "Z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0Z");
+    gearPath.setAttribute("fill", "currentColor");
+    gearPath.setAttribute("fill-rule", "evenodd");
+    gear.appendChild(gearPath);
+    settingsButton.appendChild(gear);
+    settingsButton.addEventListener("click", function () {
+        if (!settingsDialog) {
+            settingsDialog = document.createElement("dialog");
+            settingsDialog.className = "member-tree-settings-dialog";
+            settingsDialog.setAttribute("aria-label", "Settings");
+            const dialogHeader = document.createElement("header");
+            dialogHeader.className = "member-tree-settings-dialog-heading";
+            const title = document.createElement("h2");
+            title.className = "member-tree-settings-dialog-title";
+            title.textContent = "Settings";
+            const close = document.createElement("button");
+            close.type = "button";
+            close.className = "member-tree-settings-dialog-close";
+            close.setAttribute("aria-label", "Close");
+            close.textContent = "×";
+            close.addEventListener("click", function () { settingsDialog.close(); });
+            dialogHeader.appendChild(title);
+            dialogHeader.appendChild(close);
+            const setting = document.createElement("label");
+            setting.className = "member-tree-settings-option";
+            const text = document.createElement("span");
+            text.textContent = "Show archived members in members list";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = false;
+            checkbox.autofocus = true;
+            // GUI-only preference control; list filtering and persistence come later.
+            setting.appendChild(text);
+            setting.appendChild(checkbox);
+            settingsDialog.appendChild(dialogHeader);
+            settingsDialog.appendChild(setting);
+            settingsDialog.addEventListener("close", function () {
+                if (settingsButton.isConnected) settingsButton.focus({ preventScroll: true });
+            });
+            // The toolbar owns this dialog independently of tree visibility.
+            settingsButton.closest(".member-toolbar").appendChild(settingsDialog);
+        }
+        if (!settingsDialog.open) settingsDialog.showModal();
+    });
+    return settingsButton;
+}
+
 function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGroup) {
     const panel = document.createElement("aside");
     panel.className = "member-systems-panel";
@@ -1793,21 +1965,7 @@ function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGr
             state.systemPanelOpen = true;
         }
         if (state.pluralMapNavigator) {
-            const visible = state.systemPanelPinned || state.systemPanelOpen;
-            panel.hidden = !visible;
-            panel.classList.toggle("is-pinned", state.systemPanelPinned);
-            panel.classList.toggle("is-overlay", !state.systemPanelPinned);
-            pinButton.setAttribute("aria-pressed", String(state.systemPanelPinned));
-            pinButton.setAttribute("aria-label", state.systemPanelPinned ? "Unpin panel" : "Pin panel");
-            pinButton.title = state.systemPanelPinned ? "Unpin panel" : "Pin panel";
-            pinButton.replaceChildren(createPinIcon(state.systemPanelPinned));
-            const systemsButton = document.querySelector(".member-toolbar .member-toolbar-tree-toggle");
-            const membersApi = window.PluralBridge && window.PluralBridge.members
-                ? window.PluralBridge.members
-                : null;
-            if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
-                membersApi.setTreeToggleVisible(systemsButton, visible);
-            }
+            syncMembersTreePanel(panel, state);
             return;
         }
 
@@ -2021,7 +2179,7 @@ function createMembersScreenFrame() {
     wrapper.className = "member-list";
 
     const heading = document.createElement("h2");
-    heading.className = "output-heading";
+    heading.className = "output-heading member-page-title";
     heading.textContent = "Members";
 
     const note = document.createElement("p");
@@ -2031,6 +2189,7 @@ function createMembersScreenFrame() {
     // layout, where that header is not used.
     const logo = document.createElement("img");
     logo.className = "member-brand-logo";
+    logUrl("createMembersScreenFrame", "/app/images/pluralbridge-about-logo-smaller.png");
     logo.src = "/app/images/pluralbridge-about-logo-smaller.png";
     logo.alt = "PluralBridge logo";
     logo.addEventListener("error", function () {
@@ -2039,6 +2198,7 @@ function createMembersScreenFrame() {
 
     const nameplate = document.createElement("img");
     nameplate.className = "member-brand-nameplate";
+    logUrl("createMembersScreenFrame", "/app/images/pluralbridge-nameplate.png");
     nameplate.src = "/app/images/pluralbridge-nameplate.png";
     nameplate.alt = "The Plural Bridge";
     nameplate.addEventListener("error", function () {
@@ -2055,10 +2215,6 @@ function createMembersScreenFrame() {
     header.appendChild(heading);
     header.appendChild(brand);
 
-    const memberAddContainer = document.createElement("div");
-    memberAddContainer.className = "member-add-container";
-    memberAddContainer.hidden = true;
-
     const memberScrollList = document.createElement("div");
     memberScrollList.className = "member-scroll-list";
 
@@ -2067,6 +2223,7 @@ function createMembersScreenFrame() {
 
     const workspacePhoto = document.createElement("img");
     workspacePhoto.className = "member-workspace-photo";
+    logUrl("createMembersScreenFrame", "/app/images/members-workspace-background.jpg");
     workspacePhoto.src = "/app/images/members-workspace-background.jpg";
     workspacePhoto.alt = "";
     workspacePhoto.setAttribute("aria-hidden", "true");
@@ -2074,7 +2231,6 @@ function createMembersScreenFrame() {
 
     const memberContent = document.createElement("div");
     memberContent.className = "member-content-stack";
-    memberContent.appendChild(memberAddContainer);
     memberContent.appendChild(memberScrollList);
     membersWorkspace.appendChild(memberContent);
 
@@ -2084,7 +2240,6 @@ function createMembersScreenFrame() {
         heading: heading,
         note: note,
         logo: logo,
-        memberAddContainer: memberAddContainer,
         memberScrollList: memberScrollList,
         membersWorkspace: membersWorkspace,
         memberContent: memberContent
@@ -2110,7 +2265,6 @@ function renderMembers(payload) {
     const screen = createMembersScreenFrame();
     const wrapper = screen.wrapper;
     const note = screen.note;
-    const memberAddContainer = screen.memberAddContainer;
     const memberScrollList = screen.memberScrollList;
     const membersWorkspace = screen.membersWorkspace;
     const memberContent = screen.memberContent;
@@ -2386,14 +2540,6 @@ function renderMembers(payload) {
             });
     }
 
-    function hideAddMemberForm() {
-        memberAddContainer.hidden = true;
-    }
-
-    function toggleAddMemberForm() {
-        memberAddContainer.hidden = !memberAddContainer.hidden;
-    }
-
     if (
         window.PluralBridge &&
         window.PluralBridge.members &&
@@ -2419,20 +2565,9 @@ function renderMembers(payload) {
         }
 
         wrapper.appendChild(window.PluralBridge.members.createMemberToolbar({
-            toggleAddMember: toggleAddMemberForm,
+            settingsButton: createMembersSettingsButton(),
             toggleSystemPanel: toggleSystemPanel,
             isSystemPanelOpen: showSystemsPanel
-        }));
-    }
-
-    if (
-        window.PluralBridge &&
-        window.PluralBridge.members &&
-        typeof window.PluralBridge.members.createMemberAddForm === "function"
-    ) {
-        memberAddContainer.appendChild(window.PluralBridge.members.createMemberAddForm({
-            refreshMembers: refreshMembersFromApi,
-            cancelAddMember: hideAddMemberForm
         }));
     }
 
@@ -2588,6 +2723,7 @@ function apiUrl(endpoint) {
 }
 
 async function fetchJson(endpoint) {
+  logUrl("fetchJson", apiUrl(endpoint), "GET");
   const response = await fetch(apiUrl(endpoint), {
     headers: {
       Accept: "application/json"
@@ -2672,12 +2808,79 @@ function clearPluralMapDisplay() {
     }
 }
 
+/**
+ * Finds the Members screen currently shown in the output.
+ * The Session screen is not a Members screen.
+ * @returns {HTMLElement|null} The visible Members list, or null.
+ */
+function mountedMembersView() {
+    if (!output) {
+        return null;
+    }
+
+    const view = output.querySelector(":scope > .member-list");
+    if (!view || view.classList.contains("session-screen") || !view.querySelector(".member-workspace")) {
+        return null;
+    }
+
+    return view;
+}
+
+/**
+ * Revokes avatar object URLs on the current output and releases the navigator context.
+ * A second call releases nothing when the context id is already gone.
+ * @returns {void}
+ */
+function releaseCurrentMembersView() {
+    window.PluralBridge.navigatorDemo?.unmount();
+    releaseMembersTreeDismiss();
+    revokeSurfaceBlobUrls(output);
+    clearPluralMapDisplay();
+}
+
+/**
+ * Revokes blob image URLs still attached to a Members or Session surface.
+ * @param {ParentNode|null} root The surface. A missing root does nothing.
+ * @returns {void}
+ */
+function revokeSurfaceBlobUrls(root) {
+    if (!root || typeof root.querySelectorAll !== "function" || typeof URL.revokeObjectURL !== "function") {
+        return;
+    }
+
+    root.querySelectorAll("img").forEach(function (image) {
+        const source = image.getAttribute("src") || "";
+        if (source.indexOf("blob:") === 0) {
+            URL.revokeObjectURL(source);
+        }
+    });
+}
+
+/**
+ * Removes the visible output after its blob URLs are revoked.
+ * @returns {void}
+ */
+function discardMembersSurfaces() {
+    window.PluralBridge.navigatorDemo?.unmount();
+    revokeSurfaceBlobUrls(output);
+    if (output) {
+        output.replaceChildren();
+    }
+}
+
 function showMembersWorkspace() {
     const membersUiState = getMembersUiState();
     membersUiState.pluralMapNavigator = true;
     setContractButtonState("members");
     setSessionButtonState(null);
-    clearPluralMapDisplay();
+
+    // Members is already showing. A second click does not mount or load again.
+    if (mountedMembersView()) {
+        updateSessionStatus();
+        return;
+    }
+
+    releaseCurrentMembersView();
     clearOutput();
 
     const screen = createMembersScreenFrame();
@@ -2692,7 +2895,6 @@ function showMembersWorkspace() {
     const tree = panel.querySelector(".member-systems-tree");
     screen.membersWorkspace.insertBefore(panel, screen.memberContent);
 
-    let systemsButton = null;
     let toolbar = null;
     if (
         window.PluralBridge &&
@@ -2717,31 +2919,7 @@ function showMembersWorkspace() {
                 membersUiState.systemPanelOpen = true;
             }
 
-            const visible = Boolean(
-                membersUiState.systemPanelPinned || membersUiState.systemPanelOpen
-            );
-            panel.hidden = !visible;
-            panel.classList.toggle("is-pinned", membersUiState.systemPanelPinned === true);
-            panel.classList.toggle("is-overlay", membersUiState.systemPanelPinned !== true);
-
-            const pinButton = panel.querySelector(".member-systems-pin-button");
-            if (pinButton) {
-                const pinned = membersUiState.systemPanelPinned === true;
-                pinButton.setAttribute("aria-pressed", String(pinned));
-                pinButton.setAttribute("aria-label", pinned ? "Unpin panel" : "Pin panel");
-                pinButton.title = pinned ? "Unpin panel" : "Pin panel";
-                const pinIcon = pinButton.querySelector(".member-systems-pin-icon");
-                if (pinIcon) {
-                    pinIcon.classList.toggle("is-unpinned", !pinned);
-                }
-            }
-
-            const membersApi = window.PluralBridge && window.PluralBridge.members
-                ? window.PluralBridge.members
-                : null;
-            if (systemsButton && membersApi && typeof membersApi.setTreeToggleVisible === "function") {
-                membersApi.setTreeToggleVisible(systemsButton, visible);
-            }
+            syncMembersTreePanel(panel, membersUiState);
 
             if (!treeWasVisible && navigatorView && typeof navigatorView.restoreHeldExpansion === "function") {
                 navigatorView.restoreHeldExpansion();
@@ -2759,6 +2937,7 @@ function showMembersWorkspace() {
         }
 
         toolbar = window.PluralBridge.members.createMemberToolbar({
+            settingsButton: createMembersSettingsButton(),
             toggleSystemPanel: toggleSystemPanel,
             toggleAddMember: function () {
                 openAddDialog("member");
@@ -2777,11 +2956,7 @@ function showMembersWorkspace() {
             },
             isSystemPanelOpen: membersUiState.systemPanelPinned || membersUiState.systemPanelOpen
         });
-        systemsButton = toolbar.querySelector(".member-toolbar-tree-toggle");
     }
-
-    screen.memberAddContainer.hidden = true;
-    screen.memberAddContainer.replaceChildren();
 
     screen.wrapper.appendChild(screen.header);
     if (toolbar) {
@@ -2790,6 +2965,51 @@ function showMembersWorkspace() {
     screen.wrapper.appendChild(screen.membersWorkspace);
     output.appendChild(screen.wrapper);
     updateSessionStatus();
+
+    releaseMembersTreeDismiss();
+    membersTreeDismissController = new AbortController();
+    const dismissSignal = membersTreeDismissController.signal;
+
+    /**
+     * Closes the tree when it is an unpinned overlay. A pinned panel stays in the row.
+     * @returns {void}
+     */
+    function closeUnpinnedTree() {
+        if (membersUiState.systemPanelPinned === true || membersUiState.systemPanelOpen !== true) {
+            return;
+        }
+
+        membersUiState.systemPanelOpen = false;
+        writeMembersUiStateToStorage(membersUiState);
+        syncMembersTreePanel(panel, membersUiState);
+    }
+
+    panel.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function" || !target.closest(".member-system-node-button")) {
+            return;
+        }
+
+        closeUnpinnedTree();
+    }, { signal: dismissSignal });
+
+    document.addEventListener("pointerdown", function (event) {
+        if (membersUiState.systemPanelPinned === true || panel.hidden) {
+            return;
+        }
+
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") {
+            return;
+        }
+
+        if (target.closest(".member-systems-panel") || target.closest(".member-toolbar-tree-toggle") ||
+            target.closest(".member-toolbar-settings") || target.closest(".member-tree-settings-dialog")) {
+            return;
+        }
+
+        closeUnpinnedTree();
+    }, { capture: true, signal: dismissSignal });
 
     const navigatorView = window.PluralBridge && window.PluralBridge.navigator
         ? window.PluralBridge.navigator
@@ -2813,6 +3033,7 @@ function showMembersWorkspace() {
 
 async function renderContract(key) {
   const endpointBuilder = endpointBuilders[key];
+  const generation = ++contractRenderGeneration;
 
   setContractButtonState(key);
   setSessionButtonState(null);
@@ -2822,7 +3043,15 @@ async function renderContract(key) {
       return;
   }
 
-  clearPluralMapDisplay();
+  // Leaving Members releases its context. Session and every other contract start from an empty output.
+  releaseCurrentMembersView();
+
+  if (key === "navigatorDemo") {
+    clearOutput();
+    window.PluralBridge.navigatorDemo.render(output);
+    updateSessionStatus();
+    return;
+  }
 
   if (!endpointBuilder) {
     renderPayload({
@@ -2847,6 +3076,10 @@ async function renderContract(key) {
   try {
       const endpoint = await endpointBuilder();
       const payload = await fetchJson(endpoint);
+
+      if (generation !== contractRenderGeneration) {
+          return;
+      }
 
       if (key === "me") {
           renderMe(payload);
@@ -2874,6 +3107,10 @@ async function renderContract(key) {
           renderPayload(payload);
       }
   } catch (error) {
+    if (generation !== contractRenderGeneration) {
+      return;
+    }
+
     renderPayload({
       phase: "Phase 2B",
       canWrite: false,
@@ -2896,35 +3133,44 @@ function renderFrozenSessionAction(action) {
 }
 
 async function logout() {
+  // A Session or Members response still in flight must not paint after this click.
+  contractRenderGeneration += 1;
+
   const membersApi = window.PluralBridge && window.PluralBridge.members
     ? window.PluralBridge.members
     : null;
   if (membersApi && typeof membersApi.closeAddMemberDialog === "function") {
     membersApi.closeAddMemberDialog();
   }
+  if (membersApi && typeof membersApi.releaseHeldAccountMemory === "function") {
+    membersApi.releaseHeldAccountMemory();
+  }
+
   const navigatorView = window.PluralBridge && window.PluralBridge.navigator
     ? window.PluralBridge.navigator
     : null;
-  if (navigatorView && typeof navigatorView.releaseWorkspaceContext === "function") {
-    try {
-      await navigatorView.releaseWorkspaceContext();
-    } catch (releaseError) {
-      // Sign-out continues when context release fails.
-    }
-  }
+  // Revoke while the card images are still in the document. Clear then aborts reads and releases the context.
+  revokeSurfaceBlobUrls(output);
   clearPluralMapDisplay();
+  if (navigatorView && typeof navigatorView.forgetSignedInNavigation === "function") {
+    navigatorView.forgetSignedInNavigation();
+  }
+  discardMembersSurfaces();
 
   try {
+    logUrl("logout", "/logout", "POST");
     const response = await fetch("/logout", {
       method: "POST",
       credentials: "same-origin"
     });
 
     if (response.redirected) {
+      logUrl("logout", response.url);
       window.location.href = response.url;
       return;
     }
 
+    logUrl("logout", "/login");
     window.location.href = "/login";
   } catch (error) {
     renderPayload({
@@ -2951,7 +3197,7 @@ document.addEventListener("click", function (event) {
         : null;
 
     if (placeholderButton) {
-        clearPluralMapDisplay();
+        releaseCurrentMembersView();
 
         const placeholderRoute = placeholderButton.dataset.shellPlaceholder || "";
         const accountScreens =

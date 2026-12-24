@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
@@ -63,30 +63,41 @@ internal static class AccountTestDatabase
 					SELECT AccountId
 					FROM @RuntimeAccounts
 				)
-				OR memberAudit.SystemId IN
+				OR memberAudit.AnchorObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, memberAudit.AnchorObjectId) IN
 				(
 					SELECT SystemId
 					FROM @RuntimeSystems
 				);
+
+			DECLARE @RuntimeMembers TABLE (MemberId uniqueidentifier NOT NULL PRIMARY KEY);
+			INSERT INTO @RuntimeMembers (MemberId)
+			SELECT DISTINCT TRY_CONVERT(uniqueidentifier, p.ChildObjectId)
+			FROM dbo.pb_account_object_placements AS p
+			WHERE p.ParentObjectType = N'system' AND p.ChildObjectType = N'member'
+			  AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN (SELECT SystemId FROM @RuntimeSystems)
+			  AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) IS NOT NULL;
+
+			DELETE p FROM dbo.pb_account_object_placements AS p
+			WHERE p.AccountId IN (SELECT AccountId FROM @RuntimeAccounts)
+			   OR (p.ParentObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN (SELECT SystemId FROM @RuntimeSystems));
 
 			DELETE members
 			FROM dbo.pb_members AS members
-			WHERE members.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
+			WHERE members.MemberId IN (SELECT MemberId FROM @RuntimeMembers)
+			  AND NOT EXISTS (SELECT 1 FROM dbo.pb_account_object_placements AS p
+			                  WHERE p.ChildObjectType = N'member'
+			                    AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = members.MemberId);
 
 			DELETE membershipRoles
-			FROM dbo.pb_system_membership_roles AS membershipRoles
-			INNER JOIN dbo.pb_system_memberships AS memberships
-				ON memberships.SystemMembershipId = membershipRoles.SystemMembershipId
+			FROM dbo.pb_object_membership_roles AS membershipRoles
+			INNER JOIN dbo.pb_object_memberships AS memberships
+				ON memberships.ObjectMembershipId = membershipRoles.ObjectMembershipId
 			WHERE memberships.AccountId IN
 				(
 					SELECT AccountId
 					FROM @RuntimeAccounts
 				)
-				OR memberships.SystemId IN
+				OR memberships.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, memberships.ObjectId) IN
 				(
 					SELECT SystemId
 					FROM @RuntimeSystems
@@ -100,31 +111,9 @@ internal static class AccountTestDatabase
 					FROM @RuntimeAccounts
 				);
 
-			DELETE memberships
-			FROM dbo.pb_system_memberships AS memberships
-			WHERE memberships.AccountId IN
-				(
-					SELECT AccountId
-					FROM @RuntimeAccounts
-				)
-				OR memberships.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
 
-			DELETE relationships
-			FROM dbo.pb_system_relationships AS relationships
-			WHERE relationships.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				)
-				OR relationships.ParentSystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
+
+
 
 			DELETE systems
 			FROM dbo.pb_systems AS systems
@@ -235,26 +224,11 @@ internal static class AccountTestDatabase
 
 			DECLARE @CreatedAtUtc datetime2(3) = SYSUTCDATETIME();
 
-			INSERT INTO dbo.pb_system_memberships
-			(
-				SystemMembershipId,
-				AccountId,
-				SystemId,
-				MembershipStatusId,
-				CreatedAtUtc
-			)
-			VALUES
-			(
-				@SystemMembershipId,
-				@AccountId,
-				@SystemId,
-				@ActiveMembershipStatusId,
-				@CreatedAtUtc
-			);
+
 
 			INSERT INTO dbo.pb_object_memberships
 			(
-				AccountId,
+				ObjectMembershipId, AccountId,
 				ObjectType,
 				ObjectId,
 				MembershipStatusId,
@@ -262,16 +236,16 @@ internal static class AccountTestDatabase
 			)
 			VALUES
 			(
-				@AccountId,
+				@SystemMembershipId, @AccountId,
 				N'system',
 				CONVERT(nvarchar(128), @SystemId),
 				@ActiveMembershipStatusId,
 				@CreatedAtUtc
 			);
 
-			INSERT INTO dbo.pb_system_membership_roles
+			INSERT INTO dbo.pb_object_membership_roles
 			(
-				SystemMembershipId,
+				ObjectMembershipId,
 				RoleId
 			)
 			VALUES
@@ -280,18 +254,14 @@ internal static class AccountTestDatabase
 				@MembershipRoleId
 			);
 
-			INSERT INTO dbo.pb_members
-			(
-				MemberId,
-				SystemId,
-				DisplayName
-			)
+			INSERT INTO dbo.pb_members (MemberId, DisplayName)
+			VALUES (@MemberId, @MemberDisplayName);
+
+			INSERT INTO dbo.pb_account_object_placements
+			    (AccountId, ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, CreatedAtUtc)
 			VALUES
-			(
-				@MemberId,
-				@SystemId,
-				@MemberDisplayName
-			);
+			    (@AccountId, N'system', CONVERT(nvarchar(36), @SystemId), N'member',
+			     CONVERT(nvarchar(36), @MemberId), @CreatedAtUtc);
 			""";
 
 		await using var command = new SqlCommand(sql, connection);

@@ -49,23 +49,39 @@
 	}
 }
 
-/* One bar inside each avatar that is waiting. It reuses the motion above and does not change the placeholder size.
-   The list bar under a member page is a different element. */
-.member-avatar-load {
-	position: absolute;
-	right: 3px;
-	bottom: 3px;
-	left: 3px;
-	z-index: 1;
-	height: 4px;
-	margin-top: 0;
-	pointer-events: none;
-}
-
 .member-systems-tree .member-system-node-button:focus-visible,
-.member-systems-tree .member-system-tree-toggle:focus-visible {
+.member-systems-tree .member-system-tree-toggle:focus-visible,
+.member-systems-tree .navigator-anchor-edit-link:focus-visible {
 	outline: 2px solid var(--pb-accent);
 	outline-offset: 2px;
+}
+
+/* Selected anchor only: use the label column on a second grid row.
+   Align below the label text, after the button padding, icon and gap. */
+.member-systems-panel .navigator-anchor-edit-link {
+	grid-column: 2;
+	justify-self: start;
+	margin: 0 0 0 calc(1px + 0.28rem + 20px + 0.35rem);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--pb-accent);
+	font: inherit;
+	font-size: 0.82rem;
+	font-weight: 400;
+	line-height: 1.15;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* The later selected rule keeps the resting highlight. Hover shifts that same fill by 12 percent. */
+.member-systems-panel .member-systems-tree .member-system-node-button.is-active:hover {
+	background: color-mix(in srgb, var(--pb-accent-22) 88%, white);
+	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-systems-panel .member-systems-tree .member-system-node-button.is-active:hover {
+	background: color-mix(in srgb, var(--pb-accent-22) 88%, black);
 }
 
 /* Heading color and size are specific to the navigator. The divider stops 8px before the expand button. */
@@ -141,10 +157,14 @@
 	height: 100%;
 }
 
+/* The anchor above the card list uses the same regular navigation type. */
 .member-map-detail .output-heading {
 	flex: 0 0 auto;
 	margin: 0;
-	font-size: 1.15rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-detail-body {

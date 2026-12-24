@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Data;
@@ -38,18 +38,16 @@ internal static class MemberWriteAuditWriter
 		command.CommandText = @"
 INSERT INTO dbo.pb_member_write_audit
 (
-    SystemId,
     AccountId,
-    SystemMembershipId,
+    AnchorObjectType, AnchorObjectId,
     MemberId,
     Operation,
     RequestTraceId
 )
 VALUES
 (
-    @SystemId,
     @AccountId,
-    @SystemMembershipId,
+    N'system', CONVERT(nvarchar(36), @SystemId),
     @MemberId,
     @Operation,
     @RequestTraceId
@@ -57,7 +55,7 @@ VALUES
 
 		AddGuidParameter(command, "@SystemId", input.SystemId);
 		AddGuidParameter(command, "@AccountId", input.AccountId);
-		AddNullableGuidParameter(command, "@SystemMembershipId", input.SystemMembershipId);
+		
 		AddGuidParameter(command, "@MemberId", input.MemberId);
 		AddStringParameter(command, "@Operation", input.Operation, 32);
 		AddNullableStringParameter(command, "@RequestTraceId", input.RequestTraceId, 100);

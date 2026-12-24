@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Account;
 
@@ -11,6 +12,7 @@ public sealed partial class AccountService
 			ForgotUsernameRequest request,
 			CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Username recovery is account-enumeration resistant. Unknown email addresses receive the

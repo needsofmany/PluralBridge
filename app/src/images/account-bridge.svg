@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 20" fill="none">
+	<!-- Account header mark. One filled suspension bridge in the light-theme primary blue. The towers are flat-topped and continue into footings below the deck. -->
+	<g fill="#1e4f96">
+		<path d="M7.6 2.6h2.6V14.8H11.4v2.8H6.4V14.8H7.6Z" />
+		<path d="M25.8 2.6h2.6V14.8h1.2v2.8h-5V14.8h1.2Z" />
+		<path d="M0.6 11.5h34.8v1.9H0.6Z" />
+		<path d="M13.3 8.1h0.8V11.5h-0.8Z" />
+		<path d="M17.6 10.2h0.8V11.5h-0.8Z" />
+		<path d="M21.9 8.1h0.8V11.5h-0.8Z" />
+	</g>
+	<path d="M0.8 12.2C4.4 12.2 6.4 2.7 8.9 2.7 12.4 2.7 14.8 10.5 18 10.5 21.2 10.5 23.6 2.7 27.1 2.7 29.6 2.7 31.6 12.2 35.2 12.2" fill="none" stroke="#1e4f96" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

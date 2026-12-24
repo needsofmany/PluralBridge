@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Member Notes leave-guard checks</title></head>
+<body><pre id="result">RUNNING</pre><iframe id="fixture" title="Member-card test fixture" src="member-change-tracking.test.html" style="width:100%;height:850px;border:0"></iframe>
+<script>
+(async function () {
+    const frame = document.getElementById('fixture');
+    const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+    const check = (value, message) => { if (!value) throw new Error(message); };
+    let w, d, card;
+    try {
+        while (!frame.contentWindow?.PluralBridge?.createMemberAccordion || frame.contentDocument.querySelector('#result')?.textContent === 'RUNNING') await tick();
+        w = frame.contentWindow; d = frame.contentDocument;
+        check(d.querySelector('#result').textContent === 'PASS', 'Existing member-card scenarios');
+        const changes = w.PluralBridge.changeTracking;
+        d.querySelectorAll('.member-card').forEach(item => { changes.restore(item); item.remove(); });
+        w.PluralBridge.memberNotes.releaseHeldMemory();
+        let account = 'test-account-a', profileCalls = 0, noteCalls = 0, failNote = false, noteSequence = 0;
+        w.PluralBridge.navigator = { getAccountId: () => account };
+        function mount() {
+            if (card) { changes.restore(card); card.remove(); }
+            card = w.PluralBridge.createMemberAccordion({ memberId: 'dddddddd-dddd-dddd-dddd-dddddddddddd', displayName: 'Original', description: 'Plain description' }, {
+                allowProfileEditing: true, previewHeader: true,
+                saveProfile: async request => {
+                    profileCalls++;
+                    return { saved: true, persisted: true, profile: { displayName: request.displayName, pronouns: request.pronouns, description: request.description, color: 'navy' } };
+                },
+                saveNote: async note => {
+                    noteCalls++;
+                    if (failNote) throw new Error('Note acceptance failed.');
+                    return { ...note, id: note.id || 'test-note-' + (++noteSequence), persisted: false };
+                }
+            });
+            card.open = true; d.body.prepend(card);
+        }
+        function tab(name) { [...card.querySelectorAll('[role=tab]')].find(item => item.textContent === name).click(); }
+        function title(value) { const input = card.querySelector('.notes-title-input'); input.value = value; input.dispatchEvent(new w.Event('input', { bubbles: true })); }
+        function add(value, body) {
+            tab('Notes'); card.querySelector('.notes-add').click();
+            if (value) title(value);
+            if (body) card.querySelector('.notes-rich-editor').editor.commands.insertContent(body);
+        }
+        async function leave(choice) {
+            let navigated = false;
+            const result = changes.requestLeave(() => { navigated = true; });
+            await tick(); await tick();
+            const dialog = d.querySelector('.member-change-dialog');
+            check(dialog.open && dialog.querySelector('.member-change-summary').textContent.includes('Notes'), 'Guard identifies Notes');
+            const button = [...dialog.querySelectorAll('button')].find(item => item.textContent === choice);
+            button.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true })); button.click();
+            return { result, navigated: () => navigated, dialog };
+        }
+        for (const theme of ['light', 'dark']) {
+            d.documentElement.dataset.theme = theme;
+            mount(); add('', ''); check(!changes.dirty(card), 'Opening blank Notes is clean');
+            const composer = card.querySelector('.notes-editor-frame');
+            check(composer.matches('[data-change-control][data-change-name="Notes"]'), 'Visible composer is the Notes tracking boundary');
+            check(!card.querySelector('.member-card-notes-pane').hasAttribute('data-change-control'), 'Tab panel has no duplicate tracking boundary');
+            title('Draft'); check(changes.names(card).join(',') === 'Notes', 'Notes are one semantic changed field');
+            check(composer.classList.contains('pb-control-modified'), 'Title edits mark the composer');
+            check(w.getComputedStyle(composer).boxShadow.includes('220, 38, 38'), 'Composer uses the shared red modified frame');
+            const permission = card.querySelector('[data-change-name="Permissions"]');
+            permission.value = 'Editor'; permission.dispatchEvent(new w.Event('change', { bubbles: true })); permission.focus();
+            check(card.querySelector('.notes-rich-editor').isContentEditable && !composer.hidden, 'Changing Permissions keeps the Notes draft open');
+            check(card.querySelector('.notes-title-input').value === 'Draft' && changes.names(card).includes('Permissions'), 'Permissions and Notes remain separately tracked');
+            check(w.getComputedStyle(composer).boxShadow.includes('220, 38, 38'), 'Notes frame stays red when another control has focus');
+            card.querySelector('.member-profile-cancel-button').click();
+            check(!changes.dirty(card) && composer.hidden, 'Shared Cancel restores Permissions and Notes together');
+            add('Draft', '');
+            title(''); check(!composer.classList.contains('pb-control-modified'), 'Reverting title removes the modified frame');
+            const bodyEditor = card.querySelector('.notes-rich-editor').editor;
+            bodyEditor.commands.insertContent('Body-only draft');
+            check(composer.classList.contains('pb-control-modified'), 'Body-only edits mark the same composer');
+            bodyEditor.commands.setContent('');
+            check(!composer.classList.contains('pb-control-modified'), 'Reverting body removes the modified frame');
+            title('Draft');
+            tab('Profile'); check(!card.querySelector('.member-profile-save-button').disabled, 'Hidden Notes keep card Save enabled');
+            let attempt = await leave('Keep editing'); check(await attempt.result === false && !attempt.navigated(), 'Keep Editing cancels navigation');
+            check(changes.dirty(card), 'Keep Editing preserves draft');
+            attempt = await leave('Discard changes'); check(await attempt.result === true && !changes.dirty(card), 'Discard restores Notes and continues');
+            add('Complete title', 'Body');
+            const row = [...card.querySelectorAll('.member-profile-field-row')].find(item => item.querySelector('.member-profile-field-label').textContent === 'Name');
+            tab('Profile'); row.querySelector('button').click();
+            const input = row.querySelector('input'); input.value = 'Changed'; input.dispatchEvent(new w.Event('input', { bubbles: true })); input.blur();
+            check(changes.names(card).includes('Name') && changes.names(card).includes('Notes'), 'Card tracks both tabs');
+            const beforeProfile = profileCalls, beforeNote = noteCalls;
+            attempt = await leave('Save changes'); check(await attempt.result === true, 'Guard Save continues after acceptance');
+            check(profileCalls === beforeProfile + 1 && noteCalls === beforeNote + 1 && !changes.dirty(card), 'One card-wide Save accepts both groups');
+            tab('Notes'); card.querySelector('.notes-pencil').click(); title('Rejected title'); failNote = true;
+            attempt = await leave('Save changes'); await tick();
+            check(attempt.dialog.open && changes.dirty(card) && !attempt.navigated(), 'Failed Notes save blocks leaving');
+            check(attempt.dialog.querySelector('.member-change-status').textContent.includes('Note acceptance failed'), 'Failed save reports its error');
+            const keep = [...attempt.dialog.querySelectorAll('button')].find(item => item.textContent === 'Keep editing');
+            keep.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true })); keep.click(); await attempt.result;
+            failNote = false; card.querySelector('.member-profile-cancel-button').click();
+            check(!changes.dirty(card), 'Shared Cancel clears the remaining draft');
+            add('Unsaved', ''); const warning = new w.Event('beforeunload', { cancelable: true }); w.dispatchEvent(warning);
+            check(warning.defaultPrevented, 'Dirty card requests the reload warning');
+            changes.restore(card); const clean = new w.Event('beforeunload', { cancelable: true }); w.dispatchEvent(clean);
+            check(!clean.defaultPrevented, 'Clean card clears the reload warning');
+        }
+        mount(); tab('Notes'); check(card.querySelector('.notes-list').options[0].textContent === 'Complete title', 'Accepted Notes survive remount');
+        account = 'test-account-b'; mount(); tab('Notes'); check(card.querySelector('.notes-list').options[0].textContent === 'No notes yet', 'Accounts have separate accepted Notes');
+        w.PluralBridge.memberNotes.releaseHeldMemory(); account = 'test-account-a'; mount(); tab('Notes');
+        check(card.querySelector('.notes-list').options[0].textContent === 'No notes yet', 'Release clears the session cache');
+        document.getElementById('result').textContent = 'PASS';
+    } catch (error) { document.getElementById('result').textContent = 'FAIL\n' + error.stack; }
+    finally { if (card) { w.PluralBridge.changeTracking.restore(card); card.remove(); } }
+}());
+</script></body></html>
