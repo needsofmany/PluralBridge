@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using PluralBridge.Api.Account;
 using PluralBridge.Api.Controllers;
+using System.Security.Claims;
 using PluralBridge.Api.Workspace;
 
 namespace PluralBridge.Api.Tests;
@@ -173,6 +175,38 @@ public sealed class WorkspaceSeedResultContractTests
 		Assert.Equal(2, CountOf(source, "N'member.edit', N'succeeded', N'none',"));
 		Assert.Contains("@Operation, N'succeeded', N'none',", writer, StringComparison.Ordinal);
 		Assert.Contains("N'system', CONVERT(nvarchar(36), @SystemId)", writer, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void MemberEditAndFronting_PersistAuthenticatedSessionId()
+	{
+		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
+		var controller = File.ReadAllText(ControllerFile("MeController.cs"));
+		var save = MethodBody(source, "internal static async Task<SavedProfile> ExecuteAsync(");
+		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
+		foreach (var method in new[] { save, fronting })
+		{
+			Assert.Contains("Guid? sessionId = null", method, StringComparison.Ordinal);
+			Assert.Contains("SessionId,", method, StringComparison.Ordinal);
+			Assert.Contains("@SessionId,", method, StringComparison.Ordinal);
+			Assert.Contains("command.Parameters.Add(\"@SessionId\", SqlDbType.UniqueIdentifier).Value = (object?)sessionId ?? DBNull.Value;", method, StringComparison.Ordinal);
+		}
+		foreach (var name in new[] { "ExecuteAsync", "ApplyFrontingAsync" })
+		{
+			var start = controller.IndexOf("AnchorMemberProfileSave." + name + "(", StringComparison.Ordinal);
+			Assert.True(start >= 0);
+			var end = controller.IndexOf(");", start, StringComparison.Ordinal);
+			Assert.True(end > start);
+			Assert.Contains("sessionId: AccountSessionClaims.ReadSessionId(User)", controller[start..end], StringComparison.Ordinal);
+		}
+		var sessionId = Guid.NewGuid();
+		ClaimsPrincipal Principal(string value, string? authType = "test") =>
+			new(new ClaimsIdentity(new[] { new Claim(AccountSessionClaims.SessionId, value) }, authType));
+		Assert.Equal(sessionId, AccountSessionClaims.ReadSessionId(Principal(sessionId.ToString("D"))));
+		Assert.Null(AccountSessionClaims.ReadSessionId(Principal(Guid.Empty.ToString("D"))));
+		Assert.Null(AccountSessionClaims.ReadSessionId(Principal("invalid")));
+		Assert.Null(AccountSessionClaims.ReadSessionId(Principal(sessionId.ToString("D"), null)));
+		Assert.Null(AccountSessionClaims.ReadSessionId(new ClaimsPrincipal(new ClaimsIdentity())));
 	}
 
 	private static void AssertCaptured(string sql)

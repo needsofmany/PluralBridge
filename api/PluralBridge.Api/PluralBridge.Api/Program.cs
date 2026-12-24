@@ -448,7 +448,10 @@ app.MapPost(Globals.browserLoginRoute, async (
 			loginResponse.Account.AccountId.ToString()),
 		new(
 			ClaimTypes.Name,
-			loginResponse.Account.Username)
+			loginResponse.Account.Username),
+		new(
+			AccountSessionClaims.SessionId,
+			loginResponse.SessionId.ToString("D"))
 	};
 
 	var identity = new ClaimsIdentity(
@@ -465,7 +468,10 @@ app.MapPost(Globals.browserLoginRoute, async (
 });
 
 // add logout endpoint
-app.MapPost(Globals.browserLogoutRoute, async (HttpContext context) =>
+app.MapPost(Globals.browserLogoutRoute, async (
+	HttpContext context,
+	IAccountAuditWriter auditWriter,
+	CancellationToken cancellationToken) =>
 {
 	Guid? accountId = null;
 	var accountValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -474,10 +480,39 @@ app.MapPost(Globals.browserLogoutRoute, async (HttpContext context) =>
 		accountId = parsedAccountId;
 	}
 
+	Guid? sessionId = Guid.TryParse(context.User.FindFirstValue(AccountSessionClaims.SessionId), out var parsedSessionId)
+		&& parsedSessionId != Guid.Empty
+		? parsedSessionId
+		: null;
+
 	var signOutWatch = Stopwatch.StartNew();
 	await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 	signOutWatch.Stop();
 	PluralBridge.Api.Account.AccountWorkflowLog.WriteSignOut(context.TraceIdentifier, accountId, signOutWatch.Elapsed);
+
+	// Record the completed sign-out using the identity captured before clearing the cookie.
+	// A storage failure must not prevent a user from signing out.
+	try
+	{
+		await auditWriter.WriteAsync(
+			new AccountAuditCommand(
+				AccountAuditEvents.LogoutSucceeded,
+				AccountOutcomes.Succeeded,
+				AccountReasonCodes.None,
+				accountId,
+				accountId,
+				null,
+				null,
+				context.TraceIdentifier,
+				"api",
+				"logout",
+				null) { SessionId = sessionId },
+			cancellationToken);
+	}
+	catch (Exception exception)
+	{
+		app.Logger.LogError(exception, "Logout audit write failed.");
+	}
 
 	return Results.Redirect(Globals.browserLoginRoute);
 }).RequireAuthorization();
