@@ -459,6 +459,21 @@
     if (!ensureCurrent()) return null;
     dialog.showModal();
     find(".cancel").focus();
+
+    // The dialog and stylesheet must be visible before measuring the selected row.
+    // Scroll only the destination tree, leaving dialog focus and outer scrolling unchanged.
+    const tree = find(".tree");
+    const selectedAnchor = tree.querySelector('.anchor[aria-selected="true"]');
+    if (selectedAnchor) {
+      const rowRect = selectedAnchor.closest(".tree-row").getBoundingClientRect();
+      const treeTop = tree.getBoundingClientRect().top + tree.clientTop;
+      const treeBottom = treeTop + tree.clientHeight;
+      if (rowRect.top < treeTop) {
+        tree.scrollTop += Math.floor(rowRect.top - treeTop);
+      } else if (rowRect.bottom > treeBottom) {
+        tree.scrollTop += Math.ceil(rowRect.bottom - treeBottom);
+      }
+    }
     measureDescription();
     return {
       element: host, dialog, root, destroy,
