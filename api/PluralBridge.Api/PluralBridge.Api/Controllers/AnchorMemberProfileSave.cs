@@ -1021,97 +1021,17 @@ internal static partial class AnchorMemberProfileSave
 		string? requestTraceId,
 		CancellationToken cancellationToken)
 	{
-		// Lock the selected access membership and require this member under that anchor before an interval changes.
-		const string sql = """
-			SET NOCOUNT ON;
-			SET XACT_ABORT ON;
-
-			DECLARE @MembershipCount int;
-			DECLARE @ObjectMembershipId uniqueidentifier;
-			DECLARE @StatusName nvarchar(64);
-			DECLARE @StatusIsActive bit;
-			DECLARE @MemberExists int = 0;
-			DECLARE @MemberSystemId uniqueidentifier;
-
-			SELECT
-			    @MembershipCount = COUNT(*),
-			    @ObjectMembershipId = MIN(om.ObjectMembershipId)
-			FROM dbo.pb_object_memberships AS om WITH (UPDLOCK, HOLDLOCK)
-			WHERE om.AccountId = @AccountId
-			  AND om.ObjectType COLLATE Latin1_General_100_BIN2
-			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			  AND TRY_CONVERT(uniqueidentifier, om.ObjectId) = @AnchorObjectId;
-
-			IF @MembershipCount = 0
-			    THROW 51011, 'No access membership exists for this account on the selected anchor.', 1;
-			IF @MembershipCount > 1
-			    THROW 51012, 'More than one access membership matches this account and anchor.', 1;
-
-			SELECT
-			    @StatusName = s.StatusName,
-			    @StatusIsActive = s.IsActive
-			FROM dbo.pb_object_memberships AS om
-			LEFT JOIN dbo.pb_system_membership_statuses AS s
-			    ON s.MembershipStatusId = om.MembershipStatusId
-			WHERE om.ObjectMembershipId = @ObjectMembershipId;
-
-			IF @StatusName IS NULL OR @StatusName <> N'Active' OR @StatusIsActive IS NULL OR @StatusIsActive <> 1
-			    THROW 51013, 'The access membership for this account on the selected anchor is not active.', 1;
-
-			SELECT @MemberExists = 1, @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
-
-			IF @MemberExists = 0
-			    THROW 51015, 'The member was not found.', 1;
-
-			IF OBJECT_ID(N'dbo.pb_front_history', N'U') IS NULL
-			    THROW 51019, 'Fronting storage is not installed.', 1;
-
-			""" + SeedRowsDeclarationSql + SeedResultCaptureSql + """
-			EXEC dbo.pb_show_tree_step5_topology_walker @AccountId = @AccountId;
-			""" + ExpansionRowsDeclarationSql + ExpansionResultCaptureSql + """
-
-			IF NOT EXISTS
-			(
-			    SELECT 1
-			    FROM #GraphEdges AS ge
-			    WHERE ge.ParentObjectType COLLATE Latin1_General_100_BIN2
-			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
-			      AND ge.ParentObjectId = @AnchorObjectId
-			      AND ge.ChildObjectType = N'member'
-			      AND ge.ChildObjectId = @MemberId
-			)
-			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
-			""";
-
-		await using (var prepare = new SqlCommand(sql, connection, transaction))
-		{
-			prepare.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
-			prepare.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-			prepare.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchorObjectType;
-			prepare.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
-			await prepare.ExecuteNonQueryAsync(cancellationToken);
-		}
-
-		await AnchorWriteAuthorization.RequireAsync(
-			connection,
-			transaction,
-			accountId,
-			anchorObjectType,
-			anchorObjectId,
-			branch,
-			cancellationToken);
+		// Use exactly the same locked canonical placement and branch gate as profile Save.
+		await RequireMemberWriteAsync(connection, transaction, accountId, memberId,
+			anchorObjectType, anchorObjectId, branch, cancellationToken);
 
 		// An unchanged fronting state still audits the attempt, but it does not insert or close an interval.
 		const string writeSql = """
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
 
-			DECLARE @MemberSystemId uniqueidentifier;
-			SELECT @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
+			IF OBJECT_ID(N'dbo.pb_front_history', N'U') IS NULL
+			    THROW 51019, 'Fronting storage is not installed.', 1;
 
 			DECLARE @OpenCount int;
 			SELECT @OpenCount = COUNT(*)
@@ -1127,7 +1047,6 @@ internal static partial class AnchorMemberProfileSave
 			BEGIN
 			    INSERT INTO dbo.pb_front_history
 			    (
-			        SystemId,
 			        AnchorObjectType,
 			        AnchorObjectId,
 			        MemberId,
@@ -1140,10 +1059,6 @@ internal static partial class AnchorMemberProfileSave
 			    )
 			    VALUES
 			    (
-			        CASE
-			            WHEN @AnchorObjectType = N'system' THEN @AnchorObjectId
-			            ELSE @MemberSystemId
-			        END,
 			        @AnchorObjectType,
 			        CONVERT(nvarchar(36), @AnchorObjectId),
 			        @MemberId,
@@ -1170,9 +1085,7 @@ internal static partial class AnchorMemberProfileSave
 
 			INSERT INTO dbo.pb_member_write_audit
 			(
-			    SystemId,
 			    AccountId,
-			    SystemMembershipId,
 			    MemberId,
 			    Operation,
 			    RequestTraceId,
@@ -1181,9 +1094,7 @@ internal static partial class AnchorMemberProfileSave
 			)
 			VALUES
 			(
-			    @MemberSystemId,
 			    @AccountId,
-			    NULL,
 			    @MemberId,
 			    N'member.edit',
 			    @RequestTraceId,

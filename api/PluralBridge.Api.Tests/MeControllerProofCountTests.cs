@@ -22,6 +22,9 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("om.AccountId = @AccountId", method, StringComparison.Ordinal);
 		Assert.Contains("s.StatusName = N'Active'", method, StringComparison.Ordinal);
 		Assert.Contains("COUNT_BIG(DISTINCT anchorId.ObjectId)", method, StringComparison.Ordinal);
+		Assert.Contains("INNER JOIN dbo.pb_account_object_placements AS p", method, StringComparison.Ordinal);
+		Assert.Contains("p.AccountId = @AccountId", method, StringComparison.Ordinal);
+		Assert.DoesNotContain("m.SystemId", method, StringComparison.Ordinal);
 		Assert.Contains("FROM dbo.pb_group_members AS gm", method, StringComparison.Ordinal);
 		Assert.Contains("FROM dbo.pb_place_members AS pm", method, StringComparison.Ordinal);
 		Assert.Contains("UNION", method, StringComparison.Ordinal);

@@ -190,7 +190,16 @@ BEGIN
         N'system-member'
     FROM (SELECT DISTINCT wt.ObjectId FROM @SrcWalkTopology wt WHERE wt.ObjectType = N'system') s
     JOIN dbo.pb_members m
-      ON m.SystemId = s.ObjectId
+      ON EXISTS
+      (
+          SELECT 1
+          FROM dbo.pb_account_object_placements AS p
+          WHERE p.AccountId = @AccountId
+            AND p.ParentObjectType = N'system'
+            AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = s.ObjectId
+            AND p.ChildObjectType = N'member'
+            AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+      )
     WHERE NOT EXISTS
     (
         SELECT 1

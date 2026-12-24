@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
@@ -69,13 +69,24 @@ internal static class AccountTestDatabase
 					FROM @RuntimeSystems
 				);
 
+			DECLARE @RuntimeMembers TABLE (MemberId uniqueidentifier NOT NULL PRIMARY KEY);
+			INSERT INTO @RuntimeMembers (MemberId)
+			SELECT DISTINCT TRY_CONVERT(uniqueidentifier, p.ChildObjectId)
+			FROM dbo.pb_account_object_placements AS p
+			WHERE p.ParentObjectType = N'system' AND p.ChildObjectType = N'member'
+			  AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN (SELECT SystemId FROM @RuntimeSystems)
+			  AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) IS NOT NULL;
+
+			DELETE p FROM dbo.pb_account_object_placements AS p
+			WHERE p.AccountId IN (SELECT AccountId FROM @RuntimeAccounts)
+			   OR (p.ParentObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN (SELECT SystemId FROM @RuntimeSystems));
+
 			DELETE members
 			FROM dbo.pb_members AS members
-			WHERE members.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
+			WHERE members.MemberId IN (SELECT MemberId FROM @RuntimeMembers)
+			  AND NOT EXISTS (SELECT 1 FROM dbo.pb_account_object_placements AS p
+			                  WHERE p.ChildObjectType = N'member'
+			                    AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = members.MemberId);
 
 			DELETE membershipRoles
 			FROM dbo.pb_system_membership_roles AS membershipRoles
@@ -280,18 +291,14 @@ internal static class AccountTestDatabase
 				@MembershipRoleId
 			);
 
-			INSERT INTO dbo.pb_members
-			(
-				MemberId,
-				SystemId,
-				DisplayName
-			)
+			INSERT INTO dbo.pb_members (MemberId, DisplayName)
+			VALUES (@MemberId, @MemberDisplayName);
+
+			INSERT INTO dbo.pb_account_object_placements
+			    (AccountId, ParentObjectType, ParentObjectId, ChildObjectType, ChildObjectId, CreatedAtUtc)
 			VALUES
-			(
-				@MemberId,
-				@SystemId,
-				@MemberDisplayName
-			);
+			    (@AccountId, N'system', CONVERT(nvarchar(36), @SystemId), N'member',
+			     CONVERT(nvarchar(36), @MemberId), @CreatedAtUtc);
 			""";
 
 		await using var command = new SqlCommand(sql, connection);

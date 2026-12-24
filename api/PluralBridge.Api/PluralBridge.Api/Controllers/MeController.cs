@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.AspNetCore.Authorization;
@@ -913,7 +913,6 @@ public sealed class MeController(
 			AnchorMemberProfileSave.FrontingStorageMissing => "Fronting storage is not installed.",
 			AnchorMemberProfileSave.DuplicateOpenFront => "This member has more than one open fronting interval.",
 			208 => "Visibility and Permissions storage is not installed.",
-			515 => "Fronting cannot be saved for a systemless member until pb_front_history.SystemId allows NULL.",
 			_ => null
 		};
 
@@ -933,7 +932,6 @@ public sealed class MeController(
 			AnchorMemberProfileSave.FrontingStorageMissing => StatusCodes.Status500InternalServerError,
 			AnchorMemberProfileSave.DuplicateOpenFront => StatusCodes.Status409Conflict,
 			208 => StatusCodes.Status500InternalServerError,
-			515 => StatusCodes.Status500InternalServerError,
 			_ => StatusCodes.Status403Forbidden
 		};
 
@@ -1753,7 +1751,12 @@ public sealed class MeController(
 		var members = $"""
 			SELECT m.MemberId
 			FROM dbo.pb_members AS m
-			WHERE m.SystemId IN ({systems})
+			INNER JOIN dbo.pb_account_object_placements AS p
+			    ON p.ChildObjectType = N'member'
+			   AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = m.MemberId
+			WHERE p.AccountId = @AccountId
+			  AND p.ParentObjectType = N'system'
+			  AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN ({systems})
 			UNION
 			SELECT gm.MemberId
 			FROM dbo.pb_group_members AS gm
