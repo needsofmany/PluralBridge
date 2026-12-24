@@ -1758,13 +1758,23 @@ public sealed class MeController(
 			  AND p.ParentObjectType = N'system'
 			  AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN ({systems})
 			UNION
-			SELECT gm.MemberId
-			FROM dbo.pb_group_members AS gm
-			WHERE gm.GroupId IN ({groups})
+			SELECT m.MemberId
+			FROM dbo.pb_members AS m
+			INNER JOIN dbo.pb_account_object_placements AS gp
+			    ON gp.ChildObjectType = N'member'
+			   AND TRY_CONVERT(uniqueidentifier, gp.ChildObjectId) = m.MemberId
+			WHERE gp.AccountId = @AccountId
+			  AND gp.ParentObjectType = N'group'
+			  AND TRY_CONVERT(uniqueidentifier, gp.ParentObjectId) IN ({groups})
 			UNION
-			SELECT pm.MemberId
-			FROM dbo.pb_place_members AS pm
-			WHERE pm.PlaceId IN ({places})
+			SELECT m.MemberId
+			FROM dbo.pb_members AS m
+			INNER JOIN dbo.pb_account_object_placements AS pp
+			    ON pp.ChildObjectType = N'member'
+			   AND TRY_CONVERT(uniqueidentifier, pp.ChildObjectId) = m.MemberId
+			WHERE pp.AccountId = @AccountId
+			  AND pp.ParentObjectType = N'place'
+			  AND TRY_CONVERT(uniqueidentifier, pp.ParentObjectId) IN ({places})
 			""";
 		var batches = $"""
 			SELECT DISTINCT sim.ImportBatchId
