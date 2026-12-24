@@ -63,7 +63,7 @@ internal static class AccountTestDatabase
 					SELECT AccountId
 					FROM @RuntimeAccounts
 				)
-				OR memberAudit.SystemId IN
+				OR memberAudit.AnchorObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, memberAudit.AnchorObjectId) IN
 				(
 					SELECT SystemId
 					FROM @RuntimeSystems

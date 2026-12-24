@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Security.Cryptography;
@@ -189,8 +189,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
                 ReasonCode,
                 ActorAccountId,
                 TargetAccountId,
-                SystemId,
-                MembershipId,
                 CorrelationId,
                 Source,
                 SafeSubject,
@@ -204,8 +202,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
                 @ReasonCode,
                 @ActorAccountId,
                 @TargetAccountId,
-                @SystemId,
-                @MembershipId,
                 @CorrelationId,
                 @Source,
                 @SafeSubject,
@@ -225,8 +221,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
 		commandSql.Parameters.AddWithValue("@ReasonCode", command.ReasonCode);
 		commandSql.Parameters.AddWithValue("@ActorAccountId", (object?)command.ActorAccountId ?? DBNull.Value);
 		commandSql.Parameters.AddWithValue("@TargetAccountId", (object?)command.TargetAccountId ?? DBNull.Value);
-		commandSql.Parameters.AddWithValue("@SystemId", (object?)command.SystemId ?? DBNull.Value);
-		commandSql.Parameters.AddWithValue("@MembershipId", (object?)command.MembershipId ?? DBNull.Value);
 		commandSql.Parameters.AddWithValue("@CorrelationId", command.CorrelationId);
 		commandSql.Parameters.AddWithValue("@Source", command.Source);
 		commandSql.Parameters.AddWithValue("@SafeSubject", (object?)command.SafeSubject ?? DBNull.Value);
