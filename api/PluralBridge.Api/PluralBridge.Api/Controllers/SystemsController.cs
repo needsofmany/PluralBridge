@@ -258,40 +258,40 @@ public sealed class SystemsController(
 		}
 
 		var systemIdInClause = BuildSystemIdInClause(systemIds);
-		var memberIdsByGroup = new Dictionary<(Guid SystemId, Guid GroupId), List<Guid>>();
+		var memberIdsByGroup = new Dictionary<Guid, List<Guid>>();
 
-		var hasGroupMembersTable = await TableExistsAsync(connection, "dbo.pb_group_members");
-		if (hasGroupMembersTable)
-		{
-			var membershipsSql =
-				$"""
-				  SELECT
-				      SystemId,
-				      GroupId,
-				      MemberId
-				  FROM dbo.pb_group_members
-				  WHERE SystemId IN ({systemIdInClause});
-				  """;
+        if (await TableExistsAsync(connection, "dbo.pb_group_members"))
+        {
+            const string membershipsSql = """
+                SELECT gm.GroupId, gm.MemberId
+                FROM dbo.pb_group_members gm
+                WHERE EXISTS
+                (
+                    SELECT 1
+                    FROM dbo.pb_account_object_placements p
+                    WHERE p.AccountId = @AccountId
+                      AND p.ChildObjectType = N'group'
+                      AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = gm.GroupId
+                );
+                """;
 
-			await using var membershipCommand = new SqlCommand(membershipsSql, connection);
-			for (var index = 0; index < systemIds.Length; index++)
-			{
-				membershipCommand.Parameters.AddWithValue($"@SystemId{index}", systemIds[index]);
-			}
+            await using var membershipCommand = new SqlCommand(membershipsSql, connection);
+            membershipCommand.Parameters.AddWithValue("@AccountId", accountId);
 
-			await using var membershipReader = await membershipCommand.ExecuteReaderAsync();
-			while (await membershipReader.ReadAsync())
-			{
-				var key = (membershipReader.GetGuid(0), membershipReader.GetGuid(1));
-				if (!memberIdsByGroup.TryGetValue(key, out var memberIds))
-				{
-					memberIds = [];
-					memberIdsByGroup[key] = memberIds;
-				}
+            await using var membershipReader = await membershipCommand.ExecuteReaderAsync();
+            while (await membershipReader.ReadAsync())
+            {
+                var key = membershipReader.GetGuid(0);
 
-				memberIds.Add(membershipReader.GetGuid(2));
-			}
-		}
+                if (!memberIdsByGroup.TryGetValue(key, out var memberIds))
+                {
+                    memberIds = [];
+                    memberIdsByGroup[key] = memberIds;
+                }
+
+                memberIds.Add(membershipReader.GetGuid(1));
+            }
+        }
 
 		var groupsSql = $"""
     WITH GroupScope AS
@@ -357,7 +357,7 @@ public sealed class SystemsController(
 			{
 				var groupId = groupReader.GetGuid(0);
 				var systemId = groupReader.GetGuid(1);
-				var key = (systemId, groupId);
+				var key = groupId;
 
 				var group = new GroupRecord(
 					groupId,
