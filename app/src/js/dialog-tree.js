@@ -77,6 +77,8 @@ window.PluralBridge.dialogTree = (function () {
         } else if (objectType === "account") {
             shape("circle", { cx: "12", cy: "8", r: "3" });
             shape("path", { d: "M5 19a7 7 0 0 1 14 0" });
+        } else if (objectType === "delete") {
+            shape("path", { d: "M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6" });
         } else if (objectType === "relationship") {
             shape("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" });
             shape("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" });
