@@ -82,10 +82,12 @@ public sealed class WorkspaceExpansionResultContractTests
 
 		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
 		var save = MethodBody(source, "internal static async Task<SavedProfile> ExecuteAsync(");
+		var gate = MethodBody(source, "internal static async Task RequireMemberWriteAsync(");
 		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
 		var avatar = MethodBody(source, "internal static async Task<(byte[] Bytes, string ContentType)?> ReadAvatarAsync(");
-		Assert.Contains("ExpansionRowsDeclarationSql + ExpansionResultCaptureSql", save, StringComparison.Ordinal);
-		Assert.Contains("ExpansionRowsDeclarationSql + ExpansionResultCaptureSql", fronting, StringComparison.Ordinal);
+		Assert.Contains("RequireMemberWriteAsync(", save, StringComparison.Ordinal);
+		Assert.Contains("RequireMemberWriteAsync(", fronting, StringComparison.Ordinal);
+		Assert.Contains("ExpansionRowsDeclarationSql + ExpansionResultCaptureSql", gate, StringComparison.Ordinal);
 		Assert.Contains("ExpansionRowsDeclarationSql + ExpansionResultCaptureSql", avatar, StringComparison.Ordinal);
 
 		var session = File.ReadAllText(WorkspaceFile("WorkspaceOpeningSession.cs"));

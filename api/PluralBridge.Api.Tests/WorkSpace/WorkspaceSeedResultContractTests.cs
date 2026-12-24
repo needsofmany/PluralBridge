@@ -101,8 +101,52 @@ public sealed class WorkspaceSeedResultContractTests
 		Assert.Equal(1, CountOf(source, "internal const string SeedResultCaptureSql"));
 		Assert.Contains("RequireMemberWriteAsync(", save, StringComparison.Ordinal);
 		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", gate, StringComparison.Ordinal);
-		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", fronting, StringComparison.Ordinal);
+		Assert.Contains("RequireMemberWriteAsync(", fronting, StringComparison.Ordinal);
 		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", avatar, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void Fronting_UsesCanonicalWriteGateAndAudit()
+	{
+		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
+		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
+		var gate = MethodBody(source, "internal static async Task RequireMemberWriteAsync(");
+
+		var authorize = fronting.IndexOf("await RequireMemberWriteAsync(", StringComparison.Ordinal);
+		var write = fronting.IndexOf("const string writeSql", StringComparison.Ordinal);
+		Assert.True(authorize >= 0 && write > authorize);
+		Assert.Contains("placement.AccountId = @AccountId", gate, StringComparison.Ordinal);
+		Assert.Contains("AnchorWriteAuthorization.RequireCanonicalAsync(", gate, StringComparison.Ordinal);
+		Assert.DoesNotContain("SystemId", fronting, StringComparison.Ordinal);
+		Assert.DoesNotContain("SystemMembershipId", fronting, StringComparison.Ordinal);
+		Assert.DoesNotContain("AnchorWriteAuthorization.RequireAsync(", fronting, StringComparison.Ordinal);
+		var audit = fronting.IndexOf("INSERT INTO dbo.pb_member_write_audit", StringComparison.Ordinal);
+		Assert.True(audit > write);
+		Assert.Contains("@AccountId", fronting[audit..], StringComparison.Ordinal);
+		Assert.Contains("@AnchorObjectType", fronting[audit..], StringComparison.Ordinal);
+		Assert.Contains("CONVERT(nvarchar(36), @AnchorObjectId)", fronting[audit..], StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void Fronting_StoresCanonicalAnchorAndClosesOnlyTheExistingLiveInterval()
+	{
+		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
+		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
+		var open = fronting.IndexOf("IF @Fronting = 1 AND @OpenCount = 0", StringComparison.Ordinal);
+		var close = fronting.IndexOf("IF @Fronting = 0 AND @OpenCount = 1", StringComparison.Ordinal);
+		var audit = fronting.IndexOf("INSERT INTO dbo.pb_member_write_audit", StringComparison.Ordinal);
+		Assert.True(open >= 0 && close > open && audit > close);
+		Assert.Contains("FROM dbo.pb_front_history WITH (UPDLOCK, HOLDLOCK)", fronting, StringComparison.Ordinal);
+		Assert.Contains("IF @OpenCount > 1", fronting, StringComparison.Ordinal);
+		Assert.Contains("INSERT INTO dbo.pb_front_history", fronting[open..close], StringComparison.Ordinal);
+		Assert.Contains("@AnchorObjectType", fronting[open..close], StringComparison.Ordinal);
+		Assert.Contains("CONVERT(nvarchar(36), @AnchorObjectId)", fronting[open..close], StringComparison.Ordinal);
+		Assert.Contains("WHERE MemberId = @MemberId", fronting[close..audit], StringComparison.Ordinal);
+		Assert.Contains("AND EndTimeMs IS NULL", fronting[close..audit], StringComparison.Ordinal);
+		Assert.Contains("AND IsLive = 1", fronting[close..audit], StringComparison.Ordinal);
+		Assert.Contains("IsLive = 0", fronting[close..audit], StringComparison.Ordinal);
+		Assert.DoesNotContain("AnchorObjectId", fronting[close..audit], StringComparison.Ordinal);
+		Assert.DoesNotContain("AnchorObjectType", fronting[close..audit], StringComparison.Ordinal);
 	}
 
 	private static void AssertCaptured(string sql)
