@@ -183,15 +183,15 @@ public sealed class PlacementInheritanceTests
 		Assert.Equal("manager", stored.PermissionCode);
 	}
 
-	/// <summary>A first placement policy preserves the existing member-level fallback or defaults to inherit.</summary>
+	/// <summary>A first placement policy defaults the omitted side to inherit.</summary>
 	[Fact]
 	public void FirstInsert_PreservesTheOmittedSide()
 	{
 		var source = PlacementSaveSource();
-		Assert.Contains("ELSE COALESCE(memberPolicy.VisibilityMode, N'inherit') END", source, StringComparison.Ordinal);
-		Assert.Contains("ELSE COALESCE(memberPolicy.PermissionMode, N'inherit') END", source, StringComparison.Ordinal);
-		Assert.Contains("ELSE memberPolicy.VisibilityTypeId END", source, StringComparison.Ordinal);
-		Assert.Contains("ELSE memberPolicy.PermissionCode END", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END", source, StringComparison.Ordinal);
 		Assert.Contains("ELSE VisibilityMode END", source, StringComparison.Ordinal);
 		Assert.Contains("ELSE PermissionMode END", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("ELSE N'unset'", source, StringComparison.Ordinal);
@@ -201,8 +201,8 @@ public sealed class PlacementInheritanceTests
 	public void RequestedUnset_RemainsTheStoredMode()
 	{
 		var source = PlacementSaveSource();
-		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE COALESCE", source, StringComparison.Ordinal);
-		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE COALESCE", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("THEN N'inherit'", source, StringComparison.Ordinal);
 	}
 
@@ -220,6 +220,7 @@ public sealed class PlacementInheritanceTests
 		Assert.DoesNotContain("SystemId", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("GroupMemberId", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("PlaceMemberId", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("memberPolicy", source, StringComparison.Ordinal);
 	}
 
 	[Fact]

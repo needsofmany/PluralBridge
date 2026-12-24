@@ -25,8 +25,20 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("INNER JOIN dbo.pb_account_object_placements AS p", method, StringComparison.Ordinal);
 		Assert.Contains("p.AccountId = @AccountId", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("m.SystemId", method, StringComparison.Ordinal);
-		Assert.Contains("FROM dbo.pb_group_members AS gm", method, StringComparison.Ordinal);
-		Assert.Contains("FROM dbo.pb_place_members AS pm", method, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_group_members", method, StringComparison.Ordinal);
+		Assert.Contains("INNER JOIN dbo.pb_account_object_placements AS gp", method, StringComparison.Ordinal);
+		Assert.Contains("gp.AccountId = @AccountId", method, StringComparison.Ordinal);
+		Assert.Contains("gp.ParentObjectType = N'group'", method, StringComparison.Ordinal);
+		Assert.Contains("gp.ChildObjectType = N'member'", method, StringComparison.Ordinal);
+		Assert.Contains("TRY_CONVERT(uniqueidentifier, gp.ChildObjectId) = m.MemberId", method, StringComparison.Ordinal);
+		Assert.Contains("TRY_CONVERT(uniqueidentifier, gp.ParentObjectId) IN ({groups})", method, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_place_members", method, StringComparison.Ordinal);
+		Assert.Contains("INNER JOIN dbo.pb_account_object_placements AS pp", method, StringComparison.Ordinal);
+		Assert.Contains("pp.AccountId = @AccountId", method, StringComparison.Ordinal);
+		Assert.Contains("pp.ParentObjectType = N'place'", method, StringComparison.Ordinal);
+		Assert.Contains("pp.ChildObjectType = N'member'", method, StringComparison.Ordinal);
+		Assert.Contains("TRY_CONVERT(uniqueidentifier, pp.ChildObjectId) = m.MemberId", method, StringComparison.Ordinal);
+		Assert.Contains("TRY_CONVERT(uniqueidentifier, pp.ParentObjectId) IN ({places})", method, StringComparison.Ordinal);
 		Assert.Contains("UNION", method, StringComparison.Ordinal);
 		Assert.Contains("COUNT_BIG(DISTINCT fh.FrontHistoryId)", method, StringComparison.Ordinal);
 		Assert.Contains("fh.AccountId = @AccountId", method, StringComparison.Ordinal);
@@ -40,6 +52,31 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("COUNT_BIG(DISTINCT sr.SourceRecordId)", method, StringComparison.Ordinal);
 		Assert.Contains("ss.SourceSystemCode IN", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("FROM dbo.pb_source_id_map AS sim WHERE {sourceIdMapFilter}", method, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void RelationshipRead_LocksCanonicalMemberPlacements()
+	{
+		var path = Path.Combine(Path.GetDirectoryName(ControllerPath())!, "AnchorMemberRelationshipAccess.cs");
+		var source = File.ReadAllText(path);
+		Assert.DoesNotContain("pb_group_members", source, StringComparison.Ordinal);
+		Assert.Contains("AccountId=@AccountId AND ParentObjectType=N'group' AND ChildObjectType=N'member'", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_place_members", source, StringComparison.Ordinal);
+		Assert.Contains("FROM dbo.pb_account_object_placements WITH (UPDLOCK,HOLDLOCK)", source, StringComparison.Ordinal);
+		Assert.Contains("AccountId=@AccountId AND ParentObjectType=N'place' AND ChildObjectType=N'member'", source, StringComparison.Ordinal);
+		Assert.Contains("TRY_CONVERT(uniqueidentifier,ChildObjectId)=@MemberId", source, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void SystemsRead_GetsGroupMembersFromCanonicalPlacements()
+	{
+		var path = Path.Combine(Path.GetDirectoryName(ControllerPath())!, "SystemsController.cs");
+		var source = File.ReadAllText(path);
+		Assert.DoesNotContain("pb_group_members", source, StringComparison.Ordinal);
+		Assert.Contains("SELECT DISTINCT g.GroupId, m.MemberId", source, StringComparison.Ordinal);
+		Assert.Contains("WHERE p.AccountId = @AccountId", source, StringComparison.Ordinal);
+		Assert.Contains("p.ParentObjectType = N'group'", source, StringComparison.Ordinal);
+		Assert.Contains("p.ChildObjectType = N'member'", source, StringComparison.Ordinal);
 	}
 
 	/// <summary>

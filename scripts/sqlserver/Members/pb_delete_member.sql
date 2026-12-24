@@ -1,7 +1,14 @@
+/****** Object:  StoredProcedure [dbo].[pb_delete_member]    Script Date: 12/24/2026 11:37:46 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
 -- Step 8 start
 -- Copyright (c) 2026 Needs of the Many
 -- SPDX-License-Identifier: GPL-3.0-or-later
-CREATE OR ALTER PROCEDURE dbo.pb_delete_member
+CREATE PROCEDURE [dbo].[pb_delete_member]
     @AccountId uniqueidentifier,
     @MemberId uniqueidentifier
 AS
@@ -90,5 +97,7 @@ BEGIN
 
     DELETE FROM dbo.pb_members WHERE MemberId = @MemberId;
 END;
+
 GO
--- Step 8 end
+
+
