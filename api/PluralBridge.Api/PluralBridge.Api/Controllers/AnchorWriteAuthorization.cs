@@ -300,30 +300,7 @@ internal static partial class AnchorWriteAuthorization
 			                  = node.ObjectType COLLATE Latin1_General_100_BIN2
 			              AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = node.ObjectId
 			        )
-			        OR EXISTS
-			        (
-			            SELECT 1
-			            FROM dbo.pb_system_relationships AS relationship WITH (UPDLOCK, HOLDLOCK)
-			            INNER JOIN dbo.pb_object_memberships AS childMembership WITH (UPDLOCK, HOLDLOCK)
-			                ON childMembership.AccountId = @AccountId
-			               AND childMembership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, childMembership.ObjectId) = relationship.SystemId
-			            INNER JOIN dbo.pb_system_membership_statuses AS childStatus
-			                ON childStatus.MembershipStatusId = childMembership.MembershipStatusId
-			               AND childStatus.StatusName = N'Active'
-			               AND childStatus.IsActive = 1
-			            INNER JOIN dbo.pb_object_memberships AS parentMembership WITH (UPDLOCK, HOLDLOCK)
-			                ON parentMembership.AccountId = @AccountId
-			               AND parentMembership.ObjectType = N'system' AND TRY_CONVERT(uniqueidentifier, parentMembership.ObjectId) = relationship.ParentSystemId
-			            INNER JOIN dbo.pb_system_membership_statuses AS parentStatus
-			                ON parentStatus.MembershipStatusId = parentMembership.MembershipStatusId
-			               AND parentStatus.StatusName = N'Active'
-			               AND parentStatus.IsActive = 1
-			            WHERE node.ObjectType = N'system'
-			              AND node.ParentObjectType = N'system'
-			              AND relationship.SystemId = node.ObjectId
-			              AND relationship.ParentSystemId = node.ParentObjectId
-			              AND relationship.TargetSystemId IS NULL
-			        )
+			        
 			         THEN CAST(1 AS bit)
 			        ELSE CAST(0 AS bit)
 			    END AS LinkedToNext,
@@ -362,10 +339,11 @@ internal static partial class AnchorWriteAuthorization
 			         AND NOT EXISTS
 			         (
 			             SELECT 1
-			             FROM dbo.pb_system_relationships AS relationship WITH (UPDLOCK, HOLDLOCK)
-			             WHERE relationship.SystemId = node.ObjectId
-			               AND relationship.ParentSystemId IS NOT NULL
-			               AND relationship.TargetSystemId IS NULL
+			             FROM dbo.pb_account_object_placements AS relationship WITH (UPDLOCK, HOLDLOCK)
+			             WHERE relationship.AccountId = @AccountId
+			               AND relationship.ChildObjectType = N'system'
+			               AND TRY_CONVERT(uniqueidentifier, relationship.ChildObjectId) = node.ObjectId
+			               AND relationship.ParentObjectType = N'system'
 			         ) THEN CAST(1 AS bit)
 			        ELSE CAST(0 AS bit)
 			    END AS AccountChild,
