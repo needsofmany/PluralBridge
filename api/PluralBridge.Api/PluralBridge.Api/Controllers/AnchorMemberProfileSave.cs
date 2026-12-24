@@ -1036,7 +1036,7 @@ internal static partial class AnchorMemberProfileSave
 			DECLARE @OpenCount int;
 			SELECT @OpenCount = COUNT(*)
 			FROM dbo.pb_front_history WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId
+			WHERE MemberId = @MemberId AND AccountId = @AccountId
 			  AND EndTimeMs IS NULL
 			  AND IsLive = 1;
 
@@ -1047,7 +1047,7 @@ internal static partial class AnchorMemberProfileSave
 			BEGIN
 			    INSERT INTO dbo.pb_front_history
 			    (
-			        AnchorObjectType,
+			        AccountId, AnchorObjectType,
 			        AnchorObjectId,
 			        MemberId,
 			        StartTimeMs,
@@ -1059,7 +1059,7 @@ internal static partial class AnchorMemberProfileSave
 			    )
 			    VALUES
 			    (
-			        @AnchorObjectType,
+			        @AccountId, @AnchorObjectType,
 			        CONVERT(nvarchar(36), @AnchorObjectId),
 			        @MemberId,
 			        DATEDIFF_BIG(MILLISECOND, '1970-01-01T00:00:00', SYSUTCDATETIME()),
@@ -1078,7 +1078,7 @@ internal static partial class AnchorMemberProfileSave
 			        EndTimeMs = DATEDIFF_BIG(MILLISECOND, '1970-01-01T00:00:00', SYSUTCDATETIME()),
 			        IsLive = 0,
 			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE MemberId = @MemberId
+			    WHERE MemberId = @MemberId AND AccountId = @AccountId
 			      AND EndTimeMs IS NULL
 			      AND IsLive = 1;
 			END;
@@ -1108,7 +1108,7 @@ internal static partial class AnchorMemberProfileSave
 			        (
 			            SELECT 1
 			            FROM dbo.pb_front_history
-			            WHERE MemberId = @MemberId
+			            WHERE MemberId = @MemberId AND AccountId = @AccountId
 			              AND EndTimeMs IS NULL
 			              AND IsLive = 1
 			        ) THEN 1

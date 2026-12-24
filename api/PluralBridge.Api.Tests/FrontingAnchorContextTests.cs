@@ -58,11 +58,11 @@ public sealed class FrontingAnchorContextTests
 		var batch = source[start..auditAt];
 		var close = source[closeAt..auditAt];
 
-		Assert.Contains("WHEN @AnchorObjectType = N'system' THEN @AnchorObjectId", batch, StringComparison.Ordinal);
-		Assert.Contains("ELSE @MemberSystemId", batch, StringComparison.Ordinal);
+		Assert.Contains("AccountId, AnchorObjectType,", batch, StringComparison.Ordinal);
+		Assert.Contains("@AccountId, @AnchorObjectType,", batch, StringComparison.Ordinal);
 		Assert.Contains("AnchorObjectType,", batch, StringComparison.Ordinal);
 		Assert.Contains("CONVERT(nvarchar(36), @AnchorObjectId)", batch, StringComparison.Ordinal);
-		Assert.Contains("WHERE MemberId = @MemberId", close, StringComparison.Ordinal);
+		Assert.Contains("WHERE MemberId = @MemberId AND AccountId = @AccountId", close, StringComparison.Ordinal);
 		Assert.Contains("AND EndTimeMs IS NULL", close, StringComparison.Ordinal);
 		Assert.Contains("AND IsLive = 1", close, StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorObjectType", close, StringComparison.Ordinal);
