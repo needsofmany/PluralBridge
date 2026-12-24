@@ -192,7 +192,17 @@ public sealed class AvatarRemovalTests
 		Assert.Contains("(pointer: coarse)", styles, StringComparison.Ordinal);
 		Assert.Contains("min-height: 2.75rem;", styles, StringComparison.Ordinal);
 		Assert.Contains("color: var(--pb-text-strong);", styles, StringComparison.Ordinal);
-		Assert.DoesNotContain("#b42318", styles, StringComparison.Ordinal);
+		var avatarMenuRules = System.Text.RegularExpressions.Regex.Matches(styles, @"(?<selector>[^{}]+)\{(?<body>[^{}]*)\}")
+			.Cast<System.Text.RegularExpressions.Match>()
+			.Where(rule => rule.Groups["selector"].Value.Contains(".member-avatar-menu-item", StringComparison.Ordinal))
+			.ToArray();
+		Assert.NotEmpty(avatarMenuRules);
+		Assert.Contains(avatarMenuRules, rule => rule.Groups["body"].Value.Contains("color: var(--pb-text-strong);", StringComparison.Ordinal));
+		Assert.All(avatarMenuRules, rule =>
+		{
+			Assert.DoesNotContain("#b42318", rule.Groups["body"].Value, StringComparison.Ordinal);
+			Assert.DoesNotContain("var(--pb-danger)", rule.Groups["body"].Value, StringComparison.Ordinal);
+		});
 		Assert.Contains("payload.avatarContentType = null", request, StringComparison.Ordinal);
 		Assert.Contains("payload.avatarImageBase64 = null", request, StringComparison.Ordinal);
 		Assert.Contains("surfaceIsModified(avatarWrap)", apply, StringComparison.Ordinal);

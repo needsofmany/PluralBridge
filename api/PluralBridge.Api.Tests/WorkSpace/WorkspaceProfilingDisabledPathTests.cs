@@ -101,7 +101,7 @@ public sealed class WorkspaceProfilingDisabledPathTests
 	public void BrowserScript_DisabledOpenCreatesNoProfile()
 	{
 		var navigator = File.ReadAllText(SourcePath("js", "navigator.js"));
-		var load = FunctionBody(navigator, "function startLoad(replacing)");
+		var load = FunctionBody(navigator, "function startLoad(replacing, preferredPathKey)");
 		var publish = FunctionBody(navigator, "function publishWorkspaceLoadReport(request)");
 		var finish = FunctionBody(navigator, "function finishTreeProfile(request, outcome, openContinues)");
 		var next = FunctionBody(navigator, "function requestNextWorkspaceMemberDetails()");

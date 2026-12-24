@@ -20,7 +20,7 @@ public sealed class WorkspaceTreeLoadProgressTests
 	{
 		var script = File.ReadAllText(SourcePath("js", "navigator.js"));
 		var style = File.ReadAllText(SourcePath("css", "navigator.css"));
-		var load = FunctionBody(script, "function startLoad(replacing)");
+		var load = FunctionBody(script, "function startLoad(replacing, preferredPathKey)");
 		var status = FunctionBody(script, "function renderStatus(text, isError, showProgress)");
 		var catchStart = load.IndexOf(".catch(function (error)", StringComparison.Ordinal);
 		var catchBody = load[catchStart..];

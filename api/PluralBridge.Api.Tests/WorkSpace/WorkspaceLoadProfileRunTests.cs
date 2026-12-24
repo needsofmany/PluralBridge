@@ -101,15 +101,15 @@ public sealed class WorkspaceLoadProfileRunTests
 	{
 		var navigator = File.ReadAllText(SourcePath("js", "navigator.js"));
 		var client = File.ReadAllText(SourcePath("js", "api-client.js"));
-		var load = FunctionBody(navigator, "function startLoad(replacing)");
-		var selectAnchor = FunctionBody(navigator, "function selectAnchor(row, profileId, profileRequest)");
+		var load = FunctionBody(navigator, "function startLoad(replacing, preferredPathKey)");
+		var selectAnchor = FunctionBody(navigator, "function selectAnchor(row, profileId, profileRequest, reapplyCurrent)");
 		var openDetails = FunctionBody(navigator, "function loadWorkspaceMemberDetails(row, profileId, profileRequest)");
 		var details = FunctionBody(navigator, "function startMemberDetailRequest(row, skip, request, signal, progress)");
 		var avatars = FunctionBody(navigator, "function requestFirstBatchAvatars(row, request, serial, skip, pageCards)");
 		var next = FunctionBody(navigator, "function requestNextWorkspaceMemberDetails()");
 		var anchorProfiles = FunctionBody(navigator, "function loadAnchorProfiles(row)");
 		var current = load.IndexOf("if (!loadIsCurrent(request))", StringComparison.Ordinal);
-		var select = load.IndexOf("selectAnchor(anchor, request.profileId, request);", StringComparison.Ordinal);
+		var select = load.IndexOf("selectAnchor(anchor, request.profileId, request, retainPreferred);", StringComparison.Ordinal);
 
 		Assert.Contains("request.profileId = request.workspaceMode && workspaceLoadProfileEnabled()", load, StringComparison.Ordinal);
 		Assert.Contains("headers[\"X-PB-Workspace-Profile-Id\"] = request.profileId;", load, StringComparison.Ordinal);
