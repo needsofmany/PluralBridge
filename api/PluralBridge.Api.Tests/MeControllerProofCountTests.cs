@@ -29,7 +29,7 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("FROM dbo.pb_place_members AS pm", method, StringComparison.Ordinal);
 		Assert.Contains("UNION", method, StringComparison.Ordinal);
 		Assert.Contains("COUNT_BIG(DISTINCT fh.FrontHistoryId)", method, StringComparison.Ordinal);
-		Assert.Contains("fh.SystemId IS NULL", method, StringComparison.Ordinal);
+		Assert.Contains("fh.AccountId = @AccountId", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorObjectType", method, StringComparison.Ordinal);
 		Assert.Contains("FROM dbo.pb_custom_fields WHERE AccountId = @AccountId", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("pb_custom_fields WHERE SystemId", method, StringComparison.Ordinal);

@@ -1813,11 +1813,7 @@ public sealed class MeController(
 				$"""
 				SELECT CAST(COUNT_BIG(DISTINCT fh.FrontHistoryId) AS bigint)
 				FROM dbo.pb_front_history AS fh
-				WHERE fh.SystemId IN ({systems})
-				   OR (
-				       fh.SystemId IS NULL
-				       AND fh.MemberId IN ({members})
-				   );
+				WHERE fh.AccountId = @AccountId;
 				""");
 		counts[nameof(CountKeys.importBatches)] =
 			await ReadCountAsync($"SELECT CAST(COUNT_BIG(*) AS bigint) FROM ({batches}) AS batches;");
