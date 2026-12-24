@@ -120,7 +120,7 @@ public sealed class WorkspaceSeedResultContractTests
 		Assert.DoesNotContain("SystemId", fronting, StringComparison.Ordinal);
 		Assert.DoesNotContain("SystemMembershipId", fronting, StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorWriteAuthorization.RequireAsync(", fronting, StringComparison.Ordinal);
-		var audit = fronting.IndexOf("INSERT INTO dbo.pb_member_write_audit", StringComparison.Ordinal);
+		var audit = fronting.IndexOf("INSERT INTO dbo.pb_account_audit_events", StringComparison.Ordinal);
 		Assert.True(audit > write);
 		Assert.Contains("@AccountId", fronting[audit..], StringComparison.Ordinal);
 		Assert.Contains("@AnchorObjectType", fronting[audit..], StringComparison.Ordinal);
@@ -134,7 +134,7 @@ public sealed class WorkspaceSeedResultContractTests
 		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
 		var open = fronting.IndexOf("IF @Fronting = 1 AND @OpenCount = 0", StringComparison.Ordinal);
 		var close = fronting.IndexOf("IF @Fronting = 0 AND @OpenCount = 1", StringComparison.Ordinal);
-		var audit = fronting.IndexOf("INSERT INTO dbo.pb_member_write_audit", StringComparison.Ordinal);
+		var audit = fronting.IndexOf("INSERT INTO dbo.pb_account_audit_events", StringComparison.Ordinal);
 		Assert.True(open >= 0 && close > open && audit > close);
 		Assert.Contains("FROM dbo.pb_front_history WITH (UPDLOCK, HOLDLOCK)", fronting, StringComparison.Ordinal);
 		Assert.Contains("IF @OpenCount > 1", fronting, StringComparison.Ordinal);
@@ -147,6 +147,32 @@ public sealed class WorkspaceSeedResultContractTests
 		Assert.Contains("IsLive = 0", fronting[close..audit], StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorObjectId", fronting[close..audit], StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorObjectType", fronting[close..audit], StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void ExistingMemberAuditWrites_UseUnifiedAuditContract()
+	{
+		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
+		var writer = File.ReadAllText(ControllerFile("MemberWriteAuditWriter.cs"));
+		var batch = "INSERT INTO dbo.pb_account_audit_events";
+		Assert.Equal(2, CountOf(source, batch));
+		Assert.Equal(1, CountOf(writer, batch));
+
+		foreach (var sql in source.Split(batch, StringSplitOptions.None).Skip(1).Append(writer[writer.IndexOf(batch, StringComparison.Ordinal)..]))
+		{
+			Assert.Contains("ActorAccountId, TargetAccountId,", sql, StringComparison.Ordinal);
+			Assert.Contains("EventName, Outcome, ReasonCode,", sql, StringComparison.Ordinal);
+			Assert.Contains("CorrelationId, Source,", sql, StringComparison.Ordinal);
+			Assert.Contains("ObjectType, ObjectId,", sql, StringComparison.Ordinal);
+			Assert.Contains("AnchorObjectType, AnchorObjectId", sql, StringComparison.Ordinal);
+			Assert.Contains("@AccountId, @AccountId,", sql, StringComparison.Ordinal);
+			Assert.Contains("N'succeeded', N'none',", sql, StringComparison.Ordinal);
+			Assert.Contains("COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',", sql, StringComparison.Ordinal);
+			Assert.Contains("N'member', CONVERT(nvarchar(36), @MemberId),", sql, StringComparison.Ordinal);
+		}
+		Assert.Equal(2, CountOf(source, "N'member.edit', N'succeeded', N'none',"));
+		Assert.Contains("@Operation, N'succeeded', N'none',", writer, StringComparison.Ordinal);
+		Assert.Contains("N'system', CONVERT(nvarchar(36), @SystemId)", writer, StringComparison.Ordinal);
 	}
 
 	private static void AssertCaptured(string sql)
