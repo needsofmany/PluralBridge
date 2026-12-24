@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Member Notes API integration checks</title></head>
+<body><pre id="result">RUNNING</pre><iframe id="fixture" title="Member Notes fixture" src="member-change-tracking.test.html" style="width:100%;height:900px;border:0"></iframe>
+<script>
+(async function () {
+    const frame = document.getElementById('fixture');
+    const wait = () => new Promise(resolve => setTimeout(resolve, 20));
+    let w, d, card;
+    const checks = [];
+    function check(value, message) { if (!value) throw new Error(message); checks.push(message); }
+    async function until(predicate) { for(let i=0;i<250;i++) { if(predicate())return; await wait(); } throw new Error('Timed out waiting for Notes. Status: '+card?.querySelector('.member-form-status')?.textContent); }
+    try {
+        await until(() => frame.contentDocument.querySelector('#result')?.textContent !== 'RUNNING' && frame.contentWindow.PluralBridge?.createMemberAccordion);
+        w = frame.contentWindow; d = frame.contentDocument;
+        check(d.querySelector('#result').textContent === 'PASS', 'Existing card regression passes');
+        d.querySelectorAll('.member-card').forEach(c => { w.PluralBridge.changeTracking.restore(c); c.remove(); });
+        const script = d.createElement('script'); script.src = '../src/js/api-client.js';
+        await new Promise((resolve,reject) => { script.onload=resolve;script.onerror=reject;d.body.append(script); });
+        const id = '11111111-1111-4111-8111-111111111111';
+        const anchor = { objectType:'group', objectId:'22222222-2222-4222-8222-222222222222', anchorName:'Home', branch:'group:22222222-2222-4222-8222-222222222222' };
+        let revision = 1, failLoad = false, saveFailure = 0, gets = 0, writes = 0, holdLoad = null, account = 'account-a';
+        const token = () => (revision++).toString(16).padStart(64,'0');
+        let stored = [{id:'33333333-3333-4333-8333-333333333333',title:'Imported plain note',body:'Literal **stars** and # heading',supportsMarkdown:false,isArchived:null,createdAtUtc:'2026-12-13T12:00:00',updatedAtUtc:null,revision:token()}];
+        w.PluralBridge.navigator = {getAccountId:()=>account};
+        w.fetch = async (url, options) => {
+            const parsed = new URL(url, w.location.href);
+            check(parsed.pathname.startsWith('/api/me/members/'+id+'/notes'), 'Member-specific Notes route');
+            check(options.credentials==='same-origin', 'Notes requests keep same-origin credentials');
+            const json = (payload,status=200) => new w.Response(JSON.stringify(payload),{status,headers:{'Content-Type':'application/json'}});
+            if(options.method==='GET') {
+                gets++;
+                check(parsed.searchParams.get('anchorName')==='Home' && parsed.searchParams.get('branch')===anchor.branch,'Read supplies selected anchor context');
+                if(holdLoad) await new Promise(resolve => {holdLoad.resolve=resolve;});
+                if(failLoad) return json({error:'Load failed'},500);
+                return json({notes:structuredClone(stored)});
+            }
+            writes++;
+            const body=JSON.parse(options.body);
+            check(body.anchorObjectId===anchor.objectId && body.branch===anchor.branch, 'Save supplies selected anchor context');
+            check(!Object.hasOwn(body,'content')&&!Object.hasOwn(body,'memberId'), 'Only storage fields and access context are submitted');
+            if(saveFailure)return json({error:'Rejected note'},saveFailure);
+            const existing=options.method==='PUT'?stored.find(n=>parsed.pathname.endsWith('/'+n.id)):null;
+            if(existing && existing.revision!==body.expectedRevision)return json({error:'Another edit changed this note.'},409);
+            const note={...(existing||{id:'44444444-4444-4444-8444-444444444444',isArchived:false,createdAtUtc:'2026-12-14T12:00:00'}),title:body.title,body:body.body,supportsMarkdown:true,updatedAtUtc:existing?'2026-12-14T13:00:00':null,revision:token()};
+            if(existing)stored[stored.indexOf(existing)]=note;else stored.push(note);
+            return json({note});
+        };
+        function mount() {
+            if(card){w.PluralBridge.changeTracking.restore(card);card.remove();}
+            card=w.PluralBridge.createMemberAccordion({memberId:id,displayName:'Notes member'}, {
+                allowProfileEditing:true,previewHeader:true,
+                loadNotes:signal=>w.PluralBridge.apiClient.readMemberNotes(id,anchor,signal),
+                saveNote:note=>w.PluralBridge.apiClient.saveMemberNote(id,anchor,note)
+            });card.open=true;d.body.prepend(card);
+            [...card.querySelectorAll('[role=tab]')].find(n=>n.textContent==='Notes').click();
+        }
+        const composer=()=>card.querySelector('.notes-editor-frame');
+        const dirty=()=>w.PluralBridge.changeTracking.dirty(card);
+        async function loaded(){await until(()=>!card.querySelector('.notes-add').disabled);}
+        async function save(){card.querySelector('.member-profile-save-button').click();await until(()=>composer().hidden);}
+        function setTitle(value){const input=card.querySelector('.notes-title-input');input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}));}
+        for(const theme of ['light','dark']){
+            d.documentElement.dataset.theme=theme;
+            w.PluralBridge.memberNotes.releaseHeldMemory();
+            mount();check(card.querySelector('.notes-add').disabled,'Loading disables Add Note');await loaded();
+            check(!dirty(),'Loaded records are clean');
+            check(card.querySelector('.notes-reading-body').textContent.includes('**stars**')&&!card.querySelector('.notes-reading-body strong'),'Imported plain text stays literal');
+            card.querySelector('.notes-pencil').click();setTitle('Imported plain note edited '+theme);
+            await save();
+            check(stored[0].isArchived===null&&stored[0].createdAtUtc==='2026-12-13T12:00:00','Editing preserves archive state and creation timestamp');
+            check(card.querySelector('.notes-reading-body').textContent.includes('**stars**')&&!card.querySelector('.notes-reading-body strong'),'Saving imported plain text preserves its literal formatting');
+            card.querySelector('.notes-add').click();setTitle('Persisted title');
+            const editor=card.querySelector('.notes-rich-editor').editor;
+            editor.commands.setContent({type:'doc',content:[{type:'heading',attrs:{level:3},content:[{type:'text',text:'Heading'}]},{type:'paragraph',content:[{type:'text',text:'Bold body',marks:[{type:'bold'}]}]}]});
+            await save();check(!dirty(),'Confirmed write clears dirty state');
+            check(card.querySelector('.member-form-status').textContent==='Note saved.','Database acceptance is reported as saved');
+            w.PluralBridge.memberNotes.releaseHeldMemory();mount();await loaded();
+            const list=card.querySelector('.notes-list');list.selectedIndex=1;list.dispatchEvent(new w.Event('change',{bubbles:true}));
+            check(card.querySelector('.notes-reading-body h3')?.textContent==='Heading'&&card.querySelector('.notes-reading-body strong')?.textContent==='Bold body','A fresh load restores rich formatting from stored Markdown');
+            card.querySelector('.notes-pencil').click();setTitle('My unsaved edit');
+            const edited=stored.find(n=>n.title==='Persisted title');edited.revision=token();
+            card.querySelector('.member-profile-save-button').click();await until(()=>card.querySelector('.member-form-status').textContent.includes('Another edit'));
+            check(!composer().hidden&&dirty()&&card.querySelector('.notes-title-input').value==='My unsaved edit','Conflict preserves the draft and dirty frame');
+            card.querySelector('.member-profile-cancel-button').click();
+            check(!dirty(),'Cancel clears rejected draft');
+            saveFailure=403;card.querySelector('.notes-pencil').click();setTitle('Forbidden edit');
+            card.querySelector('.member-profile-save-button').click();await until(()=>card.querySelector('.member-form-status').textContent==='Rejected note');
+            check(dirty()&&!composer().hidden,'Authorization failure keeps the editable draft');
+            card.querySelector('.member-profile-cancel-button').click();saveFailure=0;
+            // Use a fresh list for the next theme's creation.
+            stored=stored.slice(0,1);
+        }
+        failLoad=true;mount();await until(()=>card.querySelector('.notes-load-status').textContent==='Load failed');
+        check(card.querySelector('.notes-add').disabled&&!dirty(),'Failed load cannot create or dirty a note');
+        failLoad=false;[...card.querySelectorAll('.notes-command')].find(n=>n.textContent==='Try again').click();await loaded();
+        check(!dirty()&&gets>=3,'Retry loads without dirtying the card');
+        holdLoad={};mount();await until(()=>holdLoad.resolve);account='account-b';w.PluralBridge.memberNotes.releaseHeldMemory();holdLoad.resolve();
+        await until(()=>card.querySelector('.notes-load-status').textContent.includes('account changed'));
+        check(card.querySelector('.notes-title-value').textContent===''&&card.querySelector('.notes-add').disabled,'Late response cannot populate another account');
+        check(writes>=6,'Create, edit conflicts and rejected saves reached transport');
+        document.getElementById('result').textContent='PASS\n'+checks.length+' checks';
+    }catch(error){document.getElementById('result').textContent='FAIL\n'+error.stack;}
+    finally{if(card){w.PluralBridge.changeTracking.restore(card);card.remove();}}
+}());
+</script></body></html>

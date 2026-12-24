@@ -1,6 +1,6 @@
 /**
  * Plural-map navigator. Loads /api/me/plural-map, draws the occurrence tree, and loads anchor member profiles for the selected anchor.
- * When developerTools.workspaceTreeEnabled is strictly true, the same view loads /api/me/workspace-tree, keeps that context id, and loads direct member cards for the selected anchor. The first window uses skip 0 and then requests that page's avatars. Later windows append cards and do not request avatars. The developer-tools initializer sets that flag to true when it is absent. Strict false keeps the plural-map path and its profile route.
+ * When developerTools.workspaceTreeEnabled is strictly true, the same view loads /api/me/workspace-tree, keeps that context id, and loads direct member cards for the selected anchor. Each window requests that page's avatars with the same skip. Those avatar reads stay in flight together. A new selection aborts every avatar read from the previous selection. The developer-tools initializer sets that flag to true when it is absent. Strict false keeps the plural-map path and its profile route.
  * Depends on window.PluralBridge.apiClient, window.PluralBridge.members, window.PluralBridge.memberChanges, and createMemberAccordion.
  * A newer selection aborts the previous profile request. A response is painted only when its generation and selected path still match.
  */
@@ -13,6 +13,21 @@ window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.navigator = (function () {
     const pluralMapEndpoint = "/api/me/plural-map";
     const workspaceTreeEndpoint = "/api/me/workspace-tree";
+
+    /**
+     * Writes one navigator request URL when log-urls is enabled.
+     * The path passed to fetch is unchanged.
+     * @param {string} operation Function that built the URL.
+     * @param {string} constructed Combined request path.
+     * @param {string} method HTTP method sent with the request.
+     * @returns {void}
+     */
+    function logUrl(operation, constructed, method) {
+        const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+        if (diagnostics && typeof diagnostics.logUrl === "function") {
+            diagnostics.logUrl(operation, constructed, method);
+        }
+    }
     const memberDetailBatchSize = 20;
     const emptyMemberId = "00000000-0000-0000-0000-000000000000";
     const anchorTypes = {
@@ -25,7 +40,7 @@ window.PluralBridge.navigator = (function () {
     let selectionGeneration = 0;
     let activeController = null;
     let memberDetailController = null;
-    let memberAvatarController = null;
+    let memberAvatarControllers = [];
     let memberDetailSerial = 0;
     let memberDetailInFlight = false;
     let memberDetailSkip = 0;
@@ -41,8 +56,11 @@ window.PluralBridge.navigator = (function () {
     let heldExpansion = null;
     let heldAccountId = null;
     let selectedPathKey = null;
+    let selectedAnchor = null;
     // Opaque server context id for this view. Cleared before release on clear, path switch, and sign-out.
     let contextId = null;
+    let memberContextMenu = null;
+    let memberContextMenuController = null;
     let rowTooltip = null;
     let tooltipAnchor = null;
     let tooltipDismissed = false;
@@ -170,6 +188,23 @@ window.PluralBridge.navigator = (function () {
         }
 
         return String(row.accountId).toLowerCase();
+    }
+
+    /**
+     * Returns the anchor last chosen in the workspace.
+     * Clearing the tree for another screen keeps this choice. A failed or empty tree load drops it.
+     * @returns {object|null} objectType, objectId, and name. Null when no anchor has been selected.
+     */
+    function getSelectedAnchor() {
+        if (!selectedAnchor || !selectedAnchor.objectId) {
+            return null;
+        }
+
+        return {
+            objectType: selectedAnchor.objectType,
+            objectId: selectedAnchor.objectId,
+            name: selectedAnchor.name
+        };
     }
 
     /**
@@ -385,10 +420,10 @@ window.PluralBridge.navigator = (function () {
             memberDetailController = null;
         }
 
-        if (memberAvatarController) {
-            memberAvatarController.abort();
-            memberAvatarController = null;
-        }
+        memberAvatarControllers.forEach(function (controller) {
+            controller.abort();
+        });
+        memberAvatarControllers = [];
 
         if (activeController) {
             activeController.abort();
@@ -416,16 +451,13 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
-     * Starts the first-page avatar read. A later member page does not abort it. A new selection does, through beginRequest.
+     * Starts one page's avatar read. Another page's read keeps its own signal. A new selection aborts every signal through beginRequest.
      * @returns {AbortSignal} The signal for this avatar read.
      */
     function openMemberAvatarSignal() {
-        if (memberAvatarController) {
-            memberAvatarController.abort();
-        }
-
-        memberAvatarController = new AbortController();
-        return memberAvatarController.signal;
+        const controller = new AbortController();
+        memberAvatarControllers.push(controller);
+        return controller.signal;
     }
 
     /**
@@ -451,6 +483,7 @@ window.PluralBridge.navigator = (function () {
             return;
         }
 
+        closeMemberContextMenu();
         tree.replaceChildren();
         hideRowTooltip();
 
@@ -741,12 +774,14 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
-     * Builds the selected occurrence chain from this row through parentPathKey, at most 32 nodes.
-     * A repeated path stops the walk. A row without a type or id stops it. The server validates this chain. The browser does not choose another parent.
-     * @param {object} row Selected row.
-     * @returns {string} Comma-separated type:id pairs from the selected row upward. An unusable row contributes nothing.
+     * Builds one occurrence chain from this row through parentPathKey, at most 32 nodes.
+     * Supplied rows are the only parents. An omitted list uses this navigator's current rows. A repeated path stops the walk. A row without a type or id stops it. The server validates this chain. The browser does not choose another parent.
+     * @param {object} row Occurrence to start from. This is not read from the current selection when rows are supplied.
+     * @param {Array<object>} [sourceRows] Parent rows for this walk. Existing callers omit this and keep the navigator's own rows.
+     * @returns {string} Comma-separated type:id pairs from the starting row upward. An unusable row contributes nothing.
      */
-    function selectedBranch(row) {
+    function selectedBranch(row, sourceRows) {
+        const list = Array.isArray(sourceRows) ? sourceRows : rows;
         const chain = [];
         const seen = {};
         let current = row;
@@ -766,9 +801,9 @@ window.PluralBridge.navigator = (function () {
             }
             const parentKey = current.parentPathKey;
             current = null;
-            for (let index = 0; index < rows.length; index += 1) {
-                if (rows[index] && rows[index].pathKey === parentKey) {
-                    current = rows[index];
+            for (let index = 0; index < list.length; index += 1) {
+                if (list[index] && list[index].pathKey === parentKey) {
+                    current = list[index];
                     break;
                 }
             }
@@ -783,7 +818,7 @@ window.PluralBridge.navigator = (function () {
      * @param {object} profile Profile row for this member.
      * @param {string} id Normalized member id.
      * @param {boolean} includeAvatar False leaves the card image empty.
-     * @returns {void}
+     * @returns {HTMLElement|null} The card that was appended.
      * @throws {Error} When createMemberAccordion is not a function.
      */
     function appendMemberCard(list, row, profile, id, includeAvatar) {
@@ -798,6 +833,18 @@ window.PluralBridge.navigator = (function () {
         const card = createCard(profileForCard(profile, id, renderedAccountId, includeAvatar), {
             allowProfileEditing: true,
             previewHeader: true,
+            loadNotes: async function (signal) {
+                if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
+                return window.PluralBridge.apiClient.readMemberNotes(id, {
+                    objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
+                }, signal);
+            },
+            saveNote: async function (note) {
+                if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
+                return window.PluralBridge.apiClient.saveMemberNote(id, {
+                    objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
+                }, note);
+            },
             /**
              * Saves Fronting for this card through the members API, using the anchor that was selected when the card was created.
              * A missing members API returns a saved:false outcome instead of rejecting.
@@ -854,6 +901,7 @@ window.PluralBridge.navigator = (function () {
             card.setAttribute("data-member-id", id);
         }
         list.appendChild(card);
+        return card;
     }
 
     /**
@@ -1146,11 +1194,12 @@ window.PluralBridge.navigator = (function () {
      * @param {object} row Selected anchor.
      * @param {Array<object>} profiles Profile rows for this window.
      * @param {number} skip Unique direct members this window passed over.
-     * @returns {void}
+     * @returns {Array<HTMLElement>} The cards this call appended. Cards already shown are not included.
      */
     function paintWorkspaceMemberPage(row, profiles, skip) {
+        const painted = [];
         if (!detail) {
-            return;
+            return painted;
         }
 
         const profilesById = {};
@@ -1185,7 +1234,10 @@ window.PluralBridge.navigator = (function () {
             }
 
             shownMemberIds[id] = true;
-            appendMemberCard(list, row, profilesById[id], id, false);
+            const card = appendMemberCard(list, row, profilesById[id], id, false);
+            if (card) {
+                painted.push(card);
+            }
         });
 
         const body = memberCardScroller(section);
@@ -1201,10 +1253,12 @@ window.PluralBridge.navigator = (function () {
         } else if (empty) {
             empty.remove();
         }
+
+        return painted;
     }
 
     /**
-     * The cards currently on the detail pane. Each card owns its loading bar. This does not choose a page.
+     * The cards currently on the detail pane. This does not choose a page.
      * @param {ParentNode|null} root Detail pane. A missing pane returns an empty list.
      * @returns {Array<HTMLElement>} Every member card in that pane, in document order.
      */
@@ -1217,30 +1271,23 @@ window.PluralBridge.navigator = (function () {
     }
 
     /**
-     * Shows or hides the avatar bar on each supplied card. Cards without the method are skipped.
-     * @param {Array<HTMLElement>} cards The cards this avatar request started. A later page's cards are a different list.
-     * @param {boolean} loading True when those cards are waiting. False removes the bars this request showed.
-     * @returns {void}
-     */
-    function setCardsAvatarLoading(cards, loading) {
-        cards.forEach(function (card) {
-            if (card && typeof card.setWorkspaceAvatarLoading === "function") {
-                card.setWorkspaceAvatarLoading(loading);
-            }
-        });
-    }
-
-    /**
-     * Requests avatars for the cards just painted on the first page.
-     * A later page does not call this. Failure leaves those cards in place and does not request again.
+     * Requests avatars for the cards just painted on one member page.
+     * The skip is the same window the cards used. A later page does not replace another page's read. Failure leaves those cards in place and does not request that page again.
+     * The workspace-open profile is recorded only for skip 0.
      * @param {object} row Selected anchor.
-     * @param {{generation: number, profileId: string|null}} request Generation captured for this selection, and the workspace-open run id when this page belongs to that open.
+     * @param {{generation: number, profileId: string|null}} request Generation captured for this selection. The workspace-open run id is present only on the first window of that open.
      * @param {number} serial Detail serial captured when the card request started.
+     * @param {number} skip Unique direct members this page passed over. Zero is the first page.
+     * @param {Array<HTMLElement>} pageCards Cards this page appended. An empty first page publishes the open report and does not request.
      * @returns {void}
      */
-    function requestFirstBatchAvatars(row, request, serial) {
-        if (!detail || !detail.querySelector(".member-card")) {
-            publishWorkspaceLoadReport(request);
+    function requestFirstBatchAvatars(row, request, serial, skip, pageCards) {
+        const avatarSkip = skip > 0 ? skip : 0;
+        const loadingCards = Array.isArray(pageCards) ? pageCards.slice() : [];
+        if (loadingCards.length === 0) {
+            if (avatarSkip === 0) {
+                publishWorkspaceLoadReport(request);
+            }
             return;
         }
 
@@ -1259,18 +1306,16 @@ window.PluralBridge.navigator = (function () {
             return;
         }
 
-        if (request.treeProfile) {
+        if (avatarSkip === 0 && request.treeProfile) {
             markAvatarProfile(request, "avatarRequestStart");
         }
 
-        const loadingCards = avatarCardsIn(detail);
-        setCardsAvatarLoading(loadingCards, true);
         apiClient.readWorkspaceMemberAvatars(
             capturedContext,
             pathKey,
             openMemberAvatarSignal(),
-            request.profileId,
-            request.treeProfile ? {
+            avatarSkip === 0 ? request.profileId : null,
+            avatarSkip === 0 && request.treeProfile ? {
                 onResponse: function (response) {
                     if (request.treeProfile.avatarBrowser && response.headers && typeof response.headers.get === "function") {
                         request.treeProfile.avatarBrowser.serverHeader = response.headers.get("X-PB-Workspace-Profile");
@@ -1282,7 +1327,8 @@ window.PluralBridge.navigator = (function () {
                 jsonParsed: function () {
                     markAvatarProfile(request, "avatarJsonParsed");
                 }
-            } : null
+            } : null,
+            avatarSkip
         )
             /**
              * Paints images onto the cards already shown. A stale response is dropped before it creates an object URL.
@@ -1291,7 +1337,6 @@ window.PluralBridge.navigator = (function () {
              */
             .then(function (images) {
                 if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, pathKey) || contextId !== capturedContext) {
-                    setCardsAvatarLoading(loadingCards, false);
                     if (request.treeProfile && request.treeProfile.avatarBrowser) {
                         request.treeProfile.avatarBrowser.phase = "incomplete";
                     }
@@ -1300,7 +1345,6 @@ window.PluralBridge.navigator = (function () {
                 }
 
                 if (!Array.isArray(images)) {
-                    setCardsAvatarLoading(loadingCards, false);
                     if (request.treeProfile && request.treeProfile.avatarBrowser) {
                         request.treeProfile.avatarBrowser.phase = "incomplete";
                     }
@@ -1312,7 +1356,7 @@ window.PluralBridge.navigator = (function () {
                     return;
                 }
 
-                applyFirstBatchAvatars(images, request, loadingCards);
+                applyFirstBatchAvatars(images, request);
             })
             /**
              * Leaves the cards usable. Abort and a later failure do not start another avatar read.
@@ -1320,7 +1364,6 @@ window.PluralBridge.navigator = (function () {
              * @returns {void}
              */
             .catch(function (error) {
-                setCardsAvatarLoading(loadingCards, false);
                 if (request.treeProfile && request.treeProfile.avatarBrowser) {
                     request.treeProfile.avatarBrowser.phase = "incomplete";
                 }
@@ -1353,10 +1396,9 @@ window.PluralBridge.navigator = (function () {
      * A null image leaves the placeholder. The card decides whether a pending avatar edit keeps its preview.
      * @param {Array<object>} images Rows with memberId, contentType, and imageBase64.
      * @param {object} [profileRequest] The member request carrying the workspace-open profile. Omitted applies the images without timings.
-     * @param {Array<HTMLElement>} [loadingCards] Cards whose bars this request showed. A card the response does not name loses its bar.
      * @returns {void}
      */
-    function applyFirstBatchAvatars(images, profileRequest, loadingCards) {
+    function applyFirstBatchAvatars(images, profileRequest) {
         const notes = [];
         const handled = [];
         images.forEach(function (image) {
@@ -1412,13 +1454,6 @@ window.PluralBridge.navigator = (function () {
             if (!preview && profileRequest && profileRequest.treeProfile && profileRequest.treeProfile.avatarBrowser) {
                 profileRequest.treeProfile.avatarBrowser.placeholders += 1;
             }
-        });
-        (loadingCards || []).forEach(function (card) {
-            if (handled.indexOf(card) >= 0 || typeof card.setWorkspaceAvatarLoading !== "function") {
-                return;
-            }
-
-            card.setWorkspaceAvatarLoading(false);
         });
         markAvatarProfile(profileRequest, "avatarApplyComplete");
         settleAppliedAvatars(profileRequest, notes);
@@ -1648,7 +1683,7 @@ window.PluralBridge.navigator = (function () {
                     return;
                 }
 
-                paintWorkspaceMemberPage(row, profiles, skip);
+                const paintedCards = paintWorkspaceMemberPage(row, profiles, skip);
                 if (skip === 0) {
                     if (request.treeProfile) {
                         request.treeProfile.cardCount = profiles.length;
@@ -1656,8 +1691,9 @@ window.PluralBridge.navigator = (function () {
                     }
 
                     markMemberProfile(request, "memberCardsDom");
-                    requestFirstBatchAvatars(row, request, serial);
                 }
+
+                requestFirstBatchAvatars(row, request, serial, skip, paintedCards);
                 memberDetailSkip = skip + memberDetailBatchSize;
                 if (memberDetailSkip >= directMemberIds(pathKey).length) {
                     memberDetailExhausted = true;
@@ -1761,7 +1797,7 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Loads the first direct-member window for the selected anchor in the retained workspace context.
-     * A late response is ignored. Later windows append cards. The first window requests avatars after its cards are shown.
+     * A late response is ignored. Later windows append cards and request avatars for the cards they added. The first window also records the workspace-open profile.
      * @param {object} row Selected anchor. A missing context id shows an error when this request is still current.
      * @param {string|null} [profileId] Run id captured by the workspace open that is selecting its first anchor. A later selection omits it.
      * @param {object} [profileRequest] The workspace-open request. Its profile supplies the origin for the first member page.
@@ -2266,6 +2302,68 @@ window.PluralBridge.navigator = (function () {
         });
     }
 
+    /** Closes the member menu and removes its temporary document listeners. */
+    function closeMemberContextMenu() {
+        if (memberContextMenuController) {
+            memberContextMenuController.abort();
+            memberContextMenuController = null;
+        }
+        if (memberContextMenu) {
+            memberContextMenu.remove();
+            memberContextMenu = null;
+        }
+    }
+
+    /** Shows GUI-only actions for the member occurrence that opened the menu. */
+    function showMemberContextMenu(row, opener, x, y) {
+        closeMemberContextMenu();
+        hideRowTooltip();
+        const menu = document.createElement("div");
+        menu.className = "member-tree-context-menu";
+        menu.setAttribute("role", "menu");
+        menu.setAttribute("aria-label", "Member actions: " + (row.nodeLabel || row.anchorName || "Member"));
+        const deleteItem = document.createElement("button");
+        deleteItem.type = "button";
+        deleteItem.className = "member-tree-context-menu-item";
+        deleteItem.setAttribute("role", "menuitem");
+        deleteItem.textContent = "Delete member";
+        // Opens the shared confirmation UI; Apply has no persistence action.
+        deleteItem.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMemberContextMenu();
+            window.PluralBridge.memberDelete.openDialog(row, opener);
+        });
+        menu.appendChild(deleteItem);
+        document.body.appendChild(menu);
+        memberContextMenu = menu;
+        menu.style.left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + "px";
+        menu.style.top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4)) + "px";
+        memberContextMenuController = new AbortController();
+        const signal = memberContextMenuController.signal;
+        document.addEventListener("pointerdown", function (event) {
+            if (!menu.contains(event.target)) closeMemberContextMenu();
+        }, { capture: true, signal: signal });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMemberContextMenu();
+                if (opener.isConnected) opener.focus();
+            } else if (event.key === "Tab") {
+                closeMemberContextMenu();
+                if (opener.isConnected) opener.focus();
+            } else if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key) >= 0) {
+                event.preventDefault();
+                deleteItem.focus();
+            }
+        }, { capture: true, signal: signal });
+        window.addEventListener("resize", closeMemberContextMenu, { signal: signal });
+        window.addEventListener("scroll", closeMemberContextMenu, { capture: true, signal: signal });
+        window.addEventListener("blur", closeMemberContextMenu, { signal: signal });
+        deleteItem.focus({ preventScroll: true });
+    }
+
     /**
      * Appends one tree row and, when it is expanded, its children.
      * A selectable row selects that anchor. Expanding or collapsing updates the held expansion and redraws the tree.
@@ -2357,10 +2455,42 @@ window.PluralBridge.navigator = (function () {
                 selectAnchor(row);
             });
             nodeRow.appendChild(selectButton);
+
+            if (selectedPathKey === row.pathKey) {
+                const editLink = document.createElement("button");
+                editLink.type = "button";
+                editLink.className = "navigator-anchor-edit-link";
+                editLink.textContent = "Edit";
+                editLink.setAttribute("aria-label", "Edit " + (row.anchorName || row.objectType));
+                editLink.addEventListener("click", function () {
+                    if (selectedPathKey !== row.pathKey) return;
+                    const members = window.PluralBridge.members;
+                    if (members && typeof members.openAnchorEditor === "function") {
+                        members.openAnchorEditor({ opener: editLink, pathKey: row.pathKey });
+                    }
+                });
+                nodeRow.appendChild(editLink);
+            }
         } else {
             const label = document.createElement("span");
             label.className = "member-system-node-label";
             label.appendChild(createNodeLabel(iconFor(row), labelText));
+            if (row.objectType === "member") {
+                label.tabIndex = 0;
+                label.setAttribute("aria-haspopup", "menu");
+                nodeRow.addEventListener("contextmenu", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showMemberContextMenu(row, label, event.clientX, event.clientY);
+                });
+                label.addEventListener("keydown", function (event) {
+                    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const rect = label.getBoundingClientRect();
+                    showMemberContextMenu(row, label, rect.left, rect.bottom);
+                });
+            }
             /**
              * Shows the full header label when a touch taps a truncated row. Selection does not apply to headers.
              * @param {PointerEvent} event Pointer up event.
@@ -2442,6 +2572,7 @@ window.PluralBridge.navigator = (function () {
         }
 
         hideRowTooltip();
+        closeMemberContextMenu();
         tree.replaceChildren();
         /**
          * Draws a top-level row. Nested rows are drawn by their parent.
@@ -2459,14 +2590,15 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Selects an anchor after the shared leave guard, then loads its profiles.
-     * A repeated call for the current path does nothing. The proceed callback does nothing if another selection changed the generation.
+     * A repeated call for the current path does nothing. A refresh that names that same path loads its profiles again. The proceed callback does nothing if another selection changed the generation.
      * @param {object} row Anchor row. A non-selectable row does nothing.
      * @param {string|null} [profileId] Run id for the workspace open that is selecting its first anchor. A click omits it.
      * @param {object} [profileRequest] The workspace-open request whose tree profile receives the selection mark. A click omits it.
+     * @param {boolean} [reapplyCurrent] True when a refreshed tree must load this path even if it is already selected. A click omits it.
      * @returns {void}
      */
-    function selectAnchor(row, profileId, profileRequest) {
-        if (!isSelectable(row) || selectedPathKey === row.pathKey) {
+    function selectAnchor(row, profileId, profileRequest, reapplyCurrent) {
+        if (!isSelectable(row) || (selectedPathKey === row.pathKey && reapplyCurrent !== true)) {
             finishTreeProfile(profileRequest, "complete");
             return;
         }
@@ -2484,6 +2616,11 @@ window.PluralBridge.navigator = (function () {
 
             selectionGeneration += 1;
             selectedPathKey = row.pathKey;
+            selectedAnchor = {
+                objectType: String(row.objectType),
+                objectId: row.objectId ? String(row.objectId) : "",
+                name: row.anchorName ? String(row.anchorName) : (row.nodeLabel ? String(row.nodeLabel) : "")
+            };
             renderTree();
             markTreeProfile(profileRequest, "selectionDom");
             finishTreeProfile(profileRequest, "complete", true);
@@ -2514,6 +2651,7 @@ window.PluralBridge.navigator = (function () {
             return Promise.resolve();
         }
 
+        logUrl("releaseContext", workspaceTreeEndpoint + "/" + encodeURIComponent(id), "DELETE");
         return fetch(workspaceTreeEndpoint + "/" + encodeURIComponent(id), {
             method: "DELETE",
             credentials: "same-origin"
@@ -2543,10 +2681,12 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Drops the current map, cancels the active request, and clears the tree and detail.
+     * The last selected anchor is kept so the session screen can still show it.
      * A held context id is released without blocking the clear.
      * @returns {void}
      */
     function clear() {
+        if (window.PluralBridge.memberDelete) window.PluralBridge.memberDelete.closeDialog();
         selectionGeneration += 1;
         beginRequest();
         activeController = null;
@@ -2556,6 +2696,7 @@ window.PluralBridge.navigator = (function () {
         selectedPathKey = null;
         clearDetail();
 
+        closeMemberContextMenu();
         if (tree) {
             tree.replaceChildren();
         }
@@ -2574,6 +2715,7 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function mount(containers) {
+        closeMemberContextMenu();
         selectionGeneration += 1;
         tree = containers && containers.tree ? containers.tree : null;
         detail = containers && containers.detail ? containers.detail : null;
@@ -2593,10 +2735,12 @@ window.PluralBridge.navigator = (function () {
 
     /**
      * Reloads the current path. A workspace replacement keeps the previous tree when the new load fails.
+     * A preferred path is selected after the refreshed rows arrive. A call without one still selects the first top-level anchor.
+     * @param {string} [preferredPathKey] Destination occurrence to retain. Omitted or blank keeps the existing selection rule.
      * @returns {void}
      */
-    function refresh() {
-        startLoad(workspaceTreeEnabled() && rows.length > 0 && !!contextId);
+    function refresh(preferredPathKey) {
+        startLoad(workspaceTreeEnabled() && rows.length > 0 && !!contextId, preferredPathKey);
     }
 
     /**
@@ -2616,6 +2760,20 @@ window.PluralBridge.navigator = (function () {
         }
 
         startLoad(false);
+    }
+
+    /**
+     * Drops the signed-in account's navigator selection and expansion.
+     * Clear still keeps the last anchor for Session. Sign-out calls this after clear so that anchor does not remain.
+     * A second call leaves the same empty values.
+     * @returns {void}
+     */
+    function forgetSignedInNavigation() {
+        selectedAnchor = null;
+        expandedAccountId = null;
+        expandedPathKeys = {};
+        heldExpansion = null;
+        heldAccountId = null;
     }
 
     /**
@@ -3344,9 +3502,10 @@ window.PluralBridge.navigator = (function () {
     /**
      * Starts one tree load. The captured mode and generation decide whether a response may paint.
      * @param {boolean} replacing True when a failed workspace load must keep the current tree and context.
+     * @param {string} [preferredPathKey] Path to select once this response is stored. A blank value selects the first top-level anchor.
      * @returns {void}
      */
-    function startLoad(replacing) {
+    function startLoad(replacing, preferredPathKey) {
         if (!tree || !detail) {
             beginRequest();
             activeController = null;
@@ -3356,6 +3515,7 @@ window.PluralBridge.navigator = (function () {
         const request = beginRequest();
         request.workspaceMode = workspaceTreeEnabled();
         request.replacing = replacing === true;
+        request.preferredPathKey = preferredPathKey ? String(preferredPathKey) : "";
         request.profileId = request.workspaceMode && workspaceLoadProfileEnabled()
             ? newWorkspaceProfileId()
             : null;
@@ -3385,6 +3545,7 @@ window.PluralBridge.navigator = (function () {
             };
         }
 
+        logUrl("startLoad", request.workspaceMode ? workspaceTreeEndpoint : pluralMapEndpoint, "GET");
         fetch(request.workspaceMode ? workspaceTreeEndpoint : pluralMapEndpoint, {
             headers: headers,
             credentials: "same-origin",
@@ -3439,6 +3600,7 @@ window.PluralBridge.navigator = (function () {
                 initializeExpansionForAccount(mapAccountId(payload), rows);
                 if (rows.length === 0) {
                     selectedPathKey = null;
+                    selectedAnchor = null;
                     clearDetail();
                     renderStatus("No plural map rows were returned.");
                     syncExpandAllButton();
@@ -3448,9 +3610,11 @@ window.PluralBridge.navigator = (function () {
 
                 renderTree();
                 markTreeProfile(request, "domComplete");
-                const anchor = firstTopLevelAnchor(rows);
+                const preferred = request.preferredPathKey ? rowByPath(request.preferredPathKey) : null;
+                const retainPreferred = isSelectable(preferred);
+                const anchor = retainPreferred ? preferred : firstTopLevelAnchor(rows);
                 if (anchor) {
-                    selectAnchor(anchor, request.profileId, request);
+                    selectAnchor(anchor, request.profileId, request, retainPreferred);
                     return;
                 }
 
@@ -3482,6 +3646,7 @@ window.PluralBridge.navigator = (function () {
 
                 rows = [];
                 selectedPathKey = null;
+                selectedAnchor = null;
                 contextId = null;
                 clearDetail();
                 renderStatus(request.workspaceMode ? "The workspace tree could not be loaded." : "The plural map could not be loaded.", true);
@@ -3503,8 +3668,13 @@ window.PluralBridge.navigator = (function () {
         refresh: refresh,
         applyWorkspacePath: applyWorkspacePath,
         releaseWorkspaceContext: releaseWorkspaceContext,
+        forgetSignedInNavigation: forgetSignedInNavigation,
         getAccountId: getAccountId,
         getMapSnapshot: getMapSnapshot,
+        getSelectedAnchor: getSelectedAnchor,
+        selectedBranch: selectedBranch,
+        createObjectIcon: createObjectIcon,
+        createTreeChevron: createTreeChevron,
         toggleAllExpansion: toggleAllExpansion,
         holdExpansion: holdExpansion,
         restoreHeldExpansion: restoreHeldExpansion

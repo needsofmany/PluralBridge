@@ -238,6 +238,8 @@ namespace PluralBridge.Api
 		sourceSystems,
 		importBatches,
 		systems,
+		groups,
+		places,
 		members,
 		privacyBuckets,
 		customFields,

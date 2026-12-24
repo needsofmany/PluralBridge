@@ -23,6 +23,44 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
+     * Removes a stored anchor name from one logged URL.
+     * A present anchorName is replaced with the objectId GUID. Without an objectId, the logged value is empty. Other path and query components stay in place. The fetch URL is not passed through this function.
+     * @param {string} constructed Request path that may include a query.
+     * @returns {string} The path to log. A path without anchorName is returned unchanged.
+     */
+    function redactLoggedAnchorName(constructed) {
+        const path = String(constructed);
+        const queryIndex = path.indexOf("?");
+        if (queryIndex < 0) {
+            return path;
+        }
+
+        const params = new URLSearchParams(path.slice(queryIndex + 1));
+        if (!params.has("anchorName")) {
+            return path;
+        }
+
+        const objectId = params.get("objectId");
+        params.set("anchorName", objectId ? objectId : "");
+        return path.slice(0, queryIndex + 1) + params.toString();
+    }
+
+    /**
+     * Writes one request URL when log-urls is enabled.
+     * The logged relative and absolute URLs both come from the redacted path. The endpoint and method passed to fetch stay the same.
+     * @param {string} operation Request function that built the URL.
+     * @param {string} constructed Path returned by apiUrl.
+     * @param {string} method HTTP method sent with the request.
+     * @returns {void}
+     */
+    function logUrl(operation, constructed, method) {
+        const diagnostics = window.PluralBridge && window.PluralBridge.diagnostics;
+        if (diagnostics && typeof diagnostics.logUrl === "function") {
+            diagnostics.logUrl(operation, redactLoggedAnchorName(constructed), method);
+        }
+    }
+
+    /**
      * Sends one same-origin JSON request.
      * A non-OK status rejects. A non-empty body is parsed as JSON, so invalid JSON also rejects. An empty body fulfills with null.
      * @param {string} endpoint Path passed through apiUrl.
@@ -35,6 +73,7 @@ window.PluralBridge.apiClient = (function () {
         const requestOptions = options || {};
         const headers = requestOptions.headers || {};
 
+        logUrl("fetchJson", apiUrl(endpoint), requestOptions.method || "GET");
         const response = await fetch(apiUrl(endpoint), {
             method: requestOptions.method || "GET",
             credentials: "same-origin",
@@ -118,24 +157,6 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
-     * Creates a member through the legacy current-system route.
-     * @param {object} [memberRequest] JSON body. Null or omitted is sent as an empty object.
-     * @returns {Promise<object|null>} The create response.
-     * @throws {Error} When no current system can be resolved or the request fails.
-     */
-    async function addMember(memberRequest) {
-        const systemId = await getCurrentSystemId();
-
-        return await fetchJson("/api/systems/" + encodeURIComponent(systemId) + "/members", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(memberRequest || {})
-        });
-    }
-
-    /**
      * Reads member profiles for one named anchor on the signed-in account.
      * objectId asks for placement, fronting, and avatar fields. branch is the selected occurrence chain. signal drops a load that a newer selection has already replaced.
      * A missing objectId or branch is omitted from the query. The server still receives a branch on its own default when this client sends one.
@@ -199,20 +220,22 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
-     * Reads the first page of avatar bytes for the same occurrence as the member cards.
+     * Reads one page of avatar bytes for the same occurrence and skip as the member cards.
      * The server authorizes that page before it returns images. A null image leaves the card placeholder.
      * @param {string} contextId Opaque context id from the workspace-tree response.
      * @param {string} occurrence Selected anchor path.
      * @param {AbortSignal} [signal] Abort signal for this load. Abort rejects the returned promise.
-     * @param {string|null} [profileId] Run id captured for the workspace open. Omitted sends no profiling header.
+     * @param {string|null} [profileId] Run id captured for the workspace open. Omitted sends no profiling header. A later page omits it.
      * @param {{onResponse: function, bodyReceived: function, jsonParsed: function}|null} [profileMarks] First-batch timing hooks. Omitted sends the request without them.
+     * @param {number} [skip] Unique direct members to pass over. Omitted or zero requests the first window.
      * @returns {Promise<Array|object|null>} The image array. The caller checks that a successful body is an array.
      * @throws {Error} When the HTTP status is not OK.
      */
-    async function readWorkspaceMemberAvatars(contextId, occurrence, signal, profileId, profileMarks) {
+    async function readWorkspaceMemberAvatars(contextId, occurrence, signal, profileId, profileMarks, skip) {
         const query = new URLSearchParams();
         query.set("occurrence", occurrence || "");
-        query.set("skip", "0");
+        const avatarSkip = skip > 0 ? skip : 0;
+        query.set("skip", String(avatarSkip));
         const headers = {};
         if (profileId) {
             headers["X-PB-Workspace-Profile-Id"] = profileId;
@@ -243,6 +266,7 @@ window.PluralBridge.apiClient = (function () {
             throw new Error("Member ID is required for member edit.");
         }
 
+        logUrl("saveAnchorMemberProfile", apiUrl("/api/me/anchor-member-profiles/" + encodeURIComponent(memberId)), "PUT");
         const response = await fetch(apiUrl("/api/me/anchor-member-profiles/" + encodeURIComponent(memberId)), {
             method: "PUT",
             credentials: "same-origin",
@@ -279,6 +303,48 @@ window.PluralBridge.apiClient = (function () {
     }
 
     /**
+     * Creates one member on the selected anchor.
+     * The body already contains that anchor, its branch, the profile fields, and any avatar. This function does not read the current system and does not follow the create with a profile save.
+     * @param {object} [memberRequest] JSON body for POST /api/me/anchor-members. Null or omitted is sent as an empty object.
+     * @returns {Promise<object|null>} The creation response. The caller requires memberId before reporting success.
+     * @throws {Error} When the status is not OK. error.status is the HTTP status when the response was received. The message is payload.error when that text is present.
+     */
+    async function createAnchorMember(memberRequest) {
+        logUrl("createAnchorMember", apiUrl("/api/me/anchor-members"), "POST");
+        const response = await fetch(apiUrl("/api/me/anchor-members"), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(memberRequest || {})
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The member could not be created.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
+    /**
      * Puts an immediate Fronting change on its own route. It is not part of the profile Save body.
      * Failure rejects with payload.error when that text is present. The card turns that rejection into a saved:false outcome and keeps the marker.
      * @param {string} memberId Member id in the route. An empty id rejects before the request.
@@ -291,6 +357,7 @@ window.PluralBridge.apiClient = (function () {
             throw new Error("Member ID is required for fronting.");
         }
 
+        logUrl("saveMemberFronting", apiUrl("/api/me/members/" + encodeURIComponent(memberId) + "/fronting"), "PUT");
         const response = await fetch(apiUrl("/api/me/members/" + encodeURIComponent(memberId) + "/fronting"), {
             method: "PUT",
             credentials: "same-origin",
@@ -346,14 +413,154 @@ window.PluralBridge.apiClient = (function () {
         });
     }
 
+    /** Member Notes transport. Validation/authorization errors stay readable to the card. */
+    async function memberNotesRequest(memberId, anchor, note, signal) {
+        if (!memberId) throw new Error("Member ID is required for Notes.");
+        const base = "/api/me/members/" + encodeURIComponent(memberId) + "/notes";
+        const context = { anchorObjectType: anchor.objectType, anchorObjectId: anchor.objectId, anchorName: anchor.anchorName, branch: anchor.branch };
+        const query = new URLSearchParams(context);
+        const path = note ? base + (note.id ? "/" + encodeURIComponent(note.id) : "") : base + "?" + query.toString();
+        const response = await fetch(apiUrl(path), {
+            method: note ? (note.id ? "PUT" : "POST") : "GET", credentials: "same-origin", signal,
+            headers: { Accept: "application/json", ...(note ? { "Content-Type": "application/json" } : {}) },
+            ...(note ? { body: JSON.stringify({ ...context, title: note.title, body: note.markdown, expectedRevision: note.expectedRevision }) } : {})
+        });
+        let payload;
+        try { payload = await response.json(); } catch { throw new Error("The Notes server response could not be read."); }
+        if (!response.ok) {
+            const error = new Error(payload.error || "Notes could not be loaded or saved.");
+            error.status = response.status; throw error;
+        }
+        if (note) {
+            if (!payload.note) throw new Error("The server did not confirm the saved note.");
+            return payload.note;
+        }
+        if (!Array.isArray(payload.notes)) throw new Error("The server did not return the Notes list.");
+        return payload.notes;
+    }
+    client.readMemberNotes = (memberId, anchor, signal) => memberNotesRequest(memberId, anchor, null, signal);
+    client.saveMemberNote = (memberId, anchor, note) => memberNotesRequest(memberId, anchor, note);
+
+    /**
+     * Reads the Add Relationship dialog payload for the current map occurrences.
+     * Failure rejects with payload.error when that text is present.
+     * @param {object} dialogRequest JSON body for POST /api/me/relationships/dialog/read.
+     * @param {AbortSignal} [signal] Abort signal for the dialog read.
+     * @returns {Promise<object|null>} The parsed success body.
+     * @throws {Error} When the status is not OK. The message is payload.error when that text is present.
+     */
+    async function readRelationshipDialog(dialogRequest, signal) {
+        logUrl("readRelationshipDialog", apiUrl("/api/me/relationships/dialog/read"), "POST");
+        const response = await fetch(apiUrl("/api/me/relationships/dialog/read"), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dialogRequest || {}),
+            signal: signal
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The relationship could not be loaded.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
+    async function saveRelationshipDialog(dialogRequest) {
+        logUrl("saveRelationshipDialog", apiUrl("/api/me/relationships/dialog"), "PUT");
+        const response = await fetch(apiUrl("/api/me/relationships/dialog"), {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dialogRequest || {})
+        });
+
+        const responseText = await response.text();
+        let payload = null;
+
+        if (responseText) {
+            try {
+                payload = JSON.parse(responseText);
+            } catch (parseError) {
+                payload = null;
+            }
+        }
+
+        if (!response.ok) {
+            const message = payload && payload.error
+                ? String(payload.error)
+                : "The relationship changes could not be saved.";
+            const error = new Error(message);
+            error.status = response.status;
+            throw error;
+        }
+
+        return payload;
+    }
+
+    /**
+     * Creates an account-scoped System, Group, or Place and returns its committed receipt.
+     * A failed or unreadable response leaves the caller responsible for preventing a blind retry.
+     */
+    async function createAnchor(anchorRequest) {
+        const endpoint = "/api/me/anchors";
+        logUrl("createAnchor", apiUrl(endpoint), "POST");
+        const response = await fetch(apiUrl(endpoint), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(anchorRequest)
+        });
+        let payload = null;
+        try { payload = JSON.parse(await response.text()); } catch (error) { /* No usable receipt. */ }
+        if (response.status !== 201) {
+            const error = new Error(payload && payload.error ? String(payload.error) : "The anchor could not be created.");
+            error.status = response.status;
+            throw error;
+        }
+        return payload;
+    }
+
+    function readAnchorForEdit(request, signal) {
+        return fetchJson("/api/me/anchors/edit/read", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request), signal: signal
+        });
+    }
+    client.readAnchorForEdit = readAnchorForEdit;
+    client.createAnchor = createAnchor;
     client.fetchJson = fetchJson;
+    client.readRelationshipDialog = readRelationshipDialog;
+    client.saveRelationshipDialog = saveRelationshipDialog;
     client.getCurrentSystemId = getCurrentSystemId;
     client.setCurrentSystemId = setCurrentSystemId;
     client.readMembers = readMembers;
     client.readAnchorMemberProfiles = readAnchorMemberProfiles;
     client.readWorkspaceMemberDetails = readWorkspaceMemberDetails;
     client.readWorkspaceMemberAvatars = readWorkspaceMemberAvatars;
-    client.addMember = addMember;
+    client.createAnchorMember = createAnchorMember;
     client.saveAnchorMemberProfile = saveAnchorMemberProfile;
     client.saveMemberFronting = saveMemberFronting;
     client.editMember = editMember;
