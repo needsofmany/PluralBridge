@@ -36,7 +36,20 @@ internal sealed record RegistrationAccessDecision(
 	RegistrationAccessDecisionKind Kind,
 	Guid? AccountId,
 	Guid? CodeId = null,
-	string? DeliveryEmail = null);
+	string? DeliveryEmail = null)
+{
+	/// <summary>Safe, pre-write facts from the locked registration-code lookup. Never contains a code or hash.</summary>
+	internal RegistrationVerificationAuditSnapshot? VerificationAudit { get; init; }
+}
+
+/// <summary>Audit-only selected-row metadata captured while the verification transaction holds its locks.</summary>
+internal sealed record RegistrationVerificationAuditSnapshot(
+	Guid? SelectedAccountId,
+	Guid? SelectedAccountCodeId,
+	DateTime? ExpiresAtUtc,
+	int? AttemptCount,
+	int? MaxAttempts,
+	DateTime NowUtc);
 
 /// <summary>
 /// Registration lifetime and the comparisons the database clock applies.
@@ -196,22 +209,25 @@ internal sealed class SqlAccountRegistrationGate : IAccountRegistrationGate
 		try
 		{
 			var account = await ReadLockedAccountAsync(connection, transaction, normalizedIdentifier, cancellationToken);
+			var databaseNow = await ReadDatabaseNowAsync(connection, transaction, cancellationToken);
 			if (account is null
 				|| RegistrationContinuation.KindFor(account.StatusId, account.IsEmailVerified) != LoginContinuationKind.VerificationCode)
 			{
 				await transaction.CommitAsync(cancellationToken);
-				return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Ineligible, account?.AccountId);
+				return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Ineligible, account?.AccountId)
+				{
+					VerificationAudit = new RegistrationVerificationAuditSnapshot(null, null, null, null, null, databaseNow)
+				};
 			}
 
 			var codes = await ReadLockedCodesAsync(connection, transaction, account.AccountId, cancellationToken);
-			var databaseNow = await ReadDatabaseNowAsync(connection, transaction, cancellationToken);
 			var decision = DecideVerification(account, codes, submittedCode, hasher, databaseNow);
 			if (decision.Kind == RegistrationAccessDecisionKind.InvalidCode && decision.CodeId is Guid invalidCodeId)
 			{
 				var attempts = await IncrementAttemptAsync(connection, transaction, invalidCodeId, cancellationToken);
 				decision = attempts == 1
 					? decision
-					: new RegistrationAccessDecision(RegistrationAccessDecisionKind.RateLimited, account.AccountId);
+					: decision with { Kind = RegistrationAccessDecisionKind.RateLimited, CodeId = null };
 			}
 
 			if (decision.Kind != RegistrationAccessDecisionKind.Success)
@@ -224,14 +240,14 @@ internal sealed class SqlAccountRegistrationGate : IAccountRegistrationGate
 			if (consumed != 1)
 			{
 				await transaction.RollbackAsync(cancellationToken);
-				return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Consumed, account.AccountId);
+				return decision with { Kind = RegistrationAccessDecisionKind.Consumed, CodeId = null };
 			}
 
 			var activated = await ActivatePendingAccountAsync(connection, transaction, account.AccountId, cancellationToken);
 			if (activated != 1)
 			{
 				await transaction.RollbackAsync(cancellationToken);
-				return new RegistrationAccessDecision(RegistrationAccessDecisionKind.EligibilityLost, account.AccountId);
+				return decision with { Kind = RegistrationAccessDecisionKind.EligibilityLost, CodeId = null };
 			}
 
 			await transaction.CommitAsync(cancellationToken);
@@ -311,40 +327,55 @@ internal sealed class SqlAccountRegistrationGate : IAccountRegistrationGate
 			.Where(code => code.ConsumedAtUtc is null)
 			.OrderByDescending(code => code.IssuedAtUtc)
 			.FirstOrDefault();
-		var matchesConsumed = codes.Any(code =>
+		var matchedConsumed = codes.FirstOrDefault(code =>
 			code.ConsumedAtUtc is not null
 			&& hasher.VerifyPassword(submittedCode, code.Hash, code.Algorithm, code.Version));
-		if (matchesConsumed && (live is null || !hasher.VerifyPassword(submittedCode, live.Hash, live.Algorithm, live.Version)))
+
+		RegistrationAccessDecision Decision(RegistrationAccessDecisionKind kind, LockedCode? selected, Guid? codeId = null)
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Consumed, account.AccountId);
+			return new RegistrationAccessDecision(kind, account.AccountId, codeId)
+			{
+				VerificationAudit = new RegistrationVerificationAuditSnapshot(
+					selected is null ? null : account.AccountId,
+					selected?.AccountCodeId,
+					selected is null ? null : DateTime.SpecifyKind(selected.ExpiresAtUtc, DateTimeKind.Utc),
+					selected?.AttemptCount,
+					selected?.MaxAttempts,
+					databaseNowUtc)
+			};
+		}
+
+		if (matchedConsumed is not null && (live is null || !hasher.VerifyPassword(submittedCode, live.Hash, live.Algorithm, live.Version)))
+		{
+			return Decision(RegistrationAccessDecisionKind.Consumed, matchedConsumed);
 		}
 
 		if (live is null)
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.InvalidCode, account.AccountId);
+			return Decision(RegistrationAccessDecisionKind.InvalidCode, null);
 		}
 
 		if (AccountCodeLifetimes.IsExpired(live.ExpiresAtUtc, databaseNowUtc))
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Expired, account.AccountId);
+			return Decision(RegistrationAccessDecisionKind.Expired, live);
 		}
 
 		if (live.AttemptCount >= live.MaxAttempts)
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.RateLimited, account.AccountId);
+			return Decision(RegistrationAccessDecisionKind.RateLimited, live);
 		}
 
 		if (!hasher.VerifyPassword(submittedCode, live.Hash, live.Algorithm, live.Version))
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.InvalidCode, account.AccountId, live.AccountCodeId);
+			return Decision(RegistrationAccessDecisionKind.InvalidCode, live, live.AccountCodeId);
 		}
 
 		if (RegistrationContinuation.KindFor(account.StatusId, account.IsEmailVerified) != LoginContinuationKind.VerificationCode)
 		{
-			return new RegistrationAccessDecision(RegistrationAccessDecisionKind.EligibilityLost, account.AccountId);
+			return Decision(RegistrationAccessDecisionKind.EligibilityLost, live);
 		}
 
-		return new RegistrationAccessDecision(RegistrationAccessDecisionKind.Success, account.AccountId, live.AccountCodeId);
+		return Decision(RegistrationAccessDecisionKind.Success, live, live.AccountCodeId);
 	}
 
 	/// <summary>

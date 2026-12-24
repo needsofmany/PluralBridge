@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Text.Json;
 using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Account;
@@ -127,6 +128,7 @@ public sealed partial class AccountService
 				Globals.accountRequestCouldNotBeCompleted);
 		}
 
+		var safeDetailJson = CreateRegistrationVerificationAuditDetailJson(normalizedIdentifier, decision.VerificationAudit);
 		if (decision.Kind == RegistrationAccessDecisionKind.Success)
 		{
 			await AccountInfrastructure.WriteAuditAsync(
@@ -138,6 +140,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistrationVerification,
+				safeDetailJson,
 				cancellationToken);
 			await AccountInfrastructure.WriteAuditAsync(
 				_auditWriter,
@@ -148,6 +151,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistrationVerification,
+				safeDetailJson,
 				cancellationToken);
 			await AccountInfrastructure.WriteAuditAsync(
 				_auditWriter,
@@ -158,6 +162,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistration,
+				safeDetailJson,
 				cancellationToken);
 
 			return AccountServiceResult<AccountOperationResponse>.Success(
@@ -170,6 +175,12 @@ public sealed partial class AccountService
 		}
 
 		var (eventName, outcome, reason, message) = VerificationFailure(decision.Kind);
+		if (decision.Kind == RegistrationAccessDecisionKind.Ineligible
+			|| (decision.Kind == RegistrationAccessDecisionKind.InvalidCode
+				&& decision.VerificationAudit is { SelectedAccountCodeId: null }))
+		{
+			eventName = AccountAuditEvents.RegistrationVerificationRejected;
+		}
 		await AccountInfrastructure.WriteAuditAsync(
 			_auditWriter,
 			eventName,
@@ -179,9 +190,29 @@ public sealed partial class AccountService
 			decision.AccountId,
 			correlationId,
 			Globals.accountOperationRegistrationVerification,
+			safeDetailJson,
 			cancellationToken);
 
 		return AccountServiceResult<AccountOperationResponse>.Rejected(reason, message);
+	}
+
+	/// <summary>Serializes only safe verification lookup metadata; the submitted code and hash are excluded.</summary>
+	private static string CreateRegistrationVerificationAuditDetailJson(
+		string normalizedIdentifier,
+		RegistrationVerificationAuditSnapshot? snapshot)
+	{
+		return JsonSerializer.Serialize(new
+		{
+			submittedEmailNormalized = normalizedIdentifier,
+			codePurpose = AccountCodePurposes.RegistrationVerification,
+			destinationType = AccountDestinationTypes.Email,
+			selectedAccountCodeId = snapshot?.SelectedAccountCodeId,
+			selectedAccountId = snapshot?.SelectedAccountId,
+			expiresAtUtc = snapshot?.ExpiresAtUtc,
+			attemptCount = snapshot?.AttemptCount,
+			maxAttempts = snapshot?.MaxAttempts,
+			nowUtc = snapshot?.NowUtc ?? DateTime.UtcNow
+		});
 	}
 
 	/// <summary>

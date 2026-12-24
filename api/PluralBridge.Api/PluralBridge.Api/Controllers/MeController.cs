@@ -751,6 +751,7 @@ public sealed class MeController(
 					storedPlacement = await AnchorMemberProfileSave.ApplyPlacementAsync(
 						connection,
 						transaction,
+						account.AccountId,
 						memberId,
 						prepared,
 						placement,

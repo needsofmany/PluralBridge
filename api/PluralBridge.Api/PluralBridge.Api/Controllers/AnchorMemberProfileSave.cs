@@ -235,11 +235,6 @@ internal static partial class AnchorMemberProfileSave
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
 
-			DECLARE @MemberSystemId uniqueidentifier;
-			SELECT @MemberSystemId = m.SystemId
-			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
-			WHERE m.MemberId = @MemberId;
-
 			UPDATE dbo.pb_members
 			SET
 			    DisplayName = CASE WHEN @SetDisplayName = 1 THEN @DisplayName ELSE DisplayName END,
@@ -251,9 +246,7 @@ internal static partial class AnchorMemberProfileSave
 
 			INSERT INTO dbo.pb_member_write_audit
 			(
-			    SystemId,
 			    AccountId,
-			    SystemMembershipId,
 			    MemberId,
 			    Operation,
 			    RequestTraceId,
@@ -262,9 +255,7 @@ internal static partial class AnchorMemberProfileSave
 			)
 			VALUES
 			(
-			    @MemberSystemId,
 			    @AccountId,
-			    NULL,
 			    @MemberId,
 			    N'member.edit',
 			    @RequestTraceId,
@@ -336,7 +327,6 @@ internal static partial class AnchorMemberProfileSave
 			DECLARE @StatusName nvarchar(64);
 			DECLARE @StatusIsActive bit;
 			DECLARE @MemberExists int = 0;
-			DECLARE @MemberSystemId uniqueidentifier;
 
 			SELECT
 			    @MembershipCount = COUNT(*),
@@ -368,27 +358,26 @@ internal static partial class AnchorMemberProfileSave
 			    THROW 51013, 'The access membership for this account on the selected anchor is not active.', 1;
 
 			SELECT
-			    @MemberExists = 1,
-			    @MemberSystemId = m.SystemId
+			    @MemberExists = 1
 			FROM dbo.pb_members AS m WITH (UPDLOCK, HOLDLOCK)
 			WHERE m.MemberId = @MemberId;
 
 			IF @MemberExists = 0
 			    THROW 51015, 'The member was not found.', 1;
 
-			-- The counts are unused. The locked reads hold this member's group
-			-- and place membership rows until the transaction ends, so the
-			-- graph snapshot cannot outlive those source rows.
-			DECLARE @LockedGroupMembers int;
-			DECLARE @LockedPlaceMembers int;
-
-			SELECT @LockedGroupMembers = COUNT(*)
-			FROM dbo.pb_group_members WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId;
-
-			SELECT @LockedPlaceMembers = COUNT(*)
-			FROM dbo.pb_place_members WITH (UPDLOCK, HOLDLOCK)
-			WHERE MemberId = @MemberId;
+			-- Lock the canonical placement before evaluating the account graph.
+			IF NOT EXISTS
+			(
+			    SELECT 1
+			    FROM dbo.pb_account_object_placements AS placement WITH (UPDLOCK, HOLDLOCK)
+			    WHERE placement.AccountId = @AccountId
+			      AND placement.ParentObjectType COLLATE Latin1_General_100_BIN2
+			          = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			      AND TRY_CONVERT(uniqueidentifier, placement.ParentObjectId) = @AnchorObjectId
+			      AND placement.ChildObjectType = N'member'
+			      AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = @MemberId
+			)
+			    THROW 51016, 'The member is not a structural child of the selected anchor.', 1;
 
 			""" + SeedRowsDeclarationSql + SeedResultCaptureSql + """
 			EXEC dbo.pb_show_tree_step5_topology_walker
@@ -421,7 +410,7 @@ internal static partial class AnchorMemberProfileSave
 		// Branch links are locked here, before the profile update. Placement
 		// and avatar commands later in this same transaction do not authorize
 		// again.
-		await AnchorWriteAuthorization.RequireAsync(
+		await AnchorWriteAuthorization.RequireCanonicalAsync(
 			connection,
 			transaction,
 			accountId,
@@ -582,9 +571,10 @@ internal static partial class AnchorMemberProfileSave
 	/// </summary>
 	/// <param name="connection">Open connection that owns <paramref name="transaction"/>.</param>
 	/// <param name="transaction">The profile transaction. This method does not authorize or commit.</param>
+	/// <param name="accountId">Authenticated account owning the selected placement.</param>
 	/// <param name="memberId">Member whose placement on <paramref name="anchor"/> is updated.</param>
-	/// <param name="anchor">Selected anchor. The member must already have that system, group, or place membership row.</param>
-	/// <param name="placement">Sides to write. An omitted side keeps the stored value, or inherit when the settings row is inserted.</param>
+	/// <param name="anchor">Selected anchor. The member must already have a canonical placement on that anchor.</param>
+	/// <param name="placement">Sides to write. An omitted side keeps the stored value, the member-level fallback, or inherit when neither exists.</param>
 	/// <param name="cancellationToken">Cancels the command. Cancellation does not commit.</param>
 	/// <returns>The stored placement when the task completes, retaining the request's set flags.</returns>
 	/// <exception cref="Microsoft.Data.SqlClient.SqlException">51017 when the member has no placement row on the selected anchor.</exception>
@@ -592,122 +582,61 @@ internal static partial class AnchorMemberProfileSave
 	internal static async Task<StoredPlacement> ApplyPlacementAsync(
 		SqlConnection connection,
 		SqlTransaction transaction,
+		Guid accountId,
 		Guid memberId,
 		PreparedSave anchor,
 		PreparedPlacement placement,
 		CancellationToken cancellationToken)
 	{
-		// The structural membership identifies the settings row. It is not an access membership.
+		// The account-scoped canonical placement identifies the settings row.
 		const string sql = """
 			SET NOCOUNT ON;
 			SET XACT_ABORT ON;
 
-			DECLARE @TargetMemberId uniqueidentifier;
-			DECLARE @TargetGroupMemberId uniqueidentifier;
-			DECLARE @TargetPlaceMemberId uniqueidentifier;
+			DECLARE @PlacementId uniqueidentifier;
+			SELECT @PlacementId = placement.AccountObjectPlacementId
+			FROM dbo.pb_account_object_placements AS placement WITH (UPDLOCK, HOLDLOCK)
+			WHERE placement.AccountId = @AccountId
+			  AND placement.ParentObjectType COLLATE Latin1_General_100_BIN2
+			      = @AnchorObjectType COLLATE Latin1_General_100_BIN2
+			  AND TRY_CONVERT(uniqueidentifier, placement.ParentObjectId) = @AnchorObjectId
+			  AND placement.ChildObjectType = N'member'
+			  AND TRY_CONVERT(uniqueidentifier, placement.ChildObjectId) = @MemberId;
 
-			IF @AnchorObjectType = N'system'
-			BEGIN
-			    SELECT @TargetMemberId = m.MemberId
-			    FROM dbo.pb_members AS m
-			    WHERE m.MemberId = @MemberId
-			      AND m.SystemId = @AnchorObjectId;
-			END
-			ELSE IF @AnchorObjectType = N'group'
-			BEGIN
-			    SELECT @TargetGroupMemberId = gm.GroupMemberId
-			    FROM dbo.pb_group_members AS gm
-			    WHERE gm.GroupId = @AnchorObjectId
-			      AND gm.MemberId = @MemberId;
-			END
-			ELSE IF @AnchorObjectType = N'place'
-			BEGIN
-			    SELECT @TargetPlaceMemberId = pm.PlaceMemberId
-			    FROM dbo.pb_place_members AS pm
-			    WHERE pm.PlaceId = @AnchorObjectId
-			      AND pm.MemberId = @MemberId;
-			END
-
-			IF @TargetMemberId IS NULL AND @TargetGroupMemberId IS NULL AND @TargetPlaceMemberId IS NULL
+			IF @PlacementId IS NULL
 			    THROW 51017, 'The member has no placement row on the selected anchor.', 1;
 
-			IF @TargetMemberId IS NOT NULL
+			UPDATE dbo.pb_member_visibility_permissions
+			SET
+			    VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
+			    VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
+			    PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
+			    PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
+			    UpdatedAtUtc = SYSUTCDATETIME()
+			WHERE AccountObjectPlacementId = @PlacementId;
+
+			IF @@ROWCOUNT = 0
 			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE MemberId = @TargetMemberId;
+			    -- Preserve the profile read's member-level fallback on the omitted side.
+			    INSERT INTO dbo.pb_member_visibility_permissions
+			        (AccountObjectPlacementId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
+			    SELECT @PlacementId,
+			           CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE COALESCE(memberPolicy.VisibilityMode, N'inherit') END,
+			           CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE memberPolicy.VisibilityTypeId END,
+			           CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE COALESCE(memberPolicy.PermissionMode, N'inherit') END,
+			           CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE memberPolicy.PermissionCode END
+			    FROM (VALUES (1)) AS seed(Unused)
+			    LEFT JOIN dbo.pb_member_visibility_permissions AS memberPolicy WITH (UPDLOCK, HOLDLOCK)
+			        ON memberPolicy.MemberId = @MemberId;
+			END;
 
-			    IF @@ROWCOUNT = 0
-			        -- An omitted side is inherit. A requested unset is stored as unset.
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (MemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-			ELSE IF @TargetGroupMemberId IS NOT NULL
-			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE GroupMemberId = @TargetGroupMemberId;
-
-			    IF @@ROWCOUNT = 0
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (GroupMemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetGroupMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-			ELSE
-			BEGIN
-			    UPDATE dbo.pb_member_visibility_permissions
-			    SET
-			        VisibilityMode = CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE VisibilityMode END,
-			        VisibilityTypeId = CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE VisibilityTypeId END,
-			        PermissionMode = CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE PermissionMode END,
-			        PermissionCode = CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE PermissionCode END,
-			        UpdatedAtUtc = SYSUTCDATETIME()
-			    WHERE PlaceMemberId = @TargetPlaceMemberId;
-
-			    IF @@ROWCOUNT = 0
-			        INSERT INTO dbo.pb_member_visibility_permissions
-			            (PlaceMemberId, VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode)
-			        VALUES
-			            (@TargetPlaceMemberId,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit' END,
-			             CASE WHEN @SetVisibility = 1 THEN @VisibilityTypeId ELSE NULL END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit' END,
-			             CASE WHEN @SetPermission = 1 THEN @PermissionCode ELSE NULL END);
-			END
-
-			SELECT
-			    VisibilityMode,
-			    VisibilityTypeId,
-			    PermissionMode,
-			    PermissionCode
+			SELECT VisibilityMode, VisibilityTypeId, PermissionMode, PermissionCode
 			FROM dbo.pb_member_visibility_permissions
-			WHERE (@TargetMemberId IS NOT NULL AND MemberId = @TargetMemberId)
-			   OR (@TargetGroupMemberId IS NOT NULL AND GroupMemberId = @TargetGroupMemberId)
-			   OR (@TargetPlaceMemberId IS NOT NULL AND PlaceMemberId = @TargetPlaceMemberId);
+			WHERE AccountObjectPlacementId = @PlacementId;
 			""";
 
 		await using var command = new SqlCommand(sql, connection, transaction);
+		command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = accountId;
 		command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
 		command.Parameters.Add("@AnchorObjectType", SqlDbType.NVarChar, 64).Value = anchor.AnchorObjectType;
 		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchor.AnchorObjectId;

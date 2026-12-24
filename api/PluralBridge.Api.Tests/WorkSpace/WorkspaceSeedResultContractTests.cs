@@ -94,11 +94,13 @@ public sealed class WorkspaceSeedResultContractTests
 	{
 		var source = File.ReadAllText(ControllerFile("AnchorMemberProfileSave.cs"));
 		var save = MethodBody(source, "internal static async Task<SavedProfile> ExecuteAsync(");
+		var gate = MethodBody(source, "internal static async Task RequireMemberWriteAsync(");
 		var fronting = MethodBody(source, "internal static async Task<FrontingApplyResult> ApplyFrontingAsync(");
 		var avatar = MethodBody(source, "internal static async Task<(byte[] Bytes, string ContentType)?> ReadAvatarAsync(");
 
 		Assert.Equal(1, CountOf(source, "internal const string SeedResultCaptureSql"));
-		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", save, StringComparison.Ordinal);
+		Assert.Contains("RequireMemberWriteAsync(", save, StringComparison.Ordinal);
+		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", gate, StringComparison.Ordinal);
 		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", fronting, StringComparison.Ordinal);
 		Assert.Contains("SeedRowsDeclarationSql + SeedResultCaptureSql", avatar, StringComparison.Ordinal);
 	}
