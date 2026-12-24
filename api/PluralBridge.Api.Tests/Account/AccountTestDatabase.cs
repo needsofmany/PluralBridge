@@ -113,18 +113,7 @@ internal static class AccountTestDatabase
 
 
 
-			DELETE relationships
-			FROM dbo.pb_system_relationships AS relationships
-			WHERE relationships.SystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				)
-				OR relationships.ParentSystemId IN
-				(
-					SELECT SystemId
-					FROM @RuntimeSystems
-				);
+
 
 			DELETE systems
 			FROM dbo.pb_systems AS systems
