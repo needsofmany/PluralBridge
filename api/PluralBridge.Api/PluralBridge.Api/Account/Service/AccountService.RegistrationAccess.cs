@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Text.Json;
+using PluralBridge.Api.Logging;
+
 namespace PluralBridge.Api.Account;
 
 public sealed partial class AccountService
@@ -17,14 +20,17 @@ public sealed partial class AccountService
 		LoginContinuationRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.UsernameOrEmail))
 		{
+			AccountWorkflowLog.SignInStarted(correlationId);
 			return await DeclineContinuationAsync(correlationId, cancellationToken);
 		}
 
 		var normalizedIdentifier = AccountText.NormalizeEmail(request.UsernameOrEmail);
 		var kind = await _registrationGate.ReadContinuationAsync(normalizedIdentifier, cancellationToken);
+		AccountWorkflowLog.ContinuationSelected(correlationId, kind);
 		if (kind == LoginContinuationKind.Password)
 		{
 			return AccountServiceResult<LoginContinuationResponse>.Success(
@@ -74,6 +80,7 @@ public sealed partial class AccountService
 		VerifyRegistrationRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.Email) || !AccountText.HasText(request.Code))
 		{
@@ -121,6 +128,7 @@ public sealed partial class AccountService
 				Globals.accountRequestCouldNotBeCompleted);
 		}
 
+		var safeDetailJson = CreateRegistrationVerificationAuditDetailJson(normalizedIdentifier, decision.VerificationAudit);
 		if (decision.Kind == RegistrationAccessDecisionKind.Success)
 		{
 			await AccountInfrastructure.WriteAuditAsync(
@@ -132,6 +140,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistrationVerification,
+				safeDetailJson,
 				cancellationToken);
 			await AccountInfrastructure.WriteAuditAsync(
 				_auditWriter,
@@ -142,6 +151,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistrationVerification,
+				safeDetailJson,
 				cancellationToken);
 			await AccountInfrastructure.WriteAuditAsync(
 				_auditWriter,
@@ -152,6 +162,7 @@ public sealed partial class AccountService
 				decision.AccountId,
 				correlationId,
 				Globals.accountOperationRegistration,
+				safeDetailJson,
 				cancellationToken);
 
 			return AccountServiceResult<AccountOperationResponse>.Success(
@@ -164,6 +175,12 @@ public sealed partial class AccountService
 		}
 
 		var (eventName, outcome, reason, message) = VerificationFailure(decision.Kind);
+		if (decision.Kind == RegistrationAccessDecisionKind.Ineligible
+			|| (decision.Kind == RegistrationAccessDecisionKind.InvalidCode
+				&& decision.VerificationAudit is { SelectedAccountCodeId: null }))
+		{
+			eventName = AccountAuditEvents.RegistrationVerificationRejected;
+		}
 		await AccountInfrastructure.WriteAuditAsync(
 			_auditWriter,
 			eventName,
@@ -173,9 +190,29 @@ public sealed partial class AccountService
 			decision.AccountId,
 			correlationId,
 			Globals.accountOperationRegistrationVerification,
+			safeDetailJson,
 			cancellationToken);
 
 		return AccountServiceResult<AccountOperationResponse>.Rejected(reason, message);
+	}
+
+	/// <summary>Serializes only safe verification lookup metadata; the submitted code and hash are excluded.</summary>
+	private static string CreateRegistrationVerificationAuditDetailJson(
+		string normalizedIdentifier,
+		RegistrationVerificationAuditSnapshot? snapshot)
+	{
+		return JsonSerializer.Serialize(new
+		{
+			submittedEmailNormalized = normalizedIdentifier,
+			codePurpose = AccountCodePurposes.RegistrationVerification,
+			destinationType = AccountDestinationTypes.Email,
+			selectedAccountCodeId = snapshot?.SelectedAccountCodeId,
+			selectedAccountId = snapshot?.SelectedAccountId,
+			expiresAtUtc = snapshot?.ExpiresAtUtc,
+			attemptCount = snapshot?.AttemptCount,
+			maxAttempts = snapshot?.MaxAttempts,
+			nowUtc = snapshot?.NowUtc ?? DateTime.UtcNow
+		});
 	}
 
 	/// <summary>
@@ -189,6 +226,7 @@ public sealed partial class AccountService
 		ResendRegistrationCodeRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 		if (!AccountText.HasText(request.UsernameOrEmail))
 		{

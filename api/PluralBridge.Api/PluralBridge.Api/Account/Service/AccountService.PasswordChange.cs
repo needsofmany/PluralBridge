@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Logging;
 
 namespace PluralBridge.Api.Account;
 
@@ -12,6 +13,7 @@ public sealed partial class AccountService
 		ChangePasswordRequest request,
 		CancellationToken cancellationToken)
 	{
+		using var operation = WorkflowTiming.Begin();
 		var correlationId = Guid.NewGuid().ToString(Globals.guidFormatNoHyphens);
 
 		// Authenticated account changes start with a requested event so abandoned/rejected attempts

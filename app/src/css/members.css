@@ -80,12 +80,94 @@
 	background: var(--pb-members-frame-gradient) 0 0 / 100% 100% no-repeat;
 }
 
-/* The shell centers .application-content at 1100px. A workspace cancels that limit. */
-.application-content:has(.member-workspace) {
+/* The shell centers .application-content at 1100px. A workspace or full page cancels that limit. */
+.application-content:has(.member-workspace),
+.application-content:has(.app-page) {
 	width: 100%;
 	max-width: none;
 	margin-right: 0;
 	margin-left: 0;
+}
+
+/* Full-page frame shared by Session and later screens.
+   The rounded panel is the output box. The application background stays in the main padding around it.
+   The title and toolbar stay fixed. Only .app-page-body scrolls, so the page does not add a second scrollbar. */
+.application-main:has(.app-page) {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.application-main:has(.app-page) > .application-content {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+
+#appOutput.output-box:has(.app-page) {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+	max-height: none;
+	overflow: hidden;
+	border: 1px solid var(--pb-accent-24);
+	border-radius: 0.9rem;
+	background: var(--pb-members-frame-gradient) 0 0 / 100% 100% no-repeat;
+}
+
+.app-page {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.4rem;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.app-page.member-list {
+	gap: 0.4rem;
+}
+
+.app-page p {
+	max-width: none;
+}
+
+.app-page-header {
+	min-height: 0;
+}
+
+.app-page-toolbar {
+	flex: 0 0 auto;
+}
+
+.app-page-body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* Light mode fills the scrolling content. The blue frame, title, and toolbar stay on the gradient. */
+:root[data-theme="light"] .app-page-body {
+	background: #ffffff;
+}
+
+.app-page .me-section-heading {
+	margin: 0.15rem 0 0.3rem;
+}
+
+.app-page .session-scope,
+.app-page .session-import-grid {
+	margin-bottom: 0;
 }
 
 .member-list {
@@ -157,6 +239,11 @@
 	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
+/* The panel rule sets display. That author value overrides the user-agent hidden rule, so a closed panel stayed in the row. */
+.member-systems-panel[hidden] {
+	display: none;
+}
+
 .member-systems-panel > .member-systems-header {
 	flex: 0 0 auto;
 }
@@ -185,6 +272,69 @@
 
 .member-systems-panel.is-pinned {
 	position: relative;
+}
+
+.member-tree-context-menu {
+	position: fixed;
+	z-index: 40;
+	box-sizing: border-box;
+	max-width: calc(100vw - 8px);
+	min-width: 10rem;
+	padding: 0.2rem;
+	border: 1px solid var(--pb-accent-45);
+	border-radius: 0.55rem;
+	background: var(--pb-menu-bg);
+	box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.35);
+}
+
+.member-tree-context-menu-item,
+.member-tree-context-menu-item:hover,
+.member-tree-context-menu-item:focus,
+.member-tree-context-menu-item:focus-visible,
+.member-tree-context-menu-item:active {
+	cursor: pointer;
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0.4rem 0.6rem;
+	border: 0;
+	border-radius: 0.35rem;
+	background: transparent;
+	color: #ff0000;
+	font: inherit;
+	font-size: 0.8125rem;
+	text-align: left;
+}
+
+.member-tree-context-menu-item:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: -2px;
+}
+
+/* Desktop only. A pinned panel slides its column. An overlay slides across the cards and does not take their width. */
+@media (min-width: 721px) {
+	.member-systems-panel {
+		transition: width 180ms ease, flex-basis 180ms ease, margin 180ms ease, padding 180ms ease, border-width 180ms ease, transform 180ms ease;
+	}
+
+	.member-systems-panel.is-pinned.is-collapsed {
+		flex: 0 0 0;
+		width: 0;
+		max-width: 0;
+		margin: 0;
+		padding: 0;
+		border-width: 0;
+	}
+
+	.member-systems-panel.is-overlay.is-collapsed {
+		transform: translateX(-100%);
+	}
+}
+
+@media (min-width: 721px) and (prefers-reduced-motion: reduce) {
+	.member-systems-panel {
+		transition: none;
+	}
 }
 
 .member-systems-header {
@@ -413,6 +563,15 @@
 	line-height: 1.1;
 }
 
+/* Members title only. 1.25rem is 20px at the root size. Weight 600 replaces the heading's bold default. Light text is the near-black theme color, and dark text is the theme's light color. */
+.output-heading.member-page-title {
+	font-family: inherit;
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--pb-text);
+}
+
 .member-list > .output-note {
 	flex: 0 0 auto;
 	margin: 0;
@@ -524,23 +683,59 @@
 	gap: 0.35rem;
 }
 
-.member-toolbar-group:not(.member-toolbar-view-group) {
-	gap: 0.75rem;
-}
-
 .member-toolbar-add-menu {
 	position: relative;
 }
 
 .member-toolbar-button {
 	display: inline-flex;
+	box-sizing: border-box;
 	align-items: center;
 	gap: 0.32rem;
-	min-height: 0;
+	min-height: 1.6rem;
 	padding: 0.32rem 0.55rem;
+	border: 0;
 	border-radius: 0.55rem;
-	font-size: 0.82rem;
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.05;
+	cursor: pointer;
+}
+
+.member-toolbar-settings,
+.member-toolbar-settings:hover,
+.member-toolbar-settings:active {
+	display: inline-grid;
+	place-items: center;
+	flex: 0 0 24px;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--pb-accent);
+	cursor: pointer;
+}
+
+.member-toolbar-settings:hover {
+	background: var(--pb-accent-10);
+}
+
+.member-toolbar-settings:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-toolbar-settings-icon {
+	display: block;
+	width: 24px;
+	height: 24px;
 }
 
 .member-toolbar-tree-toggle {
@@ -563,17 +758,40 @@
 	white-space: nowrap;
 }
 
-/* Disabled toolbar buttons keep the resting background, so hover does not show the shared button outline. */
-	.member-toolbar-button:disabled {
-		opacity: 0.45;
-		cursor: not-allowed;
-	}
+/* Disabled toolbar buttons keep the resting background. The shared button rule would otherwise outline them. */
+.member-toolbar-button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
 
-		.member-toolbar-button:disabled:hover,
-		.member-toolbar-button:disabled:focus-visible {
-			background: var(--pb-button-bg);
-			outline: none;
-		}
+.member-toolbar-button:disabled:hover,
+.member-toolbar-button:disabled:focus-visible {
+	background: var(--pb-button-bg);
+	outline: none;
+}
+
+/* Toolbar commands are not selected toggles. Hover shifts the resting button color by 12 percent. The focus ring is keyboard-only. */
+.member-toolbar .member-toolbar-button:hover:not(:disabled),
+.member-toolbar .member-toolbar-button:active:not(:disabled) {
+	color: var(--pb-button-text);
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
+	outline: none;
+}
+
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:hover:not(:disabled),
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
+}
+
+.member-toolbar .member-toolbar-button:focus {
+	outline: none;
+}
+
+.member-toolbar .member-toolbar-button:focus-visible,
+.member-toolbar .member-toolbar-button:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
 
 .member-toolbar-icon {
 	display: inline-grid;
@@ -584,35 +802,47 @@
 	font-weight: 900;
 }
 
+/* Toolbar text matches a left-navigation item. The label keeps the button's type instead of a smaller size. */
 .member-toolbar-label {
-	font-size: 0.78rem;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+	letter-spacing: inherit;
 }
 
-/* The Add trigger is a summary. The marker is removed so it can look like the other toolbar buttons. */
+/* The Add summary uses the same filled command styling as the toolbar buttons. */
 .member-toolbar-add-trigger {
 	list-style: none;
 	cursor: pointer;
 	user-select: none;
 }
 
+.member-toolbar-add-trigger::marker {
+	content: "";
+}
+
 .member-toolbar-add-trigger::-webkit-details-marker {
 	display: none;
 }
 
-.member-toolbar-add-trigger.is-primary {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
-}
-
+/* Down when closed, up when open. */
 .member-toolbar-add-chevron {
-	font-size: 0.72rem;
-	font-weight: 900;
-	line-height: 1;
+	width: 0.9rem;
+	height: 0.9rem;
+	flex: 0 0 auto;
+	transform: rotate(90deg);
+	transform-origin: 50% 50%;
+	transition: transform 150ms ease;
 }
 
-.member-toolbar-add-menu[open] > .member-toolbar-add-trigger {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
+.member-toolbar-add-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron {
+	transform: rotate(270deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.member-toolbar-add-chevron {
+		transition: none;
+	}
 }
 
 .member-toolbar-add-popover {
@@ -636,12 +866,14 @@
 	justify-content: flex-start;
 	gap: 0.45rem;
 	padding: 0.38rem 0.52rem;
-	border: 1px solid var(--pb-accent-20);
+	border: 0;
 	border-radius: 0.45rem;
-	color: var(--pb-text-muted);
-	background: var(--pb-fill-subtle);
-	font-size: 0.79rem;
-	font-weight: 700;
+	color: var(--pb-text);
+	background: transparent;
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	cursor: pointer;
 	user-select: none;
 }
@@ -659,25 +891,40 @@
 	background: var(--pb-accent-28);
 }
 
-.member-toolbar-add-option:disabled {
+.member-toolbar-add-option:disabled,
+.member-toolbar-add-option:disabled:hover,
+.member-toolbar-add-option:disabled:active {
 	opacity: 0.45;
+	color: var(--pb-text-muted);
+	background: transparent;
 	cursor: not-allowed;
-}
-
-.member-toolbar-add-option:not(:disabled):hover,
-.member-toolbar-add-option:not(:disabled):focus-visible {
-	color: var(--pb-button-text);
-	background: var(--pb-button-bg);
 	outline: none;
 }
 
-/* Add/edit form panels */
-
-.member-add-container[hidden] {
-	display: none;
+.member-toolbar-add-option:not(:disabled):hover,
+.member-toolbar-add-option:not(:disabled):active {
+	color: var(--pb-text);
+	background: color-mix(in srgb, var(--pb-surface-raised) 88%, white);
+	outline: none;
 }
 
-.member-add-panel,
+:root[data-theme="light"] .member-toolbar-add-option:not(:disabled):hover,
+:root[data-theme="light"] .member-toolbar-add-option:not(:disabled):active {
+	background: color-mix(in srgb, var(--pb-surface-raised) 88%, black);
+}
+
+.member-toolbar-add-option:focus {
+	outline: none;
+}
+
+.member-toolbar-add-option:focus-visible,
+.member-toolbar-add-option:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+/* Edit form panel */
+
 .member-edit-panel {
 	padding: 0.85rem 1rem 0.65rem;
 	border: 1px solid var(--pb-accent-22);
@@ -685,38 +932,27 @@
 	background: var(--pb-surface-muted);
 }
 
-.member-add-panel {
-	margin-bottom: 0.65rem;
-}
-
-	.member-add-panel .me-section-heading,
 	.member-edit-panel .me-section-heading {
 		margin: 0 0 0.65rem;
 	}
 
-.member-add-form,
 .member-edit-form {
 	display: grid;
 	gap: 0.55rem;
 }
 
-	.member-add-form .field-row,
 	.member-edit-form .field-row {
 		display: grid;
 		gap: 0.35rem;
 		margin-bottom: 0;
 	}
 
-	.member-add-form label,
 	.member-edit-form label,
-	.member-add-form input,
 	.member-edit-form input,
-	.member-add-form textarea,
 	.member-edit-form textarea {
 		margin: 0;
 	}
 
-	.member-add-form textarea,
 	.member-edit-form textarea {
 		width: min(100%, 44rem);
 		min-height: 6.5rem;
@@ -775,7 +1011,7 @@
 	overflow-y: auto;
 	overflow-x: hidden;
 	padding-right: 0.25rem;
-	padding-bottom: 0.75rem;
+	padding-bottom: 0.25rem;
 	box-sizing: border-box;
 	overscroll-behavior: contain;
 }
@@ -801,7 +1037,7 @@
 
 		.member-scroll-list .member-card .member-body {
 			padding-top: 0.45rem;
-			padding-bottom: 0.55rem;
+			padding-bottom: 0.25rem;
 		}
 
 .member-summary {
@@ -833,6 +1069,18 @@
 		align-items: flex-start;
 		text-align: left;
 	}
+
+/* The name and pronouns share the avatar's box. Their own gap stays, and the leftover space is split above the name and below the pronouns. */
+.member-card .member-summary-main .member-identity {
+	align-self: start;
+	align-content: center;
+	height: 2.35rem;
+	margin-top: 4px;
+}
+
+.member-card-preview .member-summary-main .member-identity {
+	height: 4.25rem;
+}
 
 .member-summary > .member-chevron {
 	flex: 0 0 auto;
@@ -869,6 +1117,12 @@
 	line-height: 1.15;
 }
 
+/* The card name keeps the navigation face, regular weight, and color, and is two points above that size. */
+.member-card .member-name {
+	margin-top: 0;
+	font-size: calc(0.8125rem + 2pt);
+}
+
 .member-card,
 .member-card > .member-summary,
 .member-card > .member-body {
@@ -882,34 +1136,404 @@
 }
 
 /* Field-local member profile editing.
-   Name and Pronouns use a static surface with the same height, padding, and border as the short editor.
-   The description surface and its textarea share an 8rem minimum. field-sizing lets the textarea grow with its text.
-   The pencil stays out of the way until the row is hovered, focused, or being edited. */
+   Name and Pronouns stack a label, value, and Change link.
+   Description is plain reading text until its pencil opens the editor. */
 
 .member-profile-panel {
-	display: grid;
-	gap: 0.15rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 	padding: 0.2rem 0 0.15rem;
+}
+
+.member-card-tabs {
+	display: flex;
+	gap: 1rem;
+}
+
+.member-card-tab {
+	padding: 0 0 0.15rem;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-muted);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+.member-card-tab:hover {
+	color: var(--pb-text-strong);
+}
+
+.member-card-tab:focus-visible {
+	outline: none;
+	color: var(--pb-text-strong);
+	text-decoration: underline dotted var(--pb-focus) 2px;
+	text-underline-offset: 0.3rem;
+}
+
+.member-card-tab.is-active {
+	color: var(--pb-text-strong);
+	border-bottom-color: currentColor;
+}
+
+/* Underlined commands keep link presentation for pointer and keyboard use. */
+.member-description-more:hover,
+.member-profile-change-action:hover {
+	color: var(--pb-text-strong);
+	text-decoration-thickness: 2px;
+}
+
+.member-description-more:focus-visible,
+.member-profile-change-action:focus-visible {
+	outline: none;
+	text-decoration: underline dotted var(--pb-focus) 2px;
+	text-underline-offset: 0.3rem;
+}
+
+.member-card-tab-content {
+	display: grid;
+	row-gap: 0.25rem;
+}
+
+.member-card-tab-content > .member-profile-footer {
+	grid-area: 2 / 1;
+	min-width: 0;
+}
+
+.member-card-tab-content > [role="tabpanel"] {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.member-card-tab-content > [aria-hidden="true"] {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.member-card-profile-pane {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.member-card-profile-content {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	column-gap: 1.5rem;
+	row-gap: 0.85rem;
+	align-items: start;
+}
+
+.member-card-profile-content > .member-profile-fields {
+	grid-column: 1;
+}
+
+.member-card-profile-content > .member-profile-color-row {
+	grid-column: 2;
+	grid-row: 1;
+}
+
+.member-card-profile-content > .member-profile-field-row {
+	grid-column: 1 / -1;
+	grid-row: 2;
+}
+
+.member-delete-dialog,
+.member-tree-settings-dialog {
+	/* Match Add Member's light palette, scoped to this dialog. */
+	--pb-dialog-bg: #e8eef8;
+	--pb-text-strong: #111820;
+	--pb-input-border: #afc5e9;
+	--pb-input-bg: #fff;
+	--pb-input-text: #111820;
+	--pb-border: #afc5e9;
+	--pb-focus: #24549b;
+	--pb-button-bg: #24549b;
+	--pb-button-text: #fff;
+	--pb-danger: #b42318;
+	box-sizing: border-box;
+	width: min(var(--member-dialog-width, 560px), calc(100vw - 16px));
+	max-width: none;
+	max-height: calc(100dvh - 16px);
+	margin: auto;
+	padding: 10px 10px 12px;
+	border: 1px solid var(--pb-input-border);
+	border-radius: 14px;
+	background: var(--pb-dialog-bg);
+	color: var(--pb-text-strong);
+	font: 13px/1.3 "Segoe UI", Arial, sans-serif;
+	color-scheme: light;
+	overflow: auto;
+}
+
+:root[data-theme="dark"] .member-delete-dialog,
+:root[data-theme="dark"] .member-tree-settings-dialog {
+	--pb-dialog-bg: #23364f;
+	--pb-text-strong: #f3f6fc;
+	--pb-input-border: #607b9f;
+	--pb-input-bg: #142238;
+	--pb-input-text: #f3f6fc;
+	--pb-border: #607b9f;
+	--pb-focus: #a9caff;
+	--pb-button-bg: #3772c5;
+	--pb-danger: #ffb4ab;
+	color-scheme: dark;
+}
+
+.member-delete-dialog::backdrop,
+.member-tree-settings-dialog::backdrop {
+	background: rgb(20 32 49 / 0.38);
+}
+
+.member-delete-dialog-heading,
+.member-tree-settings-dialog-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 30px;
+	margin-bottom: 8px;
+	padding-inline: 4px;
+}
+
+.member-delete-dialog-title,
+.member-tree-settings-dialog-title {
+	min-width: 0;
+	margin: 0;
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.member-delete-dialog-close,
+.member-delete-dialog-close:hover,
+.member-delete-dialog-close:active,
+.member-tree-settings-dialog-close,
+.member-tree-settings-dialog-close:hover,
+.member-tree-settings-dialog-close:active {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 1px solid var(--pb-input-border);
+	border-radius: 11px;
+	background: var(--pb-input-bg);
+	color: var(--pb-text-strong);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.member-tree-settings-dialog {
+	--member-dialog-width: 400px;
+}
+
+.member-tree-settings-option {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	align-items: center;
+	gap: 16px;
+	min-height: 36px;
+	padding: 4px;
+	cursor: pointer;
+}
+
+.member-tree-settings-option input[type="checkbox"] {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	accent-color: var(--pb-button-bg);
+	cursor: pointer;
+}
+
+.member-tree-settings-option input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-delete-dialog .member-settings-danger-zone {
+	padding: 4px;
+}
+
+.member-delete-dialog .member-settings-danger-heading {
+	margin-bottom: 8px;
+	padding-bottom: 5px;
+}
+
+.member-delete-dialog .member-settings-delete-row {
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 8px 20px;
+	font-size: 13px;
+}
+
+.member-delete-dialog .member-settings-delete-confirmation {
+	gap: 5px;
+}
+
+.member-delete-dialog .member-settings-delete-controls {
+	gap: 10px;
+}
+
+.member-delete-dialog .member-settings-delete-input {
+	box-sizing: border-box;
+	height: 36px;
+	padding: 5px 7px;
+	border-radius: 6px;
+}
+
+.member-delete-dialog .member-settings-delete-apply,
+.member-delete-dialog .member-settings-delete-apply:hover,
+.member-delete-dialog .member-settings-delete-apply:active {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 88px;
+	height: 42px;
+	padding: 0 16px;
+	border: 1px solid var(--pb-button-bg);
+	border-radius: 12px;
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	font-size: 12px;
+	font-weight: 400;
+}
+
+.member-delete-dialog .member-settings-delete-apply:disabled {
+	opacity: 0.5;
+}
+
+.member-delete-dialog .member-settings-delete-apply:hover:enabled {
+	filter: brightness(0.95);
+}
+
+.member-delete-dialog-close:focus-visible,
+.member-tree-settings-dialog-close:focus-visible,
+.member-delete-dialog .member-settings-delete-apply:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+@media (max-width: 400px) {
+	.member-delete-dialog .member-settings-delete-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.member-settings-danger-zone {
+	padding: 0.2rem 0;
+}
+
+.member-settings-danger-heading {
+	margin: 0 0 1rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--pb-border);
+	color: var(--pb-danger);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+}
+
+.member-settings-delete-row {
+	display: grid;
+	grid-template-columns: 8rem minmax(0, 22rem);
+	gap: 0.75rem 1.5rem;
+	align-items: start;
+	font-size: 0.8125rem;
+}
+
+.member-settings-delete-label {
+	font-weight: 600;
+}
+
+.member-settings-delete-confirmation {
+	display: grid;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.member-settings-delete-controls {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.member-settings-delete-input {
+	width: 100%;
+	min-width: 0;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--pb-input-border);
+	border-radius: 0.45rem;
+	background: var(--pb-input-bg);
+	color: var(--pb-input-text);
+	font: inherit;
+}
+
+.member-settings-delete-input:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-settings-delete-apply {
+	padding: 0.45rem 0.85rem;
+	font: inherit;
+}
+
+.member-settings-delete-apply:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.member-profile-footer {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.member-profile-footer-info {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.member-profile-footer .member-profile-action-row {
+	margin-top: 0;
+	margin-left: auto;
 }
 
 	.member-profile-panel .me-section-heading {
 		margin: 0 0 0.15rem;
+		font-family: inherit;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		letter-spacing: 0;
 	}
 
 .member-profile-fields {
-	display: grid;
-	gap: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
 }
 
 .member-profile-field-row {
-	display: grid;
-	grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr) 1.45rem;
-	align-items: center;
-	gap: 0.45rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.15rem;
+	width: 100%;
 	min-height: 0;
-	padding: 0.08rem 0.35rem;
-	border-radius: 0.55rem;
-	transition: background-color 120ms ease;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
 }
 
 	.member-profile-field-row:hover,
@@ -926,20 +1550,31 @@
 		}
 
 .member-profile-field-label {
-	color: var(--pb-text-muted);
-	font-size: 0.82rem;
-	font-weight: 800;
+	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0;
 	line-height: 1.15;
+}
+
+.member-card .member-profile-field-row:has(.pb-control-modified) .member-profile-field-label,
+.member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
+.member-card .member-header-menu.pb-control-modified .member-header-menu-heading {
+	color: #dc2626;
 }
 
 .member-profile-field-value {
 	min-width: 0;
 	color: var(--pb-input-text);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.15;
 	overflow-wrap: anywhere;
 }
 
-.member-profile-field-value-long,
 .member-profile-field-textarea {
 	box-sizing: border-box;
 	min-height: 8rem;
@@ -947,8 +1582,65 @@
 
 .member-profile-field-value-long {
 	display: block;
-	line-height: 1.22;
+	box-sizing: border-box;
+	min-height: 0;
+	max-height: 4.5rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	line-height: 1.35;
 	white-space: pre-wrap;
+	overflow: hidden;
+	resize: none;
+}
+
+.member-profile-field-value-long.is-expanded-reading {
+	max-height: none;
+	overflow: visible;
+}
+
+.member-profile-field-value-long.is-overflowing {
+	-webkit-mask-image: linear-gradient(#000 62%, transparent);
+	mask-image: linear-gradient(#000 62%, transparent);
+}
+
+.member-profile-field-value.is-empty,
+.member-card .member-name.is-empty,
+.member-card .member-pronouns.is-empty {
+	color: var(--pb-text-muted);
+	font-style: italic;
+}
+
+.member-description-heading {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.member-description-more,
+.member-profile-change-action {
+	outline: none;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-muted);
+	font: inherit;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	text-decoration: underline;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.member-card .member-profile-field-value.pb-control-modified,
+.member-card .member-profile-field-editor.pb-control-modified,
+.member-card .member-color-swatch.pb-control-modified,
+.member-card .member-header-menu.pb-control-modified {
+	box-shadow: none;
 }
 
 .member-profile-field-edit-button {
@@ -968,28 +1660,22 @@
 	.member-profile-field-row:hover .member-profile-field-edit-button,
 	.member-profile-field-row:focus-within .member-profile-field-edit-button,
 	.member-profile-field-row.is-active .member-profile-field-edit-button,
-	.member-profile-field-edit-button:focus,
-	.member-profile-field-edit-button:focus-visible {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus,
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus-visible {
 		opacity: 1;
 		pointer-events: auto;
 	}
 
 	.member-profile-field-edit-button:not(:disabled):hover,
-	.member-profile-field-edit-button:not(:disabled):focus-visible {
-		background: rgba(246, 196, 69, 0.28);
-		transform: none;
-	}
-
 	.member-profile-field-edit-button:not(:disabled):active {
-		background: rgba(246, 196, 69, 0.45);
 		transform: none;
 	}
 
-	.member-profile-field-edit-button:focus {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus {
 		outline: none;
 	}
 
-	.member-profile-field-edit-button:focus-visible {
+	.member-profile-field-edit-button:not(.member-profile-change-action):focus-visible {
 		outline: 2px solid var(--pb-focus);
 		outline-offset: 1px;
 	}
@@ -1000,6 +1686,17 @@
 		transform: none;
 	}
 
+.member-description-heading .member-profile-field-edit-button,
+.member-profile-change-action {
+	opacity: 1;
+	pointer-events: auto;
+	width: auto;
+	min-width: 0;
+	height: auto;
+	background: transparent;
+	box-shadow: none;
+}
+
 .member-profile-field-editor {
 	width: 100%;
 	min-width: 0;
@@ -1009,6 +1706,10 @@
 	color: var(--pb-input-text);
 	background: var(--pb-surface-overlay);
 	font: inherit;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.45;
 	cursor: text;
 	user-select: text;
@@ -1020,13 +1721,13 @@
 
 .member-profile-field-value-short {
 	display: block;
-	box-sizing: content-box;
-	height: 2.15rem;
-	padding: 0.45rem 0.55rem;
-	border: 1px solid var(--pb-accent-55);
-	border-radius: 0.45rem;
-	background: var(--pb-surface-overlay);
-	line-height: 1.45;
+	box-sizing: border-box;
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	line-height: 1.35;
 }
 
 .member-profile-field-textarea {
@@ -1058,6 +1759,10 @@
 	justify-content: center;
 	gap: 0.35rem;
 	padding: 0.38rem 0.65rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.1;
 }
 
@@ -1076,6 +1781,10 @@
 	align-items: center;
 	justify-content: center;
 	padding: 0.38rem 0.65rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	line-height: 1.1;
 	white-space: nowrap;
 }
@@ -1095,7 +1804,10 @@
 	.member-profile-json-details summary {
 		cursor: pointer;
 		color: var(--pb-text-muted);
-		font-weight: 800;
+		font-family: inherit;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		letter-spacing: 0;
 		line-height: 1.05;
 		padding: 0.02rem 0;
 	}
@@ -1114,6 +1826,11 @@
 	border-radius: 0.9rem;
 	background: var(--pb-dialog-bg);
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	box-shadow: 0 1.5rem 4rem var(--pb-scrim);
 	overflow: auto;
 }
@@ -1132,8 +1849,12 @@
 
 .member-add-dialog-title {
 	margin: 0;
-	font-size: 1.45rem;
-	line-height: 1.15;
+	font-family: inherit;
+	font-size: 1.15rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+	line-height: 1.2;
 }
 
 .member-add-dialog-heading .member-add-dialog-close {
@@ -1169,7 +1890,10 @@
 .member-add-dialog-side-label,
 .member-add-dialog-type {
 	margin: 0;
-	font-weight: 800;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-add-dialog .member-add-dialog-expand-all {
@@ -1327,7 +2051,10 @@
 	border: 2px solid var(--pb-accent);
 	border-radius: 0.45rem;
 	outline: none;
-	font-weight: 800;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	line-height: 1.7rem;
 	overflow: hidden;
 }
@@ -1335,7 +2062,8 @@
 .member-add-dialog-destination-name.is-empty {
 	border-color: var(--pb-accent-28);
 	color: var(--pb-text-faint);
-	font-weight: 800;
+	font-weight: 400;
+	font-synthesis: none;
 }
 
 .member-add-dialog-media {
@@ -1355,6 +2083,13 @@
 .member-add-dialog-label {
 	grid-column: 1 / -1;
 	font-weight: 800;
+}
+
+.member-add-dialog .member-add-dialog-label {
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-add-dialog-color-field {
@@ -1416,8 +2151,7 @@
 }
 
 .member-add-dialog input[type="text"],
-.member-add-dialog textarea,
-.member-relationship-type-input {
+.member-add-dialog textarea {
 	width: 100%;
 	min-height: 2.5rem;
 	margin: 0;
@@ -1509,15 +2243,261 @@
 	margin: 0;
 }
 
+/* Add Member is a 660px dialog with 15px padding. The 240px tree scrolls inside a fixed box.
+   Visible to and Permissions are 170px and start 14px to the right of the tree. The lower fields use 257px and 352px columns. */
+.member-add-dialog[data-add-mode="member"] {
+	width: 660px;
+	max-width: calc(100vw - 2rem);
+	padding: 15px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-title {
+	line-height: 22px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-heading {
+	margin-bottom: 15px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-layout {
+	grid-template-columns: 240px minmax(0, 1fr);
+	column-gap: 14px;
+	align-items: start;
+	justify-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-side {
+	gap: 14px;
+	width: 240px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-side-label,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy-field > .member-add-dialog-label {
+	line-height: 18px;
+	min-height: 18px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-tree {
+	flex: 0 0 240px;
+	width: 240px;
+	height: 240px;
+	min-height: 240px;
+	max-height: 240px;
+	overflow: auto;
+	padding: 0.25rem;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-main {
+	gap: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy {
+	grid-template-columns: 170px 170px;
+	column-gap: 10px;
+	justify-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy-field {
+	grid-template-rows: 18px 40px 18px;
+	row-gap: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-policy-button,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:hover,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:focus,
+.member-add-dialog[data-add-mode="member"] .member-policy-button:focus-visible,
+.member-add-dialog[data-add-mode="member"] .member-policy-button[aria-expanded="true"] {
+	width: 170px;
+	height: 40px;
+	min-height: 40px;
+}
+
+.member-add-dialog[data-add-mode="member"] button,
+.member-add-dialog[data-add-mode="member"] input,
+.member-add-dialog[data-add-mode="member"] textarea,
+.member-add-dialog[data-add-mode="member"] .member-form-status {
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-media {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 47px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field {
+	display: grid;
+	grid-template-columns: 100px 120px auto;
+	align-items: center;
+	column-gap: 0;
+	width: auto;
+	min-width: 0;
+	margin-top: 9px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-caption {
+	grid-column: auto;
+	width: 100px;
+	white-space: nowrap;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field .member-add-dialog-pencil {
+	margin-left: 4px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+	flex: 0 0 auto;
+	width: 120px;
+	min-width: 120px;
+	height: 27px;
+	padding: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-color::-webkit-color-swatch {
+	border: 0;
+	border-radius: 0.2rem;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar-field {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	grid-template-columns: none;
+	width: auto;
+	height: auto;
+	min-height: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar {
+	width: 68px;
+	height: 68px;
+	min-width: 68px;
+	min-height: 68px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-avatar-field .member-add-dialog-pencil {
+	position: static;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name.is-empty,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name:focus,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-name:focus-visible {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.4rem;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	max-height: none;
+	margin-top: 6px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	font-weight: 400;
+	font-synthesis: none;
+	line-height: 20px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-destination-icon {
+	display: inline-flex;
+	flex: 0 0 auto;
+	color: var(--pb-text-muted);
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-type {
+	margin-top: 5px;
+	line-height: 20px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower {
+	display: grid;
+	grid-template-columns: 257px 352px;
+	column-gap: 20px;
+	align-items: start;
+	justify-content: start;
+	margin-top: 25px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-fields {
+	display: grid;
+	gap: 14px;
+	width: 257px;
+	align-content: start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-name-field,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-member-only,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-label {
+	line-height: 14px;
+	min-height: 14px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-name-field,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower .member-add-dialog-member-only {
+	gap: 2px 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower input[type="text"] {
+	height: 40px;
+	min-height: 40px;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+	display: grid;
+	grid-template-rows: 14px 111px;
+	gap: 2px 0;
+	width: 352px;
+	height: auto;
+	min-height: 0;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea {
+	width: 352px;
+	height: 111px;
+	min-height: 111px;
+	line-height: 1.35;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-actions {
+	gap: 10px;
+	margin-top: 12px;
+	padding: 0;
+	justify-content: flex-start;
+}
+
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-save,
+.member-add-dialog[data-add-mode="member"] .member-add-dialog-cancel {
+	height: 42px;
+	min-height: 42px;
+}
+
 /* Below 720px the dialog becomes one column and the tree is shortened. */
 @media (max-width: 720px) {
-	.member-add-dialog {
+	.member-add-dialog,
+	.member-add-dialog[data-add-mode="member"] {
 		width: calc(100vw - 1rem);
 		max-width: calc(100vw - 1rem);
 		padding: 0.85rem;
 	}
 
 	.member-add-dialog-layout,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-layout,
 	.member-add-dialog-side {
 		grid-template-columns: 1fr;
 		min-height: 0;
@@ -1527,20 +2507,77 @@
 		max-height: 16rem;
 	}
 
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-tree {
+		width: 100%;
+		height: 240px;
+		min-height: 240px;
+		max-height: 240px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-side {
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-policy {
+		grid-template-columns: 1fr;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-policy-button,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:hover,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:focus,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button:focus-visible,
+	.member-add-dialog[data-add-mode="member"] .member-policy-button[aria-expanded="true"] {
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-lower,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-fields,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field {
+		grid-template-columns: 1fr;
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea,
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		height: auto;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-description-field textarea {
+		min-height: 111px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color-field {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		width: 100%;
+	}
+
+	.member-add-dialog[data-add-mode="member"] .member-add-dialog-color {
+		height: 27px;
+		min-height: 27px;
+	}
+
+	.member-add-dialog[data-add-mode="member"] textarea {
+		min-height: 6.5rem;
+	}
+
 	.member-add-dialog-actions {
 		margin-top: 0.85rem;
 	}
 }
 
-/* Preview card summary.
-   This three-column grid reserves a strip column. A later rule removes that column and pins the strip to the card instead. */
+/* Preview card summary. Identity, visibility, and permissions share the row with Fronting and the chevron. */
 .member-card-preview > .member-summary {
 	display: grid;
-	grid-template-columns: 0.42rem minmax(8rem, 1fr) minmax(0, max-content);
-	align-items: stretch;
-	gap: 0.55rem;
-	min-height: 3.2rem;
-	padding: 1px 0.65rem 1px 0;
+	grid-template-columns: minmax(0, 28%) minmax(0, 22%) minmax(0, 1fr) auto auto;
+	align-items: start;
+	column-gap: 1rem;
+	row-gap: 0.55rem;
+	min-height: 0;
+	padding: 0.45rem 0.65rem 0.45rem 0.9rem;
 }
 
 .member-color-strip,
@@ -1579,10 +2616,6 @@
 	height: calc(100% - 2px);
 	margin: 1px 0;
 	padding: 3px;
-}
-
-.member-card-preview .member-avatar-wrap {
-	grid-template: 4.25rem / 4.25rem;
 }
 
 .member-card-preview .member-avatar-placeholder,
@@ -1630,32 +2663,137 @@
 	transform: none;
 }
 
-.member-avatar-pencil:hover,
-.member-color-pencil:hover {
-	background: rgba(246, 196, 69, 0.55);
+.member-avatar-pencil:not(.member-profile-change-action):hover,
+.member-color-pencil:not(.member-profile-change-action):hover,
+.member-avatar-pencil:not(.member-profile-change-action):active,
+.member-color-pencil:not(.member-profile-change-action):active {
 	transform: none;
 }
 
-.member-avatar-pencil:active,
-.member-color-pencil:active {
-	background: rgba(246, 196, 69, 0.72);
-	transform: none;
-}
-
-.member-avatar-pencil:focus-visible,
-.member-color-pencil:focus-visible {
+.member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-color-pencil:not(.member-profile-change-action):focus-visible,
+.member-avatar-menu-item:focus-visible {
 	outline: 2px solid var(--pb-focus);
 	outline-offset: 1px;
 }
 
+/* Avatar edit menu. The list is position:fixed. Script places it from the avatar.
+   Closing it, or cancelling the file chooser, does not change the draft. */
+.member-avatar-menu {
+	position: fixed;
+	z-index: 40;
+	display: grid;
+	box-sizing: border-box;
+	min-width: 9.25rem;
+	margin: 0;
+	padding: 0.12rem;
+	border: 1px solid var(--pb-accent-45);
+	border-radius: 0.55rem;
+	background: var(--pb-menu-bg);
+	box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.35);
+}
+
+.member-card-preview.is-avatar-menu-open {
+	position: relative;
+	z-index: 30;
+	overflow: visible;
+}
+
+.member-avatar-menu[hidden] {
+	display: none !important;
+}
+
+.member-avatar-menu-item,
+.member-avatar-menu-item:hover,
+.member-avatar-menu-item:focus,
+.member-avatar-menu-item:focus-visible {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 1.65rem;
+	margin: 0;
+	padding: 0 0.45rem;
+	border: 0;
+	border-radius: 0.45rem;
+	background: transparent;
+	color: var(--pb-text-strong);
+	font: inherit;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
+	line-height: 1.2;
+	text-align: left;
+	cursor: pointer;
+}
+
+.member-avatar-menu-item:hover:not(:disabled):not([aria-disabled="true"]),
+.member-avatar-menu-item:active:not(:disabled):not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, white);
+	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-avatar-menu-item:hover:not(:disabled):not([aria-disabled="true"]),
+:root[data-theme="light"] .member-avatar-menu-item:active:not(:disabled):not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, black);
+}
+
+.member-avatar-menu-item:disabled,
+.member-avatar-menu-item[aria-disabled="true"] {
+	background: transparent;
+	color: var(--pb-text-muted);
+	cursor: default;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+	.member-avatar-menu {
+		min-width: 12rem;
+		padding: 0.3rem;
+	}
+
+	.member-avatar-menu-item,
+	.member-avatar-menu-item:hover,
+	.member-avatar-menu-item:focus,
+	.member-avatar-menu-item:focus-visible {
+		min-height: 2.75rem;
+		padding: 0 0.75rem;
+		font-size: 0.92rem;
+	}
+}
+
 .member-avatar-wrap:hover .member-avatar-pencil,
 .member-avatar-wrap:focus-within .member-avatar-pencil,
+.member-avatar-pencil[aria-expanded="true"],
 .member-profile-color-row:hover .member-color-pencil,
 .member-profile-color-row:focus-within .member-color-pencil,
-.member-avatar-pencil:focus-visible,
-.member-color-pencil:focus-visible {
+.member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-color-pencil:not(.member-profile-change-action):focus-visible {
 	opacity: 1;
 	pointer-events: auto;
+}
+
+.member-card-preview .member-avatar-wrap {
+	grid-template-rows: 4.25rem auto;
+	grid-template-columns: max-content;
+	height: auto;
+	align-self: start;
+}
+
+.member-card .member-avatar-pencil,
+.member-card .member-color-pencil {
+	position: static;
+	opacity: 1;
+	pointer-events: auto;
+	width: auto;
+	height: auto;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	text-decoration: underline;
+	white-space: nowrap;
 }
 
 .member-avatar-file,
@@ -1682,34 +2820,54 @@
 	align-items: center;
 	gap: 0.35rem;
 	color: var(--pb-text-faint);
-	font-size: 0.92rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-sharing-control {
 	position: relative;
 }
 
-.member-card-preview .member-card-sharing,
-.member-card-preview .member-card-sharing:hover,
-.member-card-preview .member-card-sharing:focus,
-.member-card-preview .member-card-sharing:focus-visible,
-.member-card-preview .member-card-sharing[aria-expanded="true"] {
-	display: inline-flex;
-	flex: 0 0 15.5rem;
-	align-items: center;
-	justify-content: center;
+/* Visible to and Permissions are readable header sections, not fixed boxes. */
+.member-card-preview .member-header-menu,
+.member-card-preview .member-header-menu:hover,
+.member-card-preview .member-header-menu:focus,
+.member-card-preview .member-header-menu:focus-visible,
+.member-card-preview .member-header-menu[aria-expanded="true"] {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
 	box-sizing: border-box;
-	width: 15.5rem;
-	height: 2.75rem;
-	gap: 0.4rem;
-	padding: 0 0.7rem;
-	border: 1px solid var(--pb-accent-45);
-	border-radius: 0.7rem;
-	background: var(--pb-card-control-bg);
+	width: 100%;
+	max-width: 16rem;
+	height: auto;
+	gap: 0.05rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-weight: 700;
-	white-space: nowrap;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
+	white-space: normal;
+	text-align: left;
+}
+
+.member-header-menu-heading {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-weight: 600;
+}
+
+.member-header-menu-note {
+	color: var(--pb-text-muted);
+	font-size: 0.75rem;
 }
 
 .member-sharing-chevron {
@@ -1751,19 +2909,33 @@
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
+	white-space: nowrap;
 	min-height: 2.4rem;
 	padding: 0 0.7rem;
 	border-radius: 0.45rem;
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	cursor: pointer;
 	user-select: none;
 }
 
-.member-sharing-option.is-current,
-.member-sharing-option:focus,
-.member-sharing-option:hover {
+.member-sharing-option.is-current {
 	background: var(--pb-accent-28);
 	color: var(--pb-text-strong);
+}
+
+.member-sharing-option:hover:not([aria-disabled="true"]),
+.member-sharing-option:active:not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, white);
+	color: var(--pb-text-strong);
+}
+
+:root[data-theme="light"] .member-sharing-option:hover:not([aria-disabled="true"]),
+:root[data-theme="light"] .member-sharing-option:active:not([aria-disabled="true"]) {
+	background: color-mix(in srgb, var(--pb-menu-bg) 88%, black);
 }
 
 .member-sharing-option:focus {
@@ -1794,28 +2966,35 @@
 	overflow-wrap: anywhere;
 }
 
-/* The control declares a normal 1px border. Pressed true uses the button colors. Mixed and false use the card-control background.
-   The red modified-control indicator is separate from this normal border. */
+/* One box for Fronting, Not fronting, and Not loaded. The icon stays at the same inset in every state.
+   Pressed true only changes the fill. The legacy button rule's accent outline does not apply here.
+   Keyboard focus is restored below on :focus-visible. */
 .member-card-preview .member-card-fronting,
 .member-card-preview .member-card-fronting:hover,
 .member-card-preview .member-card-fronting:focus,
-.member-card-preview .member-card-fronting:focus-visible,
 .member-card-preview .member-card-fronting[aria-pressed="false"],
-.member-card-preview .member-card-fronting[aria-pressed="mixed"] {
+.member-card-preview .member-card-fronting[aria-pressed="mixed"],
+.member-card-preview .member-card-fronting[aria-pressed="true"] {
 	display: inline-flex;
-	flex: 0 0 11.5rem;
+	flex: 0 0 auto;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	box-sizing: border-box;
-	width: 11.5rem;
-	height: 2.75rem;
+	width: 8rem;
+	height: 2.25rem;
 	gap: 0.4rem;
-	padding: 0 0.7rem;
+	padding: 0.35rem 0.75rem;
 	border: 1px solid var(--pb-accent-45);
 	border-radius: 0.7rem;
 	background: var(--pb-card-control-bg);
 	color: var(--pb-text-strong);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	white-space: nowrap;
+	outline: none;
+	outline-offset: 0;
 }
 
 .member-card-preview .member-card-fronting[aria-pressed="true"] {
@@ -1828,41 +3007,31 @@
 	color: var(--pb-accent);
 }
 
-/* Preview fields shrink to their content, except Description, which keeps a flexible second column. */
-.member-card-preview .member-profile-fields {
-	grid-template-columns: minmax(0, 1fr);
-}
-
-.member-card-preview .member-profile-field-row {
-	grid-template-columns: minmax(5.5rem, 9rem) max-content max-content;
-	justify-content: start;
-	width: max-content;
+.member-card-preview .member-profile-field-row,
+.member-card-preview .member-profile-field-row[data-member-profile-field="description"] {
+	width: 100%;
 	max-width: 100%;
 }
 
-.member-card-preview .member-profile-field-row[data-member-profile-field="description"] {
-	align-items: start;
-	width: 100%;
-	grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr) max-content;
-}
-
-.member-card-preview .member-profile-json-details {
-	margin-top: 0.85rem;
-}
-
 .member-profile-color-row {
-	position: relative;
-	display: inline-flex;
-	grid-column: 2;
-	grid-row: 2;
-	align-items: center;
-	gap: 0.35rem;
-	align-self: center;
+	position: static;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.2rem;
+	align-self: start;
+}
+
+.member-profile-color-control {
+	display: inline-grid;
+	grid-template-columns: max-content;
+	gap: 0.2rem;
+	align-self: flex-start;
 }
 
 .member-color-swatch {
 	position: relative;
-	width: 1.7rem;
+	width: 100%;
 	height: 1.7rem;
 	border: 1px solid var(--pb-input-border);
 	border-radius: 0.35rem;
@@ -1881,44 +3050,11 @@
 	width: 11.5rem;
 }
 
-/* Below 720px the summary stacks. Control labels are clipped and the buttons become icon-sized.
-   A later 720px block repeats the button size on the hover and focus selectors, which are more specific than this block. */
-@media (max-width: 720px) {
-	.member-card-preview > .member-summary {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.member-card-preview .member-summary-controls {
-		grid-column: 1;
-		justify-content: flex-start;
-	}
-
-	.member-card-preview .member-sharing-value,
-	.member-card-preview .member-fronting-label,
-	.member-card-preview .member-policy-value {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-	}
-
-	.member-card-preview .member-card-sharing,
-	.member-card-preview .member-card-fronting,
-	.member-card-preview .member-policy-button {
-		flex: 0 0 2.75rem;
-		width: 2.75rem;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0;
-	}
-}
-
 .member-card-preview {
 	position: relative;
 }
 
-/* The strip is positioned on the card, so the summary no longer needs the first grid column. */
+/* The color strip sits on the card edge, outside the summary columns. */
 .member-card-preview > .member-color-strip {
 	position: absolute;
 	top: 0;
@@ -1930,26 +3066,117 @@
 	border-radius: 0.7rem 0 0 0.7rem;
 }
 
-/* Replaces the earlier three-column summary. The strip is no longer a grid item. */
-.member-card-preview > .member-summary {
-	grid-template-columns: minmax(8rem, 1fr) minmax(0, max-content);
-	padding-left: 0.9rem;
+.member-card-preview > .member-summary > .member-summary-main {
+	grid-column: 1;
+	align-items: flex-start;
+}
+
+.member-card-preview > .member-summary > .member-header-visibility {
+	grid-column: 2;
+	min-width: 0;
+	padding-right: 0.5rem;
+}
+
+.member-card-preview > .member-summary > .member-header-permissions {
+	grid-column: 3;
+	min-width: 0;
+	padding-right: 0.5rem;
+}
+
+.member-card-preview > .member-summary > .member-card-fronting {
+	grid-column: 4;
+	justify-self: end;
+	align-self: start;
+}
+
+.member-card-preview > .member-summary > .member-card-expand-icon {
+	grid-column: 5;
+	align-self: start;
+	margin-top: 0.35rem;
+}
+
+@media (max-width: 720px) {
+	.member-card-preview > .member-summary {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+
+	.member-card-preview > .member-summary > .member-summary-main {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-card-fronting,
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="false"],
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="mixed"],
+	.member-card-preview > .member-summary > .member-card-fronting[aria-pressed="true"] {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-card-expand-icon {
+		grid-column: 3;
+		grid-row: 1;
+	}
+
+	.member-card-preview > .member-summary > .member-header-visibility,
+	.member-card-preview > .member-summary > .member-header-permissions {
+		grid-column: 1 / -1;
+	}
+
+	.member-card-profile-content > .member-profile-fields,
+	.member-card-profile-content > .member-profile-color-row,
+	.member-card-profile-content > .member-profile-field-row {
+		grid-column: 1;
+	}
+
+	.member-card-profile-content > .member-profile-fields {
+		grid-row: 1;
+	}
+
+	.member-card-profile-content > .member-profile-color-row {
+		grid-row: 2;
+	}
+
+	.member-card-profile-content > .member-profile-field-row {
+		grid-row: 3;
+	}
+
+	.member-card-profile-content {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.member-profile-footer {
+		flex-wrap: nowrap;
+	}
+
+	.member-settings-delete-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.member-profile-footer .member-profile-action-row {
+		display: grid;
+		grid-template-columns: max-content max-content;
+	}
+
+	.member-profile-action-row .member-card-unsaved-indicator {
+		grid-column: 1 / -1;
+		justify-self: end;
+	}
+
+	.member-profile-action-row .member-card-unsaved-indicator:not(.is-visible) {
+		display: none;
+	}
 }
 
 .member-policy-control {
 	position: relative;
 }
 
-.member-policy-button,
-.member-policy-button:hover,
-.member-policy-button:focus,
-.member-policy-button:focus-visible,
-.member-policy-button[aria-expanded="true"],
-.member-card-preview .member-card-permission .member-policy-button,
-.member-card-preview .member-card-permission .member-policy-button:hover,
-.member-card-preview .member-card-permission .member-policy-button:focus,
-.member-card-preview .member-card-permission .member-policy-button:focus-visible,
-.member-card-preview .member-card-permission .member-policy-button[aria-expanded="true"] {
+.member-policy-button:not(.member-header-menu),
+.member-policy-button:not(.member-header-menu):hover,
+.member-policy-button:not(.member-header-menu):focus,
+.member-policy-button:not(.member-header-menu):focus-visible,
+.member-policy-button:not(.member-header-menu)[aria-expanded="true"] {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -1963,9 +3190,36 @@
 	background: var(--pb-card-control-bg);
 	color: var(--pb-text-strong);
 	font: inherit;
-	font-weight: 700;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	letter-spacing: 0;
 	white-space: nowrap;
 	outline: none;
+}
+
+/* Add-dialog dropdowns use the same regular face as the rest of this panel. */
+.member-add-dialog .member-policy-button,
+.member-add-dialog .member-policy-button:hover,
+.member-add-dialog .member-policy-button:focus,
+.member-add-dialog .member-policy-button:focus-visible,
+.member-add-dialog .member-policy-button[aria-expanded="true"] {
+	width: 100%;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
+}
+
+.member-add-dialog .member-sharing-option,
+.member-add-dialog .member-policy-value,
+.member-add-dialog .member-policy-custom {
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 }
 
 .member-policy-button:focus-visible,
@@ -1976,13 +3230,105 @@
 	outline-offset: 2px;
 }
 
-/* Resting summary controls are pinned back to the card-control colors. The shared button rule would otherwise change a pressed or focused control. */
-.member-summary-controls .member-card-sharing:not(:hover):not(:focus-visible),
-.member-summary-controls .member-card-fronting:not(:hover):not(:focus-visible):not([aria-pressed="true"]),
-.member-summary-controls .member-policy-button:not(:hover):not(:focus-visible):not([aria-expanded="true"]) {
-	background: var(--pb-card-control-bg);
+/* Resting summary controls keep their own colors. Pressed, expanded, and mouse focus do not keep the shared button outline. */
+.member-summary-controls .member-card-sharing:not(:focus-visible),
+.member-summary-controls .member-card-fronting:not(:focus-visible),
+.member-summary-controls .member-policy-button:not(:focus-visible) {
+	outline: none;
+}
+
+/* Card commands shift their own resting color by 12 percent. Filled actions use the button color. The summary does not. */
+
+.member-card .member-card-sharing:hover:not(:disabled),
+.member-card .member-card-sharing:active:not(:disabled),
+.member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]):not(:focus-visible),
+.member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]):not(:focus-visible),
+.member-card .member-policy-button:hover:not(:disabled),
+.member-card .member-policy-button:active:not(:disabled),
+.member-card .member-avatar-pencil:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-avatar-pencil:not(.member-profile-change-action):active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, white);
 	color: var(--pb-text-strong);
 	outline: none;
+}
+
+.member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled):not(:focus-visible),
+.member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled):not(:focus-visible),
+.member-card .member-profile-save-button:hover:not(:disabled),
+.member-card .member-profile-save-button:active:not(:disabled),
+.member-card .member-profile-cancel-button:hover:not(:disabled),
+.member-card .member-profile-cancel-button:active:not(:disabled),
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):active:not(:disabled),
+.member-card .member-color-pencil:not(.member-profile-change-action):hover:not(:disabled),
+.member-card .member-color-pencil:not(.member-profile-change-action):active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
+	color: var(--pb-button-text);
+	outline: none;
+}
+
+:root[data-theme="light"] .member-card .member-card-sharing:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-sharing:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-fronting:hover:not(:disabled):not([aria-pressed="true"]),
+:root[data-theme="light"] .member-card .member-card-fronting:active:not(:disabled):not([aria-pressed="true"]),
+:root[data-theme="light"] .member-card .member-policy-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-policy-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-avatar-pencil:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-avatar-pencil:not(.member-profile-change-action):active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-card-control-bg) 88%, black);
+}
+
+:root[data-theme="light"] .member-card .member-card-fronting[aria-pressed="true"]:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-card-fronting[aria-pressed="true"]:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-save-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-save-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-cancel-button:hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-cancel-button:active:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-profile-field-edit-button:not(.member-profile-change-action):active:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:not(.member-profile-change-action):hover:not(:disabled),
+:root[data-theme="light"] .member-card .member-color-pencil:not(.member-profile-change-action):active:not(:disabled) {
+	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
+}
+
+.member-card .member-profile-save-button:disabled:hover,
+.member-card .member-profile-save-button:disabled:active,
+.member-card .member-profile-cancel-button:disabled:hover,
+.member-card .member-profile-cancel-button:disabled:active {
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	outline: none;
+}
+
+.member-card .member-card-sharing:focus,
+.member-card .member-card-fronting:focus,
+.member-card .member-policy-button:focus,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):focus,
+.member-card .member-color-pencil:not(.member-profile-change-action):focus,
+.member-card .member-avatar-menu-item:focus,
+.member-card .member-profile-save-button:focus,
+.member-card .member-profile-cancel-button:focus,
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):focus {
+	outline: none;
+}
+
+.member-card .member-card-sharing:focus-visible,
+.member-card .member-card-fronting:focus-visible,
+.member-card .member-policy-button:focus-visible,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):focus-visible,
+.member-card .member-color-pencil:not(.member-profile-change-action):focus-visible,
+.member-card .member-avatar-menu-item:focus-visible,
+.member-card .member-profile-save-button:focus-visible,
+.member-card .member-profile-cancel-button:focus-visible,
+.member-card .member-profile-field-edit-button:not(.member-profile-change-action):focus-visible,
+.member-card .member-card-sharing:hover:focus-visible,
+.member-card .member-card-fronting:hover:focus-visible,
+.member-card .member-policy-button:hover:focus-visible,
+.member-card .member-avatar-pencil:not(.member-profile-change-action):hover:focus-visible,
+.member-card .member-profile-save-button:hover:focus-visible,
+.member-card .member-profile-cancel-button:hover:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
 }
 
 /* A quiet or hidden hint stays in the row. visibility hides the text without collapsing the reserved line. */
@@ -2038,130 +3384,393 @@
 }
 
 .member-card-preview .member-profile-color-row {
-	display: grid;
-	grid-template-columns: auto auto auto;
-	grid-template-rows: auto auto;
-	align-items: center;
-	gap: 0.35rem 0.45rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.2rem;
 }
 
 .member-card-preview .member-color-help {
 	grid-column: 1 / -1;
 	margin: 0;
 	color: var(--pb-text-faint);
+	font-family: inherit;
 	font-size: 0.78rem;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .member-card-preview .member-color-swatch {
-	width: 7.5rem;
-	height: 1.7rem;
+	width: 100%;
+	height: 1.5rem;
 }
 
-/* Relationship dialog. The center column shares the side columns' rows through subgrid.
-   Below 900px the subgrid is replaced by stacked columns and the trees shrink to 14rem. */
-.member-relationship-heading {
+/* Relationship dialog uses Add Member's palette, padding, tree height, and action geometry. */
+.member-relationship-dialog {
+	--pb-dialog-bg: #23364f;
+	--pb-text-strong: #f3f6fc;
+	--pb-text-muted: #b7c6dc;
+	--pb-text-faint: #b7c6dc;
+	--pb-surface: #142238;
+	--pb-card-control-bg: #142238;
+	--pb-button-bg: #3772c5;
+	--pb-button-text: #ffffff;
+	--pb-accent: #3772c5;
+	--pb-accent-16: #395775;
+	--pb-accent-22: #395775;
+	--pb-accent-45: #607b9f;
+	--pb-focus: #a9caff;
+	--relationship-border: #607b9f;
+	width: min(820px, calc(100vw - 16px));
+	height: min(535px, calc(100vh - 16px));
+	height: min(535px, calc(100dvh - 16px));
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	max-height: calc(100dvh - 16px);
+	padding: 10px 10px 12px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 14px;
+	background: var(--pb-dialog-bg);
+	color: var(--pb-text-strong);
+	font: 13px/1.3 "Segoe UI", Arial, sans-serif;
+}
+
+.member-relationship-dialog,
+.member-relationship-dialog *,
+.member-relationship-dialog *::before,
+.member-relationship-dialog *::after { box-sizing: border-box; }
+
+:root[data-theme="light"] .member-relationship-dialog {
+	--pb-dialog-bg: #e8eef8;
+	--pb-text-strong: #111820;
+	--pb-text-muted: #52637b;
+	--pb-text-faint: #52637b;
+	--pb-surface: #ffffff;
+	--pb-card-control-bg: #ffffff;
+	--pb-button-bg: #24549b;
+	--pb-accent: #24549b;
+	--pb-accent-16: #d5dfed;
+	--pb-accent-22: #d5dfed;
+	--pb-accent-45: #afc5e9;
+	--pb-focus: #24549b;
+	--relationship-border: #afc5e9;
+}
+
+.member-relationship-dialog::backdrop { background: rgb(20 32 49 / .38); }
+
+.member-relationship-dialog .member-add-dialog-form {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
+	flex-direction: column;
+	min-height: 100%;
 }
 
-.member-relationship-footer {
+.member-relationship-dialog .member-add-dialog-heading {
+	margin: 0 4px 8px;
+	gap: 8px;
+}
+
+.member-relationship-dialog .member-add-dialog-title {
+	min-width: 0;
+	font-size: 19px;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.member-relationship-dialog .member-add-dialog-close {
 	display: grid;
-	grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.4fr) minmax(9rem, 1fr);
-	align-items: center;
-	gap: 0.75rem;
-	margin-top: 1.25rem;
-	padding: 0.35rem 0.1rem 0.2rem;
-}
-
-.member-relationship-footer .member-add-dialog-actions {
-	margin-top: 0;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	min-height: 30px;
 	padding: 0;
+	border: 1px solid var(--relationship-border);
+	border-radius: 11px;
+	background: var(--pb-surface);
+	font-size: 18px;
 }
 
 .member-relationship-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 16.5rem minmax(0, 1fr);
-	grid-template-rows: auto auto;
-	column-gap: 0.85rem;
-	row-gap: 0.35rem;
+	flex: 1 0 auto;
+	grid-template-columns: 240px 240px minmax(0, 1fr);
+	gap: 14px;
 	align-items: start;
+	align-content: start;
+	padding-inline: 4px;
+}
+
+.member-relationship-target.is-disabled {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.member-relationship-source .member-system-node-button.is-relationship-unavailable,
+.member-relationship-target .member-system-node-button.is-relationship-unavailable {
+	opacity: 0.45;
+	filter: grayscale(1);
+	cursor: default;
 }
 
 .member-relationship-column,
 .member-relationship-center {
-	display: grid;
-	grid-row: 1 / span 2;
-	grid-template-rows: subgrid;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
 	min-width: 0;
-	align-items: stretch;
 }
 
 .member-relationship-column-label {
 	margin: 0;
-	align-self: end;
-	font-weight: 800;
-	line-height: 1.2;
+	font-weight: 600;
+	line-height: 18px;
 }
 
-.member-relationship-center-body {
+.member-relationship-column { align-self: stretch; }
+
+.member-relationship-tree-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-height: 24px;
+}
+
+.member-relationship-dialog .member-relationship-tree-visibility {
+	flex: 0 0 140px;
+	width: 140px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 32px;
+	min-height: 32px;
+	padding: 0 10px;
+	border: 1px solid var(--pb-button-bg);
+	border-radius: 12px;
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	font: 700 12px/1.2 "Segoe UI", Arial, sans-serif;
+	white-space: nowrap;
+	cursor: pointer;
+	outline: none;
+}
+
+.member-relationship-dialog .member-relationship-tree-visibility:hover {
+	background: color-mix(in srgb, var(--pb-button-bg) 85%, var(--pb-text-strong));
+	color: var(--pb-button-text);
+}
+
+.member-relationship-dialog .member-relationship-tree-visibility:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-relationship-tabs { gap: 16px; min-height: 20px; }
+.member-relationship-tabs .member-card-tab { font-weight: 600; }
+.member-relationship-question { font-weight: 400; color: var(--pb-text-muted); }
+
+.member-relationship-tree {
+	flex: 1 1 0;
+	box-sizing: border-box;
+	height: 0;
+	min-height: 0;
+	max-height: none;
+	padding: 5px;
+	border-color: var(--relationship-border);
+	border-radius: 13px;
+	background: var(--pb-surface);
+}
+
+.member-relationship-dialog .member-relationship-tree-line {
+	/* Owner row: row padding + toggle column + column gap + button padding + border + icon. */
+	margin-left: calc(var(--system-node-level, 0) * 0.8rem + 2.73rem + 21px);
+	padding: 1px 5px 1px 0;
+	color: var(--pb-text-muted);
+	font-size: 12px;
+	line-height: 17px;
+	overflow-wrap: anywhere;
+}
+
+.member-relationship-tree[inert] .member-relationship-tree-line { opacity: 0.45; }
+
+.member-relationship-dialog .member-relationship-tree-line.is-relationship-dirty,
+.member-relationship-dialog .member-system-node-button.is-relationship-dirty .member-tree-node-text {
+	color: var(--pb-danger);
+}
+
+.member-relationship-dialog .member-relationship-tree-line.is-relationship-dirty {
+	opacity: 1;
+}
+
+.member-relationship-dialog .member-system-node-button.is-relationship-dirty {
+	filter: none;
+	opacity: 1;
+}
+
+.member-relationship-dialog .member-system-node-button.is-relationship-dirty.is-relationship-unavailable .member-tree-node-icon {
+	opacity: 0.45;
+}
+
+.member-relationship-tab-panel {
 	display: flex;
 	flex-direction: column;
-	gap: 1.35rem;
+	gap: 8px;
 	min-width: 0;
 }
 
-.member-relationship-kind-block {
-	display: grid;
-	gap: 0.25rem;
+.member-relationship-tab-panel[hidden],
+.member-relationship-choice[hidden],
+.member-relationship-changes[hidden],
+.member-relationship-changes-toggle[hidden] { display: none; }
+
+.member-relationship-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 128px;
+	margin: 0;
+	padding: 12px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 13px;
+	background: var(--pb-surface);
 }
 
-.member-relationship-tree {
-	height: 22rem;
-}
-
-.member-relationship-kind {
+.member-relationship-choice {
 	display: flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 6px;
+	margin: 0;
+	font-weight: 400;
+	line-height: 18px;
+	cursor: pointer;
 }
 
-.member-relationship-arrow {
+.member-relationship-choice input {
+	flex: 0 0 14px;
+	width: 14px;
+	height: 14px;
+	margin: 0;
+	padding: 0;
+	appearance: auto;
+	accent-color: var(--pb-button-bg);
+}
+
+.member-relationship-choice input:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 2px;
+}
+
+.member-relationship-policies { display: flex; flex-direction: column; gap: 6px; }
+.member-relationship-policies .member-add-dialog-policy-field { grid-template-rows: auto 42px; row-gap: 2px; }
+.member-relationship-policies .member-policy-hint { margin: 0; min-height: 0; font-size: 12px; font-style: italic; line-height: 15px; overflow-wrap: anywhere; }
+.member-relationship-center .member-policy-button { width: 100%; max-width: none; }
+
+.member-relationship-footer {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 14px;
+	margin: 10px 4px 0;
+	flex-shrink: 0;
+}
+.member-relationship-changes {
+	grid-column: 1;
+	min-width: 0;
+}
+.member-relationship-changes-heading {
+	margin: 0 0 3px;
+	font-weight: 600;
+}
+.member-relationship-changes-scroll {
+	max-height: 116px;
+	overflow: auto;
+}
+.member-relationship-changes-scroll.is-expanded {
+	max-height: 220px;
+}
+.member-relationship-changes-table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+	font-size: 12px;
+	line-height: 1.25;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.member-relationship-changes-table th {
+	position: sticky;
+	top: 0;
+	background: var(--pb-dialog-bg);
+	color: var(--pb-text-muted);
+	padding: 2px 5px;
+	border-bottom: 1px solid var(--relationship-border);
+}
+.member-relationship-changes-table td {
+	padding: 2px 5px;
+	vertical-align: top;
+}
+.member-relationship-change-subject {
+	font-weight: 600;
+	border-top: 1px solid var(--relationship-border);
+}
+.member-relationship-change-original { color: var(--pb-text-muted); }
+.member-relationship-change-proposed { color: var(--pb-danger); }
+.member-relationship-dialog .member-relationship-changes-toggle {
+	margin-top: 3px;
+	padding: 0 5px;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--pb-text-strong);
+	font: 600 12px/1.5 "Segoe UI", Arial, sans-serif;
+	cursor: pointer;
+}
+.member-relationship-dialog .member-relationship-changes-toggle:hover {
+	background: var(--pb-accent-16);
+}
+.member-relationship-dialog .member-relationship-changes-toggle:focus-visible {
+	outline: 2px solid var(--pb-focus);
+	outline-offset: 1px;
+}
+
+.member-relationship-dialog .member-add-dialog-actions {
+	grid-column: 2;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	justify-content: flex-end;
+	align-items: center;
+}
+.member-relationship-dialog .member-add-dialog-save,
+.member-relationship-dialog .member-add-dialog-cancel {
 	display: inline-flex;
-	flex: 0 0 2.75rem;
 	align-items: center;
 	justify-content: center;
-	width: 2.75rem;
-	height: 2.75rem;
-	color: var(--pb-text-strong);
+	height: 42px;
+	min-height: 42px;
+	padding: 0 16px;
+	border: 1px solid var(--relationship-border);
+	border-radius: 12px;
+	font-size: 12px;
+}
+.member-relationship-dialog .member-add-dialog-save { min-width: 88px; background: var(--pb-button-bg); border-color: var(--pb-button-bg); color: #ffffff; }
+/* Save remains natively disabled for the layout step, with the requested Add Member blue. */
+
+.member-relationship-dialog .member-add-dialog-cancel { background: var(--pb-surface); }
+.member-relationship-dialog .member-add-dialog-status { margin: 6px 4px 0; color: var(--pb-text-muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+	.member-relationship-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.member-relationship-tree { flex: none; height: 270px; max-height: 270px; }
 }
 
-.member-relationship-arrow-icon {
-	display: block;
-	width: 2.5rem;
-	height: 2.5rem;
-}
-
-.member-relationship-type-editor {
-	display: grid;
-	gap: 0.4rem;
-}
-
-.member-relationship-type-editor[hidden] {
-	display: none !important;
-}
-
-.member-relationship-type-actions {
-	display: flex;
-	gap: 0.45rem;
-}
-
-.member-relationship-type-status {
-	min-height: 1.15rem;
-	margin: 0;
-	color: var(--pb-warning);
-	font-size: 0.78rem;
+@media (max-width: 540px) {
+	.member-relationship-tree { height: 220px; max-height: 220px; }
+	.member-relationship-footer { grid-template-columns: minmax(0, 1fr); }
+	.member-relationship-dialog .member-add-dialog-actions { grid-column: 1; }
 }
 
 .member-policy-custom {
@@ -2183,7 +3792,10 @@
 	min-height: 1.7rem;
 	border-width: 1px;
 	border-style: solid;
-	font-weight: 700;
+	font-family: inherit;
+	font-weight: 400;
+	font-synthesis: none;
+	letter-spacing: 0;
 	outline: none;
 	outline-offset: 0;
 	cursor: pointer;
@@ -2195,7 +3807,20 @@
 .member-add-dialog .member-system-node-button.is-not-destination:hover,
 .member-add-dialog .member-system-node-button.is-not-destination:focus {
 	cursor: default;
-	font-weight: 700;
+	font-weight: 400;
+	font-synthesis: none;
+}
+
+/* Native disabled nodes in the anchor editor retain their place in the tree. */
+.member-add-dialog .member-system-node-button.is-not-destination:disabled {
+	color: var(--pb-disabled);
+	background: transparent;
+	border-color: transparent;
+	cursor: default;
+}
+
+.member-add-dialog .member-system-node-button.is-not-destination:disabled .member-tree-node-icon {
+	color: inherit;
 }
 
 .member-add-dialog .member-system-node-button:focus-visible {
@@ -2224,83 +3849,6 @@
 	height: 16px;
 	flex: 0 0 16px;
 	pointer-events: none;
-}
-
-.member-relationship-preview {
-	grid-column: 2;
-	margin: 0;
-	font-weight: 800;
-	text-align: center;
-	overflow-wrap: anywhere;
-}
-
-.member-relationship-footer .member-add-dialog-actions {
-	grid-column: 1;
-	justify-self: start;
-}
-
-.member-relationship-center .member-policy-button {
-	width: 100%;
-}
-
-@media (max-width: 900px) {
-	.member-relationship-layout,
-	.member-add-dialog-policy {
-		grid-template-columns: 1fr;
-	}
-
-	.member-relationship-layout {
-		grid-template-rows: none;
-	}
-
-	.member-relationship-column,
-	.member-relationship-center {
-		display: flex;
-		flex-direction: column;
-		grid-row: auto;
-		gap: 0.35rem;
-	}
-
-	.member-relationship-tree {
-		height: 14rem;
-	}
-
-	.member-relationship-footer {
-		grid-template-columns: 1fr;
-	}
-
-	.member-relationship-preview,
-	.member-relationship-footer .member-add-dialog-actions {
-		grid-column: 1;
-	}
-
-	.member-card-preview > .member-summary {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* The wide control rules also match hover and focus. This repeat keeps the icon size from losing to those selectors. */
-@media (max-width: 720px) {
-	.member-card-preview .member-card-sharing,
-	.member-card-preview .member-card-sharing:hover,
-	.member-card-preview .member-card-sharing:focus,
-	.member-card-preview .member-card-sharing:focus-visible,
-	.member-card-preview .member-card-sharing[aria-expanded="true"],
-	.member-card-preview .member-card-fronting,
-	.member-card-preview .member-card-fronting:hover,
-	.member-card-preview .member-card-fronting:focus,
-	.member-card-preview .member-card-fronting:focus-visible,
-	.member-card-preview .member-policy-button,
-	.member-card-preview .member-policy-button:hover,
-	.member-card-preview .member-policy-button:focus,
-	.member-card-preview .member-policy-button:focus-visible,
-	.member-card-preview .member-policy-button[aria-expanded="true"] {
-		flex: 0 0 2.75rem;
-		width: 2.75rem;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0;
-	}
 }
 
 /* Devices that do not hover keep the avatar pencil hidden. The wrap :hover rule is more specific when :hover still matches. */
@@ -2398,3 +3946,123 @@
 	flex: 0 0 auto;
 	white-space: nowrap;
 }
+
+/* Add System, Group and Place: shared anchor creation layout. */
+.member-add-dialog.member-add-object-dialog {
+	box-sizing: border-box;
+	width: 733px;
+	max-width: calc(100vw - 16px);
+	padding: 9px 11px 11px;
+	background: var(--pb-card-bg);
+	font: 13px/1.3 "Segoe UI", Arial, sans-serif;
+}
+
+.member-add-object-dialog *,
+.member-add-object-dialog *::before,
+.member-add-object-dialog *::after { box-sizing: border-box; }
+.member-add-object-dialog [hidden] { display: none !important; }
+.member-add-object-dialog .member-add-dialog-heading { margin: 0 1px 3px; }
+.member-add-object-dialog .member-add-dialog-title { font-size: 19px; line-height: 26px; }
+.member-add-object-dialog .member-add-dialog-close {
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	min-height: 30px;
+	padding: 0;
+	font: 20px/1 "Segoe UI", Arial, sans-serif;
+	background: var(--pb-card-control-bg);
+}
+.member-add-object-dialog .member-add-dialog-layout {
+	grid-template-columns: 240px minmax(0, 1fr);
+	column-gap: 35px;
+	align-items: start;
+}
+.member-add-object-dialog .member-add-dialog-side { gap: 4px; width: 100%; }
+.member-add-object-dialog .member-add-dialog-side-heading { min-height: 28px; padding-left: 3px; }
+.member-add-object-dialog .member-add-dialog-side-label { color: var(--pb-text-muted); }
+.member-add-object-dialog .member-add-dialog-tree {
+	flex: 0 0 271px;
+	height: 271px;
+	min-height: 271px;
+	max-height: 271px;
+	width: 100%;
+	padding: 5px;
+	border-radius: 14px;
+	background: var(--pb-card-control-bg);
+}
+.member-add-object-dialog .member-add-dialog-main { gap: 14px; }
+.member-add-object-dialog .member-add-dialog-policy {
+	grid-template-columns: repeat(2, minmax(0, 170px));
+	column-gap: 10px;
+}
+.member-add-object-dialog .member-add-dialog-policy-field { display: flex; flex-direction: column; gap: 5px; }
+.member-add-object-dialog .member-add-dialog-policy-field > .member-policy-control { height: auto; width: 100%; }
+.member-add-object-dialog .member-header-menu,
+.member-add-object-dialog .member-header-menu:hover,
+.member-add-object-dialog .member-header-menu:focus,
+.member-add-object-dialog .member-header-menu:focus-visible,
+.member-add-object-dialog .member-header-menu[aria-expanded="true"] {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	gap: 1px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-text-strong);
+	font: inherit;
+	text-align: left;
+	white-space: normal;
+}
+.member-add-object-dialog .member-header-menu-heading { font-weight: 600; }
+.member-add-object-dialog .member-header-menu-note { font-size: 12px; }
+.member-add-object-dialog .member-header-menu .member-sharing-chevron { transform: none; }
+.member-add-object-dialog .member-header-menu .member-sharing-chevron.is-open { transform: rotate(90deg); }
+.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: 28px; }
+.member-add-object-dialog .member-object-field { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.member-add-object-dialog .member-object-label { font-weight: 600; line-height: 17px; }
+.member-add-object-dialog .member-object-field-heading { display: flex; align-items: center; gap: 6px; }
+.member-add-object-dialog .member-object-value { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.member-add-object-dialog .member-object-value.is-empty { color: var(--pb-text-faint); }
+.member-add-object-dialog .member-object-description-preview { line-height: 18px; max-height: 54px; overflow: hidden; }
+.member-add-object-dialog .member-object-description-preview.is-expanded { max-height: none; }
+.member-add-object-dialog .member-object-link,
+.member-add-object-dialog .member-object-link:hover,
+.member-add-object-dialog .member-object-link:active {
+	display: inline-block;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--pb-accent-strong);
+	font: inherit;
+	font-size: 12px;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.member-add-object-dialog .member-object-link:focus-visible { outline: 2px solid var(--pb-focus); outline-offset: 2px; }
+.member-add-object-dialog .member-object-more { margin: 3px 0 0 18px; }
+.member-add-object-dialog .member-object-description .member-add-dialog-pencil { width: 22px; min-width: 22px; height: 22px; }
+.member-add-object-dialog .member-object-field input { max-width: 257px; }
+.member-add-object-dialog .member-object-field textarea { min-height: 90px; }
+.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; }
+.member-add-object-dialog .member-add-dialog-save,
+.member-add-object-dialog .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
+.member-add-object-dialog .member-add-dialog-save { min-width: 88px; }
+.member-add-object-dialog .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
+.member-add-object-dialog .member-add-dialog-status { margin: 6px 0 0; }
+.member-add-object-dialog .member-add-dialog-status:empty { display: none; }
+
+@media (max-width: 650px) {
+	.member-add-object-dialog .member-add-dialog-layout { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+	.member-add-object-dialog .member-add-dialog-tree { flex-basis: 215px; height: 215px; min-height: 215px; max-height: 215px; }
+	.member-add-object-dialog .member-add-dialog-policy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

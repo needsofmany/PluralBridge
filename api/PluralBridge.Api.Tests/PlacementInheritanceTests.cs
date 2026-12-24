@@ -183,27 +183,66 @@ public sealed class PlacementInheritanceTests
 		Assert.Equal("manager", stored.PermissionCode);
 	}
 
-	/// <summary>The first insert of one side stores inherit for the side the request did not set.</summary>
+	/// <summary>A first placement policy preserves the existing member-level fallback or defaults to inherit.</summary>
 	[Fact]
-	public void FirstInsert_PreservesInheritOnTheOmittedSide()
+	public void FirstInsert_PreservesTheOmittedSide()
 	{
-		var source = File.ReadAllText(SourcePath("AnchorMemberProfileSave.cs"));
-		Assert.Equal(6, CountOf(source, "ELSE N'inherit'"));
-		Assert.DoesNotContain("ELSE N'unset'", source, StringComparison.Ordinal);
-		Assert.Equal(3, CountOf(source, "CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit'"));
-		Assert.Equal(3, CountOf(source, "CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit'"));
+		var source = PlacementSaveSource();
+		Assert.Contains("ELSE COALESCE(memberPolicy.VisibilityMode, N'inherit') END", source, StringComparison.Ordinal);
+		Assert.Contains("ELSE COALESCE(memberPolicy.PermissionMode, N'inherit') END", source, StringComparison.Ordinal);
+		Assert.Contains("ELSE memberPolicy.VisibilityTypeId END", source, StringComparison.Ordinal);
+		Assert.Contains("ELSE memberPolicy.PermissionCode END", source, StringComparison.Ordinal);
 		Assert.Contains("ELSE VisibilityMode END", source, StringComparison.Ordinal);
 		Assert.Contains("ELSE PermissionMode END", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("ELSE N'unset'", source, StringComparison.Ordinal);
 	}
 
-	/// <summary>A requested unset is the parameter value, not the omitted-side default.</summary>
 	[Fact]
 	public void RequestedUnset_RemainsTheStoredMode()
 	{
-		var source = File.ReadAllText(SourcePath("AnchorMemberProfileSave.cs"));
-		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE N'inherit'", source, StringComparison.Ordinal);
-		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE N'inherit'", source, StringComparison.Ordinal);
+		var source = PlacementSaveSource();
+		Assert.Contains("CASE WHEN @SetVisibility = 1 THEN @VisibilityMode ELSE COALESCE", source, StringComparison.Ordinal);
+		Assert.Contains("CASE WHEN @SetPermission = 1 THEN @PermissionMode ELSE COALESCE", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("THEN N'inherit'", source, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void PlacementSave_UsesOnlyCanonicalAccountScopedPlacement()
+	{
+		var source = PlacementSaveSource();
+		Assert.Contains("Guid accountId", source, StringComparison.Ordinal);
+		Assert.Contains("placement.AccountId = @AccountId", source, StringComparison.Ordinal);
+		Assert.Contains("placement.AccountObjectPlacementId", source, StringComparison.Ordinal);
+		Assert.Contains("WHERE AccountObjectPlacementId = @PlacementId", source, StringComparison.Ordinal);
+		Assert.Contains("SqlDbType.UniqueIdentifier).Value = accountId", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_group_members", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_place_members", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("SystemId", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("GroupMemberId", source, StringComparison.Ordinal);
+		Assert.DoesNotContain("PlaceMemberId", source, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void ProfileWriteGate_LocksCanonicalPlacementAndUsesCanonicalAuthorization()
+	{
+		var source = File.ReadAllText(SourcePath("AnchorMemberProfileSave.cs"));
+		var start = source.IndexOf("internal static async Task RequireMemberWriteAsync(", StringComparison.Ordinal);
+		var end = source.IndexOf("private static bool TryReadText(", start, StringComparison.Ordinal);
+		var gate = source[start..end];
+		Assert.Contains("pb_account_object_placements AS placement WITH (UPDLOCK, HOLDLOCK)", gate, StringComparison.Ordinal);
+		Assert.Contains("placement.AccountId = @AccountId", gate, StringComparison.Ordinal);
+		Assert.Contains("AnchorWriteAuthorization.RequireCanonicalAsync(", gate, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_group_members", gate, StringComparison.Ordinal);
+		Assert.DoesNotContain("pb_place_members", gate, StringComparison.Ordinal);
+		Assert.DoesNotContain("m.SystemId", gate, StringComparison.Ordinal);
+	}
+
+	private static string PlacementSaveSource()
+	{
+		var source = File.ReadAllText(SourcePath("AnchorMemberProfileSave.cs"));
+		var start = source.IndexOf("internal static async Task<StoredPlacement> ApplyPlacementAsync(", StringComparison.Ordinal);
+		var end = source.IndexOf("private static bool TryReadMode(", start, StringComparison.Ordinal);
+		return source[start..end];
 	}
 
 	/// <summary>The card sends visibility and permission only after those controls are marked.</summary>
@@ -286,19 +325,6 @@ public sealed class PlacementInheritanceTests
 		var next = script.IndexOf("function canonicalVisibilityId", start, StringComparison.Ordinal);
 		Assert.True(next > start);
 		return script[start..next];
-	}
-
-	private static int CountOf(string text, string value)
-	{
-		var count = 0;
-		var index = 0;
-		while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
-		{
-			count++;
-			index += value.Length;
-		}
-
-		return count;
 	}
 
 	private static string SourcePath(string fileName, [CallerFilePath] string sourceFile = "")

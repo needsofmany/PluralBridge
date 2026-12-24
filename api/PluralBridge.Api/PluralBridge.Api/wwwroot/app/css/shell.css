@@ -274,7 +274,7 @@
 
 
 /*
- * The person icon and the signed-in name share one row inside the header band.
+ * The bridge image and the signed-in name share one row inside the header band.
  * The band supplies the divider, so this row does not draw its own.
  */
 .application-nav-account {
@@ -288,8 +288,14 @@
 }
 
 
+/*
+ * The signed-in mark is drawn in the page at 36 by 20. The row centers it beside the name.
+ */
 .application-nav-account-icon {
-	color: var(--pb-text-muted);
+	display: block;
+	width: 36px;
+	height: 20px;
+	flex: 0 0 auto;
 }
 
 
@@ -569,19 +575,32 @@
 }
 
 
-	.application-nav-item:hover:not(:disabled),
-	.application-nav-item:focus-visible {
-		background: var(--pb-fill-subtle);
-		outline: none;
-	}
+/* Keep the existing navigation keyboard-focus behavior. */
+.application-nav-item:focus-visible {
+	background: var(--pb-fill-subtle);
+	outline: none;
+}
 
+.application-nav-item[aria-pressed="true"] {
+	color: var(--pb-button-text);
+	background: var(--pb-button-bg);
+	font-weight: 400;
+	outline: none;
+}
 
-	.application-nav-item[aria-pressed="true"] {
-		color: var(--pb-button-text);
-		background: var(--pb-button-bg);
-		font-weight: 400;
-		outline: none;
-	}
+/* Pair normal navigation text with the subtle hover background. */
+.application-nav-item:hover:not(:disabled) {
+	color: var(--pb-text);
+	background: var(--pb-fill-subtle);
+	outline: none;
+}
+
+/* Pair selected text with the theme's button-hover background. */
+.application-nav-item[aria-pressed="true"]:hover:not(:disabled) {
+	color: var(--pb-button-text);
+	background: var(--pb-button-hover-bg);
+	outline: none;
+}
 
 
 .application-nav-signout {
@@ -594,32 +613,6 @@
  */
 @media (min-width: 721px) {
 
-	/*
-	 * Recessed presentation for long member profile values.
-	 *
-	 * The panel extends left by the same amount as its internal horizontal
-	 * padding. This keeps the text itself aligned with the ordinary profile
-	 * values above it while allowing the recessed box to surround the text.
-	 */
-	.member-profile-field-value-long {
-		width: calc(100% + 0.65rem);
-		margin-left: -0.65rem;
-		padding: 0.55rem 0.65rem;
-		border: 1px solid var(--pb-accent-18);
-		border-radius: 0.55rem;
-		background: var(--pb-surface-inset);
-		box-shadow: inset 0 1px 0 var(--pb-fill-subtle), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
-	}
-
-	.member-card-preview .member-profile-field-row[data-member-profile-field="description"] .member-profile-field-value-long {
-		width: 100%;
-		margin-left: 0;
-	}
-
-
-	/*
-	 * Give the Save row a visible gutter below the recessed Description well.
-	 */
 	.member-profile-action-row {
 		margin-top: 0.6rem;
 	}
