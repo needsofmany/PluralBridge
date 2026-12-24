@@ -249,6 +249,7 @@ public sealed class WorkspaceTreeController(
 				visibilityTypeCode = card.VisibilityTypeCode,
 				visibilityTypeName = card.VisibilityTypeName,
 				isFronting = card.IsFronting,
+				isArchived = card.IsArchived,
 				placementVisibilityMode = card.PlacementVisibilityMode,
 				placementVisibilityTypeId = card.PlacementVisibilityTypeId,
 				placementPermissionMode = card.PlacementPermissionMode,

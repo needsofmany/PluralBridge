@@ -581,6 +581,55 @@ window.PluralBridge.apiClient = (function () {
     client.readWorkspaceMemberDetails = readWorkspaceMemberDetails;
     client.readWorkspaceMemberAvatars = readWorkspaceMemberAvatars;
     client.createAnchorMember = createAnchorMember;
+    async function deleteAnchorMember(memberId, request) {
+        if (!memberId) throw new Error("Member ID is required for deletion.");
+        const endpoint = "/api/me/anchor-members/" + encodeURIComponent(memberId);
+        logUrl("deleteAnchorMember", apiUrl(endpoint), "DELETE");
+        let response;
+        try {
+            response = await fetch(apiUrl(endpoint), {
+                method: "DELETE", credentials: "same-origin",
+                headers: { Accept: "application/json", "Content-Type": "application/json" },
+                body: JSON.stringify(request)
+            });
+        } catch (error) {
+            throw new Error("The deletion outcome could not be confirmed. Reload before retrying.");
+        }
+        if (response.status !== 204) {
+            let payload = null;
+            try { payload = JSON.parse(await response.text()); } catch (error) {}
+            const failure = new Error(payload?.error || "The member could not be deleted.");
+            failure.status = response.status;
+            throw failure;
+        }
+        return true;
+    }
+
+    async function setMemberArchive(memberId, request) {
+        if (!memberId || !request || typeof request.isArchived !== "boolean") {
+            throw new Error("Member ID and archive state are required.");
+        }
+        const endpoint = "/api/me/anchor-members/" + encodeURIComponent(memberId) + "/archive";
+        logUrl("setMemberArchive", apiUrl(endpoint), "PUT");
+        const response = await fetch(apiUrl(endpoint), {
+            method: "PUT", credentials: "same-origin",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(request)
+        });
+        let payload = null;
+        try { payload = JSON.parse(await response.text()); } catch (error) {}
+        if (response.status !== 200) {
+            throw new Error(payload?.error || "The member archive state could not be saved.");
+        }
+        if (String(payload?.memberId || "").toLowerCase() !== String(memberId).toLowerCase()
+            || payload?.isArchived !== request.isArchived) {
+            throw new Error("The archive outcome could not be confirmed. Reload the map.");
+        }
+        return payload.isArchived;
+    }
+
+    client.setMemberArchive = setMemberArchive;
+    client.deleteAnchorMember = deleteAnchorMember;
     client.saveAnchorMemberProfile = saveAnchorMemberProfile;
     client.saveMemberFronting = saveMemberFronting;
     client.editMember = editMember;

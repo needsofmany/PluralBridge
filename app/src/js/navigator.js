@@ -732,6 +732,7 @@ window.PluralBridge.navigator = (function () {
             color: hasPreviewField("color")
                 ? storedMemberColor(preview.color)
                 : storedMemberColor(profile && profile.color),
+            isArchived: typeof profile?.isArchived === "boolean" ? profile.isArchived : null,
             fronting: hasPreviewField("fronting")
                 ? preview.fronting
                 : (profile && (profile.isFronting === true || profile.isFronting === false)
@@ -811,6 +812,63 @@ window.PluralBridge.navigator = (function () {
         return chain.join(",");
     }
 
+    /** Persists the member archive flag using the captured account and anchor occurrence. */
+    async function setMemberArchiveAtAnchor(accountId, memberId, anchor, branch, isArchived) {
+        if (!accountId || accountId !== getAccountId()) {
+            throw new Error("The signed-in account changed. Reload the map.");
+        }
+        if (!memberId || !isSelectable(anchor) || !branch || typeof isArchived !== "boolean") {
+            throw new Error("The member's anchor occurrence is unavailable. Reload the map.");
+        }
+        if (window.PluralBridge.developerTools?.databaseWritesDisabled !== false) {
+            throw new Error("Member archiving is unavailable while database writes are disabled.");
+        }
+        const client = window.PluralBridge.apiClient;
+        if (!client || typeof client.setMemberArchive !== "function") {
+            throw new Error("Member archiving is unavailable.");
+        }
+        return client.setMemberArchive(memberId, {
+            accountId: accountId,
+            anchorObjectType: anchor.objectType,
+            anchorObjectId: anchor.objectId,
+            branch: branch,
+            isArchived: isArchived
+        });
+    }
+
+    /** Deletes one member across its account placements using the captured anchor occurrence. */
+    async function deleteMemberAtAnchor(accountId, memberId, anchor, branch) {
+        if (!accountId || accountId !== getAccountId()) {
+            throw new Error("The signed-in account changed. Reload the map.");
+        }
+        if (!memberId || !isSelectable(anchor) || !branch) {
+            throw new Error("The member's anchor occurrence is unavailable. Reload the map.");
+        }
+        if (window.PluralBridge.developerTools?.databaseWritesDisabled !== false) {
+            throw new Error("Member deletion is unavailable while database writes are disabled.");
+        }
+        const changes = window.PluralBridge.memberChanges;
+        if (changes && typeof changes.blocks === "function" && changes.blocks(null)) {
+            throw new Error("Save or cancel unsaved member changes before deleting.");
+        }
+        const client = window.PluralBridge.apiClient;
+        if (!client || typeof client.deleteAnchorMember !== "function") {
+            throw new Error("Member deletion is unavailable.");
+        }
+        const deleted = await client.deleteAnchorMember(memberId, {
+            accountId: accountId,
+            anchorObjectType: anchor.objectType,
+            anchorObjectId: anchor.objectId,
+            branch: branch
+        });
+        if (deleted !== true) throw new Error("The deletion outcome could not be confirmed. Reload before retrying.");
+        if (getAccountId() === accountId) {
+            try { refresh(selectedPathKey || anchor.pathKey); }
+            catch (error) { console.warn("Member deleted; reload the map to refresh the tree."); }
+        }
+        return true;
+    }
+
     /**
      * Appends one member card. The card keeps its own Save and Fronting callbacks for the anchor selected now.
      * @param {HTMLElement} list Card list.
@@ -830,9 +888,23 @@ window.PluralBridge.navigator = (function () {
         }
 
         const renderedAccountId = getAccountId();
+        const deleteBranch = selectedBranch(row);
         const card = createCard(profileForCard(profile, id, renderedAccountId, includeAvatar), {
             allowProfileEditing: true,
             previewHeader: true,
+            deleteMember: function () {
+                return deleteMemberAtAnchor(renderedAccountId, id, row, deleteBranch);
+            },
+            setMemberArchive: async function (isArchived) {
+                const stored = await setMemberArchiveAtAnchor(renderedAccountId, id, row, deleteBranch, isArchived);
+                // The card paints its confirmed archive state before the next frame.
+                window.requestAnimationFrame(function () {
+                    if (getAccountId() === renderedAccountId && selectedPathKey === row.pathKey) {
+                        memberListVisibilityChanged();
+                    }
+                });
+                return stored;
+            },
             loadNotes: async function (signal) {
                 if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
                 return window.PluralBridge.apiClient.readMemberNotes(id, {
@@ -1765,6 +1837,10 @@ window.PluralBridge.navigator = (function () {
      * A short pane does not emit scroll, so the wheel is the retry after a failed window.
      * @returns {void}
      */
+    function memberListVisibilityChanged() {
+        onMemberPaneNeedsMore();
+    }
+
     function onMemberPaneNeedsMore() {
         if (!workspaceTreeEnabled() || !memberPaneNeedsAnotherBatch()) {
             return;
@@ -2314,7 +2390,7 @@ window.PluralBridge.navigator = (function () {
         }
     }
 
-    /** Shows GUI-only actions for the member occurrence that opened the menu. */
+    /** Shows actions for the member occurrence that opened the menu. */
     function showMemberContextMenu(row, opener, x, y) {
         closeMemberContextMenu();
         hideRowTooltip();
@@ -2327,12 +2403,16 @@ window.PluralBridge.navigator = (function () {
         deleteItem.className = "member-tree-context-menu-item";
         deleteItem.setAttribute("role", "menuitem");
         deleteItem.textContent = "Delete member";
-        // Opens the shared confirmation UI; Apply has no persistence action.
+        const deleteAccountId = getAccountId();
+        const deleteAnchor = rowByPath(row.parentPathKey);
+        const deleteBranch = isSelectable(deleteAnchor) ? selectedBranch(deleteAnchor) : "";
         deleteItem.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
             closeMemberContextMenu();
-            window.PluralBridge.memberDelete.openDialog(row, opener);
+            window.PluralBridge.memberDelete.openDialog(row, opener, function () {
+                return deleteMemberAtAnchor(deleteAccountId, row.objectId, deleteAnchor, deleteBranch);
+            });
         });
         menu.appendChild(deleteItem);
         document.body.appendChild(menu);
@@ -3664,6 +3744,7 @@ window.PluralBridge.navigator = (function () {
 
     return {
         mount: mount,
+        memberListVisibilityChanged: memberListVisibilityChanged,
         clear: clear,
         refresh: refresh,
         applyWorkspacePath: applyWorkspacePath,
