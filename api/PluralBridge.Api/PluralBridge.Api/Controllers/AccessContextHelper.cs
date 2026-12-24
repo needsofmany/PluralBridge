@@ -1,4 +1,4 @@
-﻿	// Copyright (c) 2026 Needs of the Many
+	// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.Data.SqlClient;
@@ -140,7 +140,7 @@ namespace PluralBridge.Api.Controllers
 		{
 			const string sql = """
                        SELECT
-                           m.SystemMembershipId,
+                           om.ObjectMembershipId,
                            om.AccountId,
                            TRY_CONVERT(uniqueidentifier, om.ObjectId) AS SystemId,
                            om.MembershipStatusId,
@@ -153,16 +153,11 @@ namespace PluralBridge.Api.Controllers
                        FROM dbo.pb_object_memberships AS om
                        INNER JOIN dbo.pb_system_membership_statuses AS s
                            ON s.MembershipStatusId = om.MembershipStatusId
-                       INNER JOIN dbo.pb_system_memberships AS m
-                           ON m.AccountId = om.AccountId
-                          AND m.SystemId = TRY_CONVERT(uniqueidentifier, om.ObjectId)
-                          AND m.MembershipStatusId = om.MembershipStatusId
-                          AND m.CreatedAtUtc = om.CreatedAtUtc
                        WHERE om.AccountId = @AccountId
                          AND om.ObjectType = 'system'
                          AND TRY_CONVERT(uniqueidentifier, om.ObjectId) IS NOT NULL
                          AND s.StatusName = 'Active'
-                       ORDER BY om.CreatedAtUtc, m.SystemMembershipId;
+                       ORDER BY om.CreatedAtUtc, om.ObjectMembershipId;
                        """;
 
 			await using var command = new SqlCommand(sql, connection);
@@ -238,10 +233,10 @@ namespace PluralBridge.Api.Controllers
 			                       r.RoleDesc,
 			                       r.DisplayOrder,
 			                       r.IsActive
-			                   FROM dbo.pb_system_membership_roles AS mr
+			                   FROM dbo.pb_object_membership_roles AS mr
 			                   INNER JOIN dbo.pb_roles AS r
 			                       ON r.RoleId = mr.RoleId
-			                   WHERE mr.SystemMembershipId = @SystemMembershipId
+			                   WHERE mr.ObjectMembershipId = @SystemMembershipId
 			                   ORDER BY r.DisplayOrder, r.RoleName, r.RoleId;
 			                   """;
 
