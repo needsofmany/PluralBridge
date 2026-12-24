@@ -10,7 +10,7 @@ namespace PluralBridge.Api.Anchors;
 public sealed record AnchorEditReadRequest(Guid AccountId,string? AnchorType,Guid AnchorId,string? Branch);
 public sealed record AnchorEditProfile(string AnchorType,Guid AnchorId,string? DisplayName,string? Description,
     string ParentType,Guid ParentId,bool HasStoredPolicy,string? VisibilityMode,int? VisibilityTypeId,
-    string? PermissionMode,string? PermissionCode);
+    string? PermissionMode,string? PermissionCode,string? Color = null);
 
 public interface IAnchorEditReadGateway
 {
@@ -65,7 +65,7 @@ internal sealed class SqlAnchorEditReadGateway(IConfiguration configuration) : I
             string? Text(int i)=>reader.IsDBNull(i)?null:reader.GetString(i);
             profile=new AnchorEditProfile(reader.GetString(0),reader.GetGuid(1),Text(2),Text(3),
                 reader.GetString(4),reader.GetGuid(5),reader.GetBoolean(6),Text(7),
-                reader.IsDBNull(8)?null:reader.GetInt32(8),Text(9),Text(10));
+                reader.IsDBNull(8)?null:reader.GetInt32(8),Text(9),Text(10),Text(11));
             if (await reader.ReadAsync(token)) throw new InvalidOperationException("Duplicate anchor edit profile.");
         }
         await transaction.CommitAsync(token);

@@ -1,4 +1,4 @@
-﻿/* Member workspace, cards, add and relationship dialogs, and the unsaved-changes prompt.
+/* Member workspace, cards, add and relationship dialogs, and the unsaved-changes prompt.
    Theme colors come from the variables in base.css. This file does not switch light or dark.
    The red modified-control outline is .pb-control-modified in base.css. */
 
@@ -254,6 +254,7 @@
 .member-systems-panel > .member-systems-tree {
 	flex: 1 1 auto;
 	align-content: start;
+	grid-auto-rows: max-content;
 	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
@@ -1560,7 +1561,9 @@
 
 .member-card .member-profile-field-row:has(.pb-control-modified) .member-profile-field-label,
 .member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
-.member-card .member-header-menu.pb-control-modified .member-header-menu-heading {
+.member-card .member-header-menu.pb-control-modified .member-header-menu-heading,
+.member-add-object-dialog .member-object-label.is-anchor-field-dirty,
+.member-add-object-dialog .member-policy-control.is-anchor-field-dirty .member-header-menu-heading {
 	color: #dc2626;
 }
 
@@ -3947,7 +3950,7 @@
 	white-space: nowrap;
 }
 
-/* Add System, Group and Place: shared anchor creation layout. */
+/* Add and Edit System, Group and Place: shared anchor dialog layout. */
 .member-add-dialog.member-add-object-dialog {
 	box-sizing: border-box;
 	width: 733px;
@@ -4024,7 +4027,8 @@
 .member-add-object-dialog .member-header-menu-note { font-size: 12px; }
 .member-add-object-dialog .member-header-menu .member-sharing-chevron { transform: none; }
 .member-add-object-dialog .member-header-menu .member-sharing-chevron.is-open { transform: rotate(90deg); }
-.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: 28px; }
+.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: var(--pb-anchor-policy-hint-height, 28px); }
+.member-add-object-dialog[data-anchor-edit] { --pb-anchor-policy-hint-height: 12px; }
 .member-add-object-dialog .member-object-field { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .member-add-object-dialog .member-object-label { font-weight: 600; line-height: 17px; }
 .member-add-object-dialog .member-object-field-heading { display: flex; align-items: center; gap: 6px; }
@@ -4052,7 +4056,24 @@
 .member-add-object-dialog .member-object-description .member-add-dialog-pencil { width: 22px; min-width: 22px; height: 22px; }
 .member-add-object-dialog .member-object-field input { max-width: 257px; }
 .member-add-object-dialog .member-object-field textarea { min-height: 90px; }
-.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; }
+.member-add-object-dialog .member-object-color-field { gap: 2px; }
+.member-add-object-dialog .member-object-color-field .member-header-menu-note { margin: 0; }
+.member-add-object-dialog .member-object-color-input {
+	appearance: none;
+	width: 70px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	cursor: pointer;
+}
+.member-add-object-dialog .member-object-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+.member-add-object-dialog .member-object-color-input::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.member-add-object-dialog .member-object-color-input::-moz-color-swatch { border: 0; border-radius: 5px; }
+.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; align-items: center; }
+.member-add-object-dialog .member-add-dialog-actions > .member-card-unsaved-indicator { margin-inline-start: auto; }
 .member-add-object-dialog .member-add-dialog-save,
 .member-add-object-dialog .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
 .member-add-object-dialog .member-add-dialog-save { min-width: 88px; }
@@ -4065,4 +4086,3 @@
 	.member-add-object-dialog .member-add-dialog-tree { flex-basis: 215px; height: 215px; min-height: 215px; max-height: 215px; }
 	.member-add-object-dialog .member-add-dialog-policy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-

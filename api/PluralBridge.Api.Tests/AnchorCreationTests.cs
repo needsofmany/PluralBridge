@@ -72,7 +72,7 @@ public sealed class AnchorCreationTests
         var gateway=new Gateway(); await using var factory=new Factory(gateway);
         using var client=factory.CreateClient(new(){BaseAddress=new Uri("https://localhost"),AllowAutoRedirect=false});
         client.DefaultRequestHeaders.Add("X-Anchor-Test","1");
-        var request=Request(type,parent);
+        var request=Request(type,parent) with { Color = "#397fb0" };
         var response=await client.PostAsJsonAsync("/api/me/anchors",request);
         Assert.Equal(HttpStatusCode.Created,response.StatusCode);
         Assert.True(response.Headers.CacheControl!.NoStore);
@@ -90,6 +90,8 @@ public sealed class AnchorCreationTests
         client.DefaultRequestHeaders.Add("X-Anchor-Test","1");
         Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync("/api/me/anchors",Request() with {DisplayName="  "})).StatusCode);
         Assert.Equal(0,gateway.Calls);
+        Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync("/api/me/anchors",Request() with {Color="#123456789"})).StatusCode);
+        Assert.Equal(0,gateway.Calls);
         Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync("/api/me/anchors",Request() with {DestinationId=Guid.NewGuid()})).StatusCode);
         gateway.Rejection=403;
         Assert.Equal(HttpStatusCode.Forbidden,(await client.PostAsJsonAsync("/api/me/anchors",Request("place","group"))).StatusCode);
@@ -100,6 +102,11 @@ public sealed class AnchorCreationTests
     [Fact] public void ValidationPreservesTypedDestinationAndPolicyRules()
     {
         Assert.Null(AnchorCreationValidation.Validate(Request()));
+        Assert.Null(AnchorCreationValidation.Validate(Request() with { Color = "#123456" }));
+        Assert.Null(AnchorCreationValidation.Validate(Request() with { Color = "#12345678" }));
+        Assert.NotNull(AnchorCreationValidation.Validate(Request() with { Color = "#123456789" }));
+        Assert.NotNull(AnchorCreationValidation.Validate(Request() with { Color = "#12GG56" }));
+        Assert.NotNull(AnchorCreationValidation.Validate(Request() with { Color = "" }));
         Assert.NotNull(AnchorCreationValidation.Validate(Request() with {AnchorType="member"}));
         Assert.NotNull(AnchorCreationValidation.Validate(Request() with {DestinationId=Guid.Empty}));
         Assert.NotNull(AnchorCreationValidation.Validate(Request() with {DisplayName=new string('x',201)}));
