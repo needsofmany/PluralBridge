@@ -543,12 +543,32 @@ window.PluralBridge.apiClient = (function () {
         return payload;
     }
 
+    async function saveAnchorEdit(request) {
+        const endpoint = "/api/me/anchors/edit";
+        logUrl("saveAnchorEdit", apiUrl(endpoint), "PUT");
+        const response = await fetch(apiUrl(endpoint), {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(request)
+        });
+        let payload = null;
+        try { payload = JSON.parse(await response.text()); } catch (error) {}
+        if (response.status !== 200) {
+            const error = new Error(payload?.error || "Anchor save failed.");
+            error.status = response.status;
+            throw error;
+        }
+        return payload;
+    }
+
     function readAnchorForEdit(request, signal) {
         return fetchJson("/api/me/anchors/edit/read", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify(request), signal: signal
         });
     }
+    client.saveAnchorEdit = saveAnchorEdit;
     client.readAnchorForEdit = readAnchorForEdit;
     client.createAnchor = createAnchor;
     client.fetchJson = fetchJson;

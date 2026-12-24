@@ -112,7 +112,8 @@ else
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
 builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorCreationGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorCreationGateway(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<PluralBridge.Api.Anchors.SqlAnchorCreationGateway>>()));
-builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
+builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
+builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditSaveGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditSaveGateway(services.GetRequiredService<IConfiguration>()));
 builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(services =>
     new PluralBridge.Api.Relationships.SqlRelationshipSessionFactory(services.GetRequiredService<IConfiguration>(),
         services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.SqlRelationshipSessionFactory>>()));
