@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Text;
@@ -86,7 +86,7 @@ public sealed class SystemsController(
 			List<SystemRecord> systems;
 			try
 			{
-				systems = await ReadSystemsAsync(connection, accessContext.MembershipAccess);
+				systems = await ReadSystemsAsync(connection, accessContext.CurrentAccount!.AccountId, accessContext.MembershipAccess);
 
 				dataAccessStopwatch.Stop();
 
@@ -148,7 +148,7 @@ public sealed class SystemsController(
 	/// <returns>The authorized system rows ordered by creation time and system identifier.</returns>
 	private static async Task<List<SystemRecord>> ReadSystemsAsync(
 		SqlConnection connection,
-		IReadOnlyList<AccessContextHelper.SystemMembership> memberships)
+		Guid accountId, IReadOnlyList<AccessContextHelper.SystemMembership> memberships)
 	{
 		var systemIds = memberships
 			.Select(membership => membership.SystemId)
@@ -212,7 +212,7 @@ public sealed class SystemsController(
 			}
 		}
 
-		var groupsBySystemId = await ReadGroupsBySystemIdAsync(connection, systemIds);
+		var groupsBySystemId = await ReadGroupsBySystemIdAsync(connection, accountId, systemIds);
 
 		return systems
 			.Select(system =>
@@ -244,7 +244,7 @@ public sealed class SystemsController(
 
 	private static async Task<Dictionary<Guid, IReadOnlyList<GroupRecord>>> ReadGroupsBySystemIdAsync(
 		SqlConnection connection,
-		Guid[] systemIds)
+		Guid accountId, Guid[] systemIds)
 	{
 		if (systemIds.Length == 0)
 		{
@@ -293,19 +293,54 @@ public sealed class SystemsController(
 			}
 		}
 
-		var groupsSql =
-			$"""
-			  SELECT
-			      GroupId,
-			      SystemId,
-			      SourceGroupId,
-			      ParentGroupId,
-			      ParentSourceGroupId,
-			      GroupName
-			  FROM dbo.pb_groups
-			  WHERE SystemId IN ({systemIdInClause})
-			  ORDER BY SystemId, GroupName, GroupId;
-			  """;
+		var groupsSql = $"""
+    WITH GroupScope AS
+    (
+        SELECT
+            TRY_CONVERT(uniqueidentifier, p.ParentObjectId) AS SystemId,
+            p.ChildObjectType AS ObjectType,
+            TRY_CONVERT(uniqueidentifier, p.ChildObjectId) AS ObjectId,
+            p.ParentObjectType,
+            TRY_CONVERT(uniqueidentifier, p.ParentObjectId) AS ParentObjectId,
+            CAST(N'/' + CONVERT(nvarchar(36), TRY_CONVERT(uniqueidentifier, p.ChildObjectId)) + N'/' AS nvarchar(max)) AS PathKey
+        FROM dbo.pb_account_object_placements p
+        WHERE p.AccountId = @AccountId
+          AND p.ParentObjectType = N'system'
+          AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) IN ({systemIdInClause})
+          AND p.ChildObjectType IN (N'group', N'place')
+
+        UNION ALL
+
+        SELECT
+            w.SystemId,
+            p.ChildObjectType,
+            TRY_CONVERT(uniqueidentifier, p.ChildObjectId),
+            p.ParentObjectType,
+            TRY_CONVERT(uniqueidentifier, p.ParentObjectId),
+            CAST(w.PathKey + CONVERT(nvarchar(36), TRY_CONVERT(uniqueidentifier, p.ChildObjectId)) + N'/' AS nvarchar(max))
+        FROM GroupScope w
+        JOIN dbo.pb_account_object_placements p
+          ON p.ParentObjectType = w.ObjectType
+         AND TRY_CONVERT(uniqueidentifier, p.ParentObjectId) = w.ObjectId
+        WHERE p.AccountId = @AccountId
+          AND p.ChildObjectType IN (N'group', N'place')
+          AND CHARINDEX(N'/' + CONVERT(nvarchar(36), TRY_CONVERT(uniqueidentifier, p.ChildObjectId)) + N'/', w.PathKey) = 0
+    )
+    SELECT DISTINCT
+        g.GroupId,
+        w.SystemId,
+        g.SourceGroupId,
+        CASE WHEN w.ParentObjectType = N'group'
+             THEN w.ParentObjectId END AS ParentGroupId,
+        g.ParentSourceGroupId,
+        g.GroupName
+    FROM GroupScope w
+    JOIN dbo.pb_groups g
+      ON w.ObjectType = N'group'
+     AND g.GroupId = w.ObjectId
+    ORDER BY w.SystemId, g.GroupName, g.GroupId
+    OPTION (MAXRECURSION 200);
+    """;
 
 		var groupsBySystemId = new Dictionary<Guid, List<GroupRecord>>();
 
@@ -316,6 +351,7 @@ public sealed class SystemsController(
 				groupCommand.Parameters.AddWithValue($"@SystemId{index}", systemIds[index]);
 			}
 
+			groupCommand.Parameters.AddWithValue("@AccountId", accountId);
 			await using var groupReader = await groupCommand.ExecuteReaderAsync();
 			while (await groupReader.ReadAsync())
 			{
