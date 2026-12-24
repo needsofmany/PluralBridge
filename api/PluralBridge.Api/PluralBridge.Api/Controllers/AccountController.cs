@@ -128,7 +128,10 @@ public sealed class AccountController(IAccountService accountService) : Controll
 					loginResponse.Account.AccountId.ToString()),
 				new(
 					ClaimTypes.Name,
-					loginResponse.Account.Username)
+					loginResponse.Account.Username),
+				new(
+					AccountSessionClaims.SessionId,
+					loginResponse.SessionId.ToString("D"))
 			};
 
 			var identity = new ClaimsIdentity(

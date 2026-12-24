@@ -4,6 +4,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using PluralBridge.Api.Account;
 using PluralBridge.Api.Logging;
 using PluralBridge.Api.Workspace;
 using System.Data;
@@ -456,7 +457,8 @@ public sealed class MeController(
 					placement,
 					avatar,
 					traceId,
-					cancellationToken);
+					cancellationToken,
+					sessionId: AccountSessionClaims.ReadSessionId(User));
 
 				await AnchorMemberProfileSave.RequireMemberWriteAsync(
 					connection,
@@ -557,6 +559,7 @@ public sealed class MeController(
 	/// <param name="placement">Validated visibility and permission. A null side is stored as inherit.</param>
 	/// <param name="avatar">Prepared image, or null when this member has no avatar.</param>
 	/// <param name="requestTraceId">Trace id of at most 100 characters.</param>
+	/// <param name="sessionId">Authenticated login session ID; null for legacy sessions.</param>
 	/// <param name="cancellationToken">Cancels the procedure. Cancellation does not commit.</param>
 	/// <returns>The provisional member id. It is durable only after the caller commits.</returns>
 	/// <exception cref="InvalidOperationException">The procedure returned no member id.</exception>
@@ -568,7 +571,8 @@ public sealed class MeController(
 		AnchorMemberProfileSave.PreparedPlacement? placement,
 		AnchorMemberProfileSave.PreparedAvatar? avatar,
 		string requestTraceId,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Guid? sessionId)
 	{
 		const string procedure = "dbo.pb_create_member_with_destination";
 		await using var command = new SqlCommand(procedure, connection, transaction)
@@ -595,6 +599,7 @@ public sealed class MeController(
 		command.Parameters.Add("@AvatarBytes", SqlDbType.VarBinary, -1).Value =
 			(object?)avatar?.Bytes ?? DBNull.Value;
 		AddNullableText(command, "@RequestTraceId", requestTraceId);
+		command.Parameters.Add("@SessionId", SqlDbType.UniqueIdentifier).Value = (object?)sessionId ?? DBNull.Value;
 
 		var memberId = command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier);
 		memberId.Direction = ParameterDirection.Output;
@@ -743,7 +748,8 @@ public sealed class MeController(
 					prepared,
 					request!.Branch,
 					traceId,
-					cancellationToken);
+					cancellationToken,
+					sessionId: AccountSessionClaims.ReadSessionId(User));
 
 				AnchorMemberProfileSave.StoredPlacement? storedPlacement = null;
 				if (placement is not null)
@@ -1365,7 +1371,8 @@ public sealed class MeController(
 					request.Fronting.Value,
 					request.Branch,
 					traceId,
-					cancellationToken);
+					cancellationToken,
+					sessionId: AccountSessionClaims.ReadSessionId(User));
 				await transaction.CommitAsync(cancellationToken);
 				frontWatch.Stop();
 				MutationLog.Write(MutationLog.Fronting(

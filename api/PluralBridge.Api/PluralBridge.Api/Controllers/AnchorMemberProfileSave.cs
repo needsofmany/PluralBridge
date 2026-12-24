@@ -212,6 +212,7 @@ internal static partial class AnchorMemberProfileSave
 	/// <param name="memberId">Member to update. A missing member raises 51015.</param>
 	/// <param name="save">Anchor identity and the profile fields whose set flags are true.</param>
 	/// <param name="branch">Selected occurrence chain. Null or an unreadable chain raises 51021.</param>
+	/// <param name="sessionId">Identifier of the authenticated login session; null for legacy sessions.</param>
 	/// <param name="requestTraceId">Audit trace. Null or whitespace is stored as null. The caller limits the length.</param>
 	/// <param name="cancellationToken">Cancels either command. Cancellation does not commit.</param>
 	/// <returns>The stored profile row when the task completes.</returns>
@@ -226,7 +227,8 @@ internal static partial class AnchorMemberProfileSave
 		PreparedSave save,
 		string? branch,
 		string? requestTraceId,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Guid? sessionId = null)
 	{
 		await RequireMemberWriteAsync(connection, transaction, accountId, memberId, save.AnchorObjectType, save.AnchorObjectId, branch, cancellationToken);
 
@@ -247,6 +249,7 @@ internal static partial class AnchorMemberProfileSave
 			INSERT INTO dbo.pb_account_audit_events
 			(
 			    ActorAccountId, TargetAccountId,
+			    SessionId,
 			    EventName, Outcome, ReasonCode,
 			    CorrelationId, Source,
 			    ObjectType, ObjectId,
@@ -255,6 +258,7 @@ internal static partial class AnchorMemberProfileSave
 			VALUES
 			(
 			    @AccountId, @AccountId,
+			    @SessionId,
 			    N'member.edit', N'succeeded', N'none',
 			    COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',
 			    N'member', CONVERT(nvarchar(36), @MemberId),
@@ -291,6 +295,7 @@ internal static partial class AnchorMemberProfileSave
 			(object?)save.Color ?? DBNull.Value;
 		command.Parameters.Add("@UpdatedAtUtc", SqlDbType.DateTime2).Value = DateTime.UtcNow;
 		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
+		command.Parameters.Add("@SessionId", SqlDbType.UniqueIdentifier).Value = (object?)sessionId ?? DBNull.Value;
 
 		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 		if (!await reader.ReadAsync(cancellationToken))
@@ -1002,6 +1007,7 @@ internal static partial class AnchorMemberProfileSave
 	/// <param name="anchorObjectId">Selected anchor id.</param>
 	/// <param name="fronting">True opens an interval when none is open. False closes the one open interval. The same state writes no interval.</param>
 	/// <param name="branch">Selected occurrence chain. Null or an unreadable chain raises 51021.</param>
+	/// <param name="sessionId">Identifier of the authenticated login session; null for legacy sessions.</param>
 	/// <param name="requestTraceId">Audit trace. Null or whitespace is stored as null.</param>
 	/// <param name="cancellationToken">Cancels either command. Cancellation does not commit.</param>
 	/// <returns>The stored fronting bit, and whether this batch inserted or closed an interval.</returns>
@@ -1016,7 +1022,8 @@ internal static partial class AnchorMemberProfileSave
 		bool fronting,
 		string? branch,
 		string? requestTraceId,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		Guid? sessionId = null)
 	{
 		// Use exactly the same locked canonical placement and branch gate as profile Save.
 		await RequireMemberWriteAsync(connection, transaction, accountId, memberId,
@@ -1083,6 +1090,7 @@ internal static partial class AnchorMemberProfileSave
 			INSERT INTO dbo.pb_account_audit_events
 			(
 			    ActorAccountId, TargetAccountId,
+			    SessionId,
 			    EventName, Outcome, ReasonCode,
 			    CorrelationId, Source,
 			    ObjectType, ObjectId,
@@ -1091,6 +1099,7 @@ internal static partial class AnchorMemberProfileSave
 			VALUES
 			(
 			    @AccountId, @AccountId,
+			    @SessionId,
 			    N'member.edit', N'succeeded', N'none',
 			    COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',
 			    N'member', CONVERT(nvarchar(36), @MemberId),
@@ -1123,6 +1132,7 @@ internal static partial class AnchorMemberProfileSave
 		command.Parameters.Add("@AnchorObjectId", SqlDbType.UniqueIdentifier).Value = anchorObjectId;
 		command.Parameters.Add("@Fronting", SqlDbType.Bit).Value = fronting;
 		AddNullableString(command, "@RequestTraceId", requestTraceId, 100);
+		command.Parameters.Add("@SessionId", SqlDbType.UniqueIdentifier).Value = (object?)sessionId ?? DBNull.Value;
 		await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 		if (!await reader.ReadAsync(cancellationToken))
 		{
