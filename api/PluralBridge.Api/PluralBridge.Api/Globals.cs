@@ -10,7 +10,7 @@ namespace PluralBridge.Api
 		/// <summary>
 		/// Application info
 		/// </summary>
-		internal const string connectionString = ("PluralBridgeChap2SafeSpine");
+		internal const string connectionString = ("PluralBridgeAlpha");
 		internal const string projectPhase = "Phase SysModel Update";
 		internal const string roProof = "read-only proof";
 
