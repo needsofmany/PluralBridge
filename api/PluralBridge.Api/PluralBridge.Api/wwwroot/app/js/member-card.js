@@ -2248,6 +2248,24 @@ function createMemberAccordion(member, options) {
         isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
         onChange: notesChanged,
         retryLoad: ensureNotesLoaded,
+        canDelete: function () {
+            return memberEditingAllowed() && !isSaving && !frontingRequest && !cardIsDirty() && !activeEdit;
+        },
+        deleteNote: typeof options?.deleteNote === "function" ? async function (note) {
+            if (!memberEditingAllowed() || isSaving || frontingRequest || cardIsDirty() || activeEdit) {
+                throw new Error("Save or cancel member changes before deleting a note.");
+            }
+            setProfileBusy(true);
+            try {
+                if (await options.deleteNote(note) !== true) throw new Error("The server did not confirm note deletion.");
+                const accepted = noteSession.remove(note.id);
+                const changes = changeTracking();
+                if (changes) changes.publishShared(getMemberIdForSave(), { notes: accepted }, cardDetails);
+                return true;
+            } finally {
+                if (cardDetails.isConnected) setProfileBusy(false);
+            }
+        } : null,
         save: async function (note) {
             if (!memberEditingAllowed()) throw new Error("Restore the member before editing notes.");
             if (!options || typeof options.saveNote !== "function") throw new Error("Notes saving is unavailable for this card.");

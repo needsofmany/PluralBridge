@@ -11,6 +11,8 @@ namespace PluralBridge.Api.Notes;
 public sealed record MemberNotesAnchor(string AnchorObjectType, Guid AnchorObjectId, string AnchorName, string Branch);
 public sealed record MemberNoteSaveRequest(string? AnchorObjectType, Guid AnchorObjectId, string? AnchorName, string? Branch,
     string? Title, string? Body, string? ExpectedRevision);
+public sealed record MemberNoteDeleteRequest(string? AnchorObjectType, Guid AnchorObjectId, string? AnchorName, string? Branch,
+    string? ExpectedRevision);
 public sealed record MemberNote(Guid Id, string Title, string? Body, bool? SupportsMarkdown, bool? IsArchived,
     DateTime CreatedAtUtc, DateTime? UpdatedAtUtc)
 {
@@ -27,6 +29,8 @@ public interface IMemberNotesGateway
     Task<IReadOnlyList<MemberNote>> ReadAsync(ClaimsPrincipal user, Guid memberId, MemberNotesAnchor anchor, CancellationToken cancellationToken);
     Task<MemberNote> SaveAsync(ClaimsPrincipal user, Guid memberId, Guid? noteId, MemberNotesAnchor anchor,
         string title, string body, string? expectedRevision, CancellationToken cancellationToken);
+    Task DeleteAsync(ClaimsPrincipal user, Guid memberId, Guid noteId, MemberNotesAnchor anchor,
+        string expectedRevision, CancellationToken cancellationToken);
 }
 internal static class MemberNotesValidation
 {
@@ -42,6 +46,13 @@ internal static class MemberNotesValidation
         }
         anchor = new(type, id, name, branch!);
         return true;
+    }
+    internal static string? DeleteError(MemberNoteDeleteRequest? request)
+    {
+        if (request is null) return "A note deletion request is required.";
+        if (request.ExpectedRevision?.Length != 64 || !request.ExpectedRevision.All(Uri.IsHexDigit))
+            return "The saved note revision is required. Reload the note before deleting.";
+        return null;
     }
     internal static string? SaveError(MemberNoteSaveRequest? request, Guid? noteId)
     {

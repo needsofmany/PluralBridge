@@ -58,21 +58,8 @@ public sealed class SqlMemberNotesGateway(IConfiguration configuration) : IMembe
         await AnchorMemberProfileSave.RequireMemberWriteAsync(connection, transaction, account.AccountId, memberId,
             anchor.AnchorObjectType, anchor.AnchorObjectId, anchor.Branch, cancellationToken);
         if (noteId.HasValue)
-        {
-            const string currentSql = """
-                SELECT n.NoteId, n.Title, n.Body, n.SupportsMarkdown, n.IsArchived, n.CreatedAtUtc, n.UpdatedAtUtc
-                FROM dbo.pb_notes AS n WITH (UPDLOCK, HOLDLOCK)
-                INNER JOIN dbo.pb_member_notes AS mn WITH (UPDLOCK, HOLDLOCK) ON mn.NoteId = n.NoteId
-                WHERE n.NoteId = @NoteId AND mn.MemberId = @MemberId;
-                """;
-            await using var current = new SqlCommand(currentSql, connection, transaction);
-            current.Parameters.Add("@NoteId", SqlDbType.UniqueIdentifier).Value = noteId.Value;
-            current.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
-            await using var reader = await current.ExecuteReaderAsync(cancellationToken);
-            if (!await reader.ReadAsync(cancellationToken)) throw new MemberNotesException(404, "The note was not found for this member.");
-            if (!string.Equals(ReadNote(reader).Revision, expectedRevision, StringComparison.OrdinalIgnoreCase))
-                throw new MemberNotesException(409, "Another edit changed this note. Your draft has been kept; cancel editing and reopen the member to load the latest version.");
-        }
+            await RequireCurrentRevisionAsync(connection, transaction, memberId, noteId.Value, expectedRevision,
+                "Another edit changed this note. Your draft has been kept; cancel editing and reopen the member to load the latest version.", cancellationToken);
         const string createSql = """
             DECLARE @Created TABLE (NoteId uniqueidentifier);
             INSERT dbo.pb_notes (Title, Body, SupportsMarkdown, IsArchived)
@@ -100,6 +87,55 @@ public sealed class SqlMemberNotesGateway(IConfiguration configuration) : IMembe
         await transaction.CommitAsync(cancellationToken);
         return saved;
     }
+    public async Task DeleteAsync(ClaimsPrincipal user, Guid memberId, Guid noteId, MemberNotesAnchor anchor,
+        string expectedRevision, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        var account = await AccountAsync(connection, user);
+        await AnchorMemberProfileSave.CreateGraphTablesAsync(connection, cancellationToken);
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await AnchorMemberProfileSave.RequireMemberWriteAsync(connection, transaction, account.AccountId, memberId,
+            anchor.AnchorObjectType, anchor.AnchorObjectId, anchor.Branch, cancellationToken);
+        await RequireCurrentRevisionAsync(connection, transaction, memberId, noteId, expectedRevision,
+            "Another edit changed this note. Reload the note before deleting.", cancellationToken);
+        const string sql = """
+            DELETE FROM dbo.pb_member_notes
+            WHERE NoteId = @NoteId AND MemberId = @MemberId;
+
+            DELETE FROM dbo.pb_notes
+            WHERE NoteId = @NoteId
+              AND NOT EXISTS
+              (
+                  SELECT 1 FROM dbo.pb_member_notes WITH (UPDLOCK, HOLDLOCK)
+                  WHERE NoteId = @NoteId
+              );
+            """;
+        await using var command = new SqlCommand(sql, connection, transaction);
+        command.Parameters.Add("@NoteId", SqlDbType.UniqueIdentifier).Value = noteId;
+        command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    // Both update and delete lock the owned note and check the revision inside the authorized transaction.
+    private static async Task RequireCurrentRevisionAsync(SqlConnection connection, SqlTransaction transaction, Guid memberId,
+        Guid noteId, string? expectedRevision, string conflictMessage, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT n.NoteId, n.Title, n.Body, n.SupportsMarkdown, n.IsArchived, n.CreatedAtUtc, n.UpdatedAtUtc
+            FROM dbo.pb_notes AS n WITH (UPDLOCK, HOLDLOCK)
+            INNER JOIN dbo.pb_member_notes AS mn WITH (UPDLOCK, HOLDLOCK) ON mn.NoteId = n.NoteId
+            WHERE n.NoteId = @NoteId AND mn.MemberId = @MemberId;
+            """;
+        await using var command = new SqlCommand(sql, connection, transaction);
+        command.Parameters.Add("@NoteId", SqlDbType.UniqueIdentifier).Value = noteId;
+        command.Parameters.Add("@MemberId", SqlDbType.UniqueIdentifier).Value = memberId;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) throw new MemberNotesException(404, "The note was not found for this member.");
+        if (!string.Equals(ReadNote(reader).Revision, expectedRevision, StringComparison.OrdinalIgnoreCase))
+            throw new MemberNotesException(409, conflictMessage);
+    }
+
     private static MemberNote ReadNote(SqlDataReader reader) => new(reader.GetGuid(0), reader.GetString(1),
         reader.IsDBNull(2) ? null : reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetBoolean(3),
         reader.IsDBNull(4) ? null : reader.GetBoolean(4), reader.GetDateTime(5), reader.IsDBNull(6) ? null : reader.GetDateTime(6));

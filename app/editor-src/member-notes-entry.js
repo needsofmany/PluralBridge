@@ -30,6 +30,12 @@ function session(memberId) {
             acceptedNotes.set(key, structuredClone(notes));
             return this.read();
         },
+        remove(noteId) {
+            assertCurrent();
+            const records = acceptedNotes.get(key) || [];
+            acceptedNotes.set(key, records.filter(item => item.id !== noteId));
+            return this.read();
+        },
         accept(note) {
             assertCurrent();
             const records = structuredClone(acceptedNotes.get(key) || []);
