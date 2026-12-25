@@ -239,6 +239,7 @@ window.PluralBridge.shell = (function () {
         renderSelectionMessage(selectedLabel);
     }
 
+
     function handleNavigationClick(event) {
 
         const targetElement = getEventTargetElement(event);
@@ -252,6 +253,14 @@ window.PluralBridge.shell = (function () {
         }
 
         if (button.dataset.sessionAction === "logout") {
+            return;
+        }
+
+        if (button.hasAttribute("data-shell-settings-demo") || button.hasAttribute("data-shell-account-demo")) {
+            event.preventDefault();
+            closePhoneMenu();
+            if (button.hasAttribute("data-shell-account-demo")) window.PluralBridge.accountSettingsDemo.open();
+            else window.PluralBridge.userSettingsDemo.open();
             return;
         }
 
