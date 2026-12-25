@@ -835,12 +835,20 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
+    overflow: hidden;
     background: var(--pb-button-bg);
     color: var(--pb-button-text);
     font-size: 12px;
     font-weight: 600;
 }
 .application-account-avatar .application-nav-control-icon { width: 18px; height: 18px; }
+.application-account-avatar .application-account-avatar-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
 .application-account-avatar-large {
     flex-basis: 42px;
     width: 42px;

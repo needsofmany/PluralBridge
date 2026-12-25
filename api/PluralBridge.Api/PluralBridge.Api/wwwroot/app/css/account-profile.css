@@ -142,14 +142,17 @@
     border-radius: 50%;
     background: currentColor;
 }
-.account-profile-form .account-profile-avatar-status {
+.account-profile-form .account-profile-avatar-status,
+.account-profile-form .account-profile-save-status {
     display: block;
     margin-top: 8px;
     color: var(--pb-danger);
     font-size: 12px;
     overflow-wrap: anywhere;
 }
-.account-profile-form .account-profile-avatar-status:empty { display: none; }
+.account-profile-form .account-profile-save-status { text-align: right; }
+.account-profile-form .account-profile-avatar-status:empty,
+.account-profile-form .account-profile-save-status:empty { display: none; }
 @media (max-width: 600px) {
     .account-profile-form .account-profile-card {
         grid-template-columns: minmax(0, 1fr);

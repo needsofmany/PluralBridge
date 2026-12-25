@@ -666,38 +666,68 @@ window.PluralBridge.shell = (function () {
     }
 
     /**
-     * Reads the signed-in account display name. A missing payload leaves the label empty.
-     * @param {HTMLElement} name The account name element.
-     * @returns {void}
+     * Creates a shell-owned avatar URL from the authenticated profile response.
+     * Missing or unreadable image data falls back to the existing initials.
      */
-    function loadAccountDisplayName(name) {
+    function createAccountAvatarUrl(account) {
+        if (!account?.hasAvatar ||
+            !["image/png", "image/jpeg", "image/webp"].includes(account.avatarContentType) ||
+            typeof account.avatarImageBase64 !== "string") return null;
+
+        try {
+            const decoded = atob(account.avatarImageBase64);
+            if (!decoded.length || decoded.length > 2 * 1024 * 1024) return null;
+            const bytes = Uint8Array.from(decoded, value => value.charCodeAt(0));
+            return URL.createObjectURL(new Blob([bytes], { type: account.avatarContentType }));
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * Paints the header and account menu from the same persisted account profile.
+     * The shell owns its avatar URL independently of the Profile form.
+     */
+    function updateAccountProfile(account) {
+        accountProfileVersion += 1;
+        const previousAvatarUrl = accountAvatarUrl;
+        accountAvatarUrl = createAccountAvatarUrl(account);
+        const displayName = account && typeof account.displayName === "string"
+            ? account.displayName.trim()
+            : "";
+        if (accountNameLabel) {
+            accountNameLabel.textContent = displayName;
+            if (displayName) accountNameLabel.title = displayName;
+            else accountNameLabel.removeAttribute("title");
+        }
+        accountControls.forEach(function (control) {
+            control.setAccount(account, accountAvatarUrl);
+        });
+        if (previousAvatarUrl) URL.revokeObjectURL(previousAvatarUrl);
+    }
+
+    /**
+     * Reads the signed-in account profile once on shell startup.
+     * A newer Profile load or Save takes precedence over this request.
+     */
+    function loadAccountProfile(name) {
+        accountNameLabel = name;
         const apiClient = window.PluralBridge && window.PluralBridge.apiClient
             ? window.PluralBridge.apiClient
             : null;
         if (!apiClient || typeof apiClient.fetchJson !== "function") {
-            name.textContent = "";
-            name.removeAttribute("title");
+            updateAccountProfile(null);
             return;
         }
 
+        const version = accountProfileVersion;
         name.setAttribute("aria-busy", "true");
-        apiClient.fetchJson("/api/me")
-            .then(function (payload) {
-                const account = payload && payload.currentAccount ? payload.currentAccount : null;
-                const displayName = account && typeof account.displayName === "string"
-                    ? account.displayName.trim()
-                    : "";
-                name.textContent = displayName;
-                accountControls.forEach(function (control) { control.setAccount(account); });
-                if (displayName) {
-                    name.title = displayName;
-                } else {
-                    name.removeAttribute("title");
-                }
+        apiClient.fetchJson("/api/me/profile")
+            .then(function (account) {
+                if (version === accountProfileVersion) updateAccountProfile(account);
             })
             .catch(function () {
-                name.textContent = "";
-                name.removeAttribute("title");
+                if (version === accountProfileVersion) updateAccountProfile(null);
             })
             .finally(function () {
                 name.removeAttribute("aria-busy");
@@ -852,6 +882,9 @@ window.PluralBridge.shell = (function () {
      * language and timezone are preview choices until account preferences are implemented.
      */
     const accountControls = [];
+    let accountNameLabel = null;
+    let accountAvatarUrl = null;
+    let accountProfileVersion = 0;
     let toolbarPreferences = null;
     let toolbarDeviceTheme = null;
 
@@ -1050,7 +1083,7 @@ window.PluralBridge.shell = (function () {
             if (event.relatedTarget && !wrap.contains(event.relatedTarget)) close(false);
         });
 
-        function setAccount(account) {
+        function setAccount(account, avatarUrl) {
             const address = account && typeof account.email === "string" ? account.email.trim() : "";
             const name = account && typeof account.displayName === "string" ? account.displayName.trim() : "";
             email.textContent = address || "Account";
@@ -1062,9 +1095,25 @@ window.PluralBridge.shell = (function () {
                 return Array.from(part)[0];
             }).join("").toUpperCase() : "";
             [avatar, largeAvatar].forEach(function (node) {
-                node.replaceChildren();
-                if (initials) node.textContent = initials;
-                else node.appendChild(createControlIcon("account"));
+                function paintFallback() {
+                    node.replaceChildren();
+                    if (initials) node.textContent = initials;
+                    else node.appendChild(createControlIcon("account"));
+                }
+
+                if (!avatarUrl) {
+                    paintFallback();
+                    return;
+                }
+
+                const image = element("img", "application-account-avatar-image");
+                image.alt = "";
+                image.addEventListener("error", function () {
+                    // Ignore a stale image from a previous profile update.
+                    if (image.parentElement === node) paintFallback();
+                });
+                node.replaceChildren(image);
+                image.src = avatarUrl;
             });
         }
         accountControls.push({ setAccount });
@@ -1231,7 +1280,7 @@ window.PluralBridge.shell = (function () {
         navigation.appendChild(body);
         mountApplicationHeader(account, restore);
         updateSectionToggle();
-        loadAccountDisplayName(accountName);
+        loadAccountProfile(accountName);
     }
 
     function initializeNavigation() {
@@ -1289,7 +1338,9 @@ window.PluralBridge.shell = (function () {
             return currentRoute;
         },
 
-        showMain: showMain
+        showMain: showMain,
+
+        updateAccountProfile: updateAccountProfile
     };
 
 })();
