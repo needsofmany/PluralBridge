@@ -75,6 +75,28 @@
     flex: 0 0 16px;
 }
 .settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-email span { min-width: 0; }
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-status-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--pb-success);
+    font-weight: 600;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-status-value::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
 .settings-demo-dialog[data-demo-kind="account"] .settings-demo-avatar-status {
     display: block;
     margin-top: 8px;
@@ -351,5 +373,94 @@
     }
     .settings-demo-dialog[data-demo-kind="account"] .settings-demo-account-privacy-link {
         justify-self: start;
+    }
+}
+
+/* Account profile display and inline edit controls. */
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-card ~ .settings-demo-group {
+    margin-top: 18px;
+    margin-bottom: 0;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 20px;
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+    padding: 12px 16px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    justify-items: start;
+    align-content: start;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-value {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: var(--pb-text);
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-value.is-empty {
+    color: var(--pb-text-muted);
+    font-style: italic;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-pencil {
+    display: inline-grid;
+    place-items: center;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--pb-text);
+    cursor: pointer;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-pencil svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-control {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--pb-input-border, var(--pb-border));
+    border-radius: 6px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text, var(--pb-text));
+    font: inherit;
+}
+.settings-demo-dialog[data-demo-kind="account"] textarea.settings-demo-profile-field-control {
+    resize: vertical;
+    min-height: 96px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-name.is-empty {
+    color: var(--pb-text-muted);
+    font-style: italic;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field-pencil {
+    flex: 0 0 auto;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-name-field {
+    justify-items: stretch;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-actions {
+    justify-content: flex-end;
+    align-items: center;
+    margin: 10px 0 0;
+    padding: 0;
+    gap: 10px;
+}
+@media (max-width: 600px) {
+    .settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
     }
 }
