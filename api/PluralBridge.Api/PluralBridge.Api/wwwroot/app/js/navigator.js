@@ -921,6 +921,12 @@ window.PluralBridge.navigator = (function () {
                     objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
                 }, note);
             },
+            deleteNote: async function (note) {
+                if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
+                return window.PluralBridge.apiClient.deleteMemberNote(id, {
+                    objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
+                }, note);
+            },
             /**
              * Saves Fronting for this card through the members API, using the anchor that was selected when the card was created.
              * A missing members API returns a saved:false outcome instead of rejecting.
