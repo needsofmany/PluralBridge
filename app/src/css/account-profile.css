@@ -1,0 +1,249 @@
+/* Production account profile. Uses the app-page frame and existing dialog action button styles. */
+.account-profile-screen {
+    max-width: 100%;
+    font-family: inherit;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0;
+}
+.account-profile-screen .account-profile-form {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(16px, 4vw, 38px);
+    overscroll-behavior: contain;
+    font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+    color: var(--pb-text);
+}
+:root[data-theme="light"] .account-profile-screen .app-page-body.account-profile-form {
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+}
+.account-profile-form * { box-sizing: border-box; }
+.account-profile-form .account-profile-content { max-width: 760px; margin: 0 auto; }
+.account-profile-form .account-profile-description {
+    margin: 0 0 28px;
+    color: var(--pb-text-muted);
+}
+.account-profile-form .account-profile-group { margin: 0 0 26px; }
+.account-profile-form .account-profile-group-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pb-text-strong);
+}
+.account-profile-form button:focus-visible {
+    outline: 2px solid var(--pb-focus, var(--pb-accent));
+    outline-offset: 2px;
+}
+.account-profile-form .account-profile-status-value.is-inactive { color: var(--pb-text-muted); }
+@media (max-width: 600px) {
+    .account-profile-screen .account-profile-form { padding: 14px 10px; }
+}
+/* Account Settings profile identity and local avatar preview. */
+.account-profile-form .account-profile-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    padding: 12px 24px;
+    border: 1px solid var(--pb-border);
+    border-radius: 12px;
+    background: var(--pb-input-bg);
+}
+.account-profile-form .account-profile-avatar-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.account-profile-form .account-profile-avatar {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    border: 1px solid var(--pb-border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--pb-nav-bg);
+    color: var(--pb-accent);
+    font-size: 28px;
+    font-weight: 600;
+}
+.account-profile-form .account-profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.account-profile-form .account-profile-avatar-change {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--pb-accent);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.account-profile-form .account-profile-avatar-change:hover { text-decoration-thickness: 2px; }
+.account-profile-form .account-profile-identity {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+.account-profile-form .account-profile-name {
+    margin: 0;
+    color: var(--pb-text-strong);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.account-profile-form .account-profile-email {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pb-text-muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.account-profile-form .account-profile-email svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+.account-profile-form .account-profile-email span { min-width: 0; }
+.account-profile-form .account-profile-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+}
+.account-profile-form .account-profile-status-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--pb-success);
+    font-weight: 600;
+}
+.account-profile-form .account-profile-status-value::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.account-profile-form .account-profile-avatar-status {
+    display: block;
+    margin-top: 8px;
+    color: var(--pb-danger);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.account-profile-form .account-profile-avatar-status:empty { display: none; }
+@media (max-width: 600px) {
+    .account-profile-form .account-profile-card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px 16px;
+    }
+    .account-profile-form .account-profile-avatar-controls { align-items: flex-start; }
+}
+
+/* Account profile display and inline edit controls. */
+.account-profile-form .account-profile-card ~ .account-profile-group {
+    margin-top: 18px;
+    margin-bottom: 0;
+}
+.account-profile-form .account-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 20px;
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+    padding: 12px 16px;
+}
+.account-profile-form .account-profile-field {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    justify-items: start;
+    align-content: start;
+}
+.account-profile-form .account-profile-field-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.account-profile-form .account-profile-field-value {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: var(--pb-text);
+}
+.account-profile-form .account-profile-field-value.is-empty {
+    color: var(--pb-text-muted);
+    font-style: italic;
+}
+.account-profile-form .account-profile-field-pencil {
+    display: inline-grid;
+    place-items: center;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--pb-text);
+    cursor: pointer;
+}
+.account-profile-form .account-profile-field-pencil svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+.account-profile-form .account-profile-field-control {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--pb-input-border, var(--pb-border));
+    border-radius: 6px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text, var(--pb-text));
+    font: inherit;
+}
+.account-profile-form textarea.account-profile-field-control {
+    resize: vertical;
+    min-height: 96px;
+}
+.account-profile-form .account-profile-name.is-empty {
+    color: var(--pb-text-muted);
+    font-style: italic;
+}
+.account-profile-form .account-profile-field-pencil {
+    flex: 0 0 auto;
+}
+.account-profile-form .account-profile-name-field {
+    justify-items: stretch;
+}
+.account-profile-form .account-profile-actions {
+    justify-content: flex-end;
+    align-items: center;
+    margin: 10px 0 0;
+    padding: 0;
+    gap: 10px;
+}
+@media (max-width: 600px) {
+    .account-profile-form .account-profile-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
