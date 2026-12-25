@@ -1,0 +1,271 @@
+/* Production Authentication page: same app-page geometry as Profile. */
+.account-authentication-screen {
+    max-width: 100%;
+    font-family: inherit;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0;
+}
+.account-authentication-screen .account-authentication-form {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(16px, 4vw, 38px);
+    overscroll-behavior: contain;
+    font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+    color: var(--pb-text);
+}
+:root[data-theme="light"] .account-authentication-screen .app-page-body.account-authentication-form {
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+}
+.account-authentication-form * { box-sizing: border-box; }
+.account-authentication-form .account-authentication-content { max-width: 760px; margin: 0 auto; }
+.account-authentication-form .account-authentication-description {
+    margin: 0 0 28px;
+    color: var(--pb-text-muted);
+}
+.account-authentication-form .account-authentication-group { margin: 0 0 26px; }
+.account-authentication-form .account-authentication-group-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pb-text-strong);
+}
+.account-authentication-form button:focus-visible {
+    outline: 2px solid var(--pb-focus, var(--pb-accent));
+    outline-offset: 2px;
+}
+@media (max-width: 600px) {
+    .account-authentication-screen .account-authentication-form { padding: 14px 10px; }
+}
+/* Authentication cards, provider table and responsive layout. */
+.account-authentication-screen .account-authentication-docs {
+    padding: 2px 8px;
+    border: 1px solid var(--pb-border);
+    border-radius: 999px;
+    background: var(--pb-input-bg);
+    color: var(--pb-text);
+    font: inherit;
+    font-size: 11px;
+    opacity: 1;
+}
+.account-authentication-form .account-authentication-auth-status {
+    display: inline-block;
+    padding: 2px 7px;
+    margin-left: 7px;
+    border: 1px solid var(--pb-border-subtle, var(--pb-border));
+    border-radius: 999px;
+    background: var(--pb-fill-subtle);
+    color: var(--pb-text-muted);
+    font-size: 11px;
+    font-weight: 400;
+    vertical-align: middle;
+}
+.account-authentication-form .account-authentication-auth-card {
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+    overflow: hidden;
+}
+.account-authentication-form .account-authentication-auth-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+}
+.account-authentication-form .account-authentication-auth-row + .account-authentication-auth-row,
+.account-authentication-form .account-authentication-social {
+    border-top: 1px solid var(--pb-border-subtle, var(--pb-border));
+}
+.account-authentication-form .account-authentication-auth-identity { min-width: 0; }
+.account-authentication-form .account-authentication-auth-label { font-weight: 500; color: var(--pb-text); }
+.account-authentication-form .account-authentication-auth-description {
+    margin: 4px 0 0;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.account-authentication-form .account-authentication-social { padding: 14px 16px; }
+.account-authentication-form .account-authentication-social-table-wrap {
+    border: 1px solid var(--pb-border);
+    border-radius: 8px;
+    overflow-x: auto;
+}
+.account-authentication-form .account-authentication-social-table {
+    width: 100%;
+    min-width: 300px;
+    border-collapse: collapse;
+    font: inherit;
+}
+.account-authentication-form .account-authentication-social-table th,
+.account-authentication-form .account-authentication-social-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--pb-border-subtle, var(--pb-border));
+}
+.account-authentication-form .account-authentication-social-table th {
+    background: var(--pb-fill-subtle);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pb-text-muted);
+}
+.account-authentication-form .account-authentication-social-table tbody tr:last-child td { border-bottom: 0; }
+.account-authentication-form .account-authentication-social-table .account-authentication-auth-status { margin-left: 0; white-space: nowrap; }
+@media (max-width: 600px) {
+    .account-authentication-form .account-authentication-auth-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; }
+    .account-authentication-form .account-authentication-auth-row > button { justify-self: start; }
+    .account-authentication-form .account-authentication-social { padding: 10px; }
+}
+
+.account-authentication-form .account-authentication-social-provider {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--pb-text-strong);
+    white-space: nowrap;
+}
+.account-authentication-form .account-authentication-social-provider-icon {
+    display: block;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+}
+
+
+.account-authentication-form .account-authentication-availability {
+    margin: -16px 0 24px;
+    font-size: 13px;
+    color: var(--pb-text-muted);
+}
+.account-authentication-form .account-authentication-neutral-button {
+    min-height: 34px;
+    padding: 5px 12px;
+    border: 1px solid var(--pb-input-border);
+    border-radius: 7px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    font: inherit;
+    cursor: pointer;
+}
+.account-authentication-form .account-authentication-neutral-button:disabled,
+.account-authentication-screen .account-authentication-docs:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.account-authentication-form .account-authentication-password-form {
+    padding: 0 16px 16px;
+}
+.account-authentication-form .account-authentication-password-fields {
+    display: grid;
+    gap: 10px;
+    max-width: 380px;
+}
+.account-authentication-form .account-authentication-password-field {
+    display: grid;
+    gap: 4px;
+    color: var(--pb-text);
+    font-weight: 500;
+}
+.account-authentication-form .account-authentication-password-field input {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    border: 1px solid var(--pb-input-border);
+    border-radius: 7px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    padding: 8px 42px 8px 10px;
+    font: inherit;
+}
+.account-authentication-form .account-authentication-password-field input::-ms-reveal {
+    display: none;
+}
+.account-authentication-form .account-authentication-password-input-wrap {
+    position: relative;
+    min-width: 0;
+}
+.account-authentication-form .account-authentication-password-toggle {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    width: 36px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0 6px 6px 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--pb-text-muted);
+    cursor: pointer;
+}
+.account-authentication-form .account-authentication-password-toggle:hover:not(:disabled),
+.account-authentication-form .account-authentication-password-toggle:focus-visible {
+    background: var(--pb-fill-subtle);
+    color: var(--pb-text-strong);
+}
+.account-authentication-form .account-authentication-password-toggle svg {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+.account-authentication-form .account-authentication-password-eye-slash {
+    display: none;
+}
+.account-authentication-form .account-authentication-password-toggle[aria-pressed="true"] .account-authentication-password-eye-slash {
+    display: block;
+}
+.account-authentication-form .account-authentication-password-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+.account-authentication-form .account-authentication-password-field input:focus-visible {
+    outline: 2px solid var(--pb-focus, var(--pb-accent));
+    outline-offset: 1px;
+}
+.account-authentication-form .account-authentication-password-hint {
+    margin: 8px 0;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+}
+.account-authentication-form .account-authentication-password-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+}
+.account-authentication-form .account-authentication-password-actions .member-add-dialog-save {
+    width: auto;
+    min-width: 88px;
+    padding-inline: 16px;
+    border: 1px solid var(--pb-accent);
+    border-radius: 0.7rem;
+    background: var(--pb-button-bg);
+    color: var(--pb-button-text);
+}
+.account-authentication-form .account-authentication-password-actions .member-add-dialog-cancel {
+    border: 1px solid var(--pb-accent-35);
+    border-radius: 0.7rem;
+    background: var(--pb-fill-subtle);
+    color: var(--pb-text);
+}
+.account-authentication-form .account-authentication-password-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.account-authentication-form .account-authentication-password-status {
+    margin: 0;
+    padding: 0 16px 12px;
+    color: var(--pb-text);
+    overflow-wrap: anywhere;
+}
+.account-authentication-form .account-authentication-password-status.is-error {
+    color: var(--pb-danger, #b42318);
+}

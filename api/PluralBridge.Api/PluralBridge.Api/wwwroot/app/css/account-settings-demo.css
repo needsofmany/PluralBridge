@@ -202,6 +202,62 @@
     .settings-demo-dialog[data-demo-kind="account"] .settings-demo-social { padding: 10px; }
 }
 
+/* Account Settings security overview and sample active sessions. */
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-detail {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-toolbar p {
+    flex: 1 1 220px;
+    margin: 0;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-table td {
+    vertical-align: middle;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-primary {
+    color: var(--pb-text-strong);
+    font-weight: 500;
+    white-space: nowrap;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-action {
+    white-space: nowrap;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-revoke {
+    color: var(--pb-danger);
+    cursor: pointer;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-revoke:disabled {
+    opacity: .45;
+    cursor: default;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-status {
+    margin: 8px 0 0;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-status:empty {
+    display: none;
+}
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-login-description {
+    margin: 0 0 10px;
+}
+@media (max-width: 600px) {
+    .settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-detail {
+        justify-content: flex-start;
+    }
+}
+
 /* Demo login activity, with a horizontally scrollable table on narrow displays. */
 .settings-demo-dialog[data-demo-kind="account"] .settings-demo-login-table-wrap {
     border: 1px solid var(--pb-border);
@@ -309,6 +365,10 @@
     cursor: default;
 }
 
+
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-security-session-table {
+    min-width: 570px;
+}
 
 /* Social provider identities remain aligned with the text in both themes. */
 .settings-demo-dialog[data-demo-kind="account"] .settings-demo-social-provider {

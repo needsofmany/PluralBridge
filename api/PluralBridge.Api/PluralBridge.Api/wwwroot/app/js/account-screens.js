@@ -4,7 +4,9 @@ window.PluralBridge.accountScreens = (function () {
 
     const accountRoutes = {
         profile: renderProfileScreen,
+        authentication: renderAuthenticationScreen,
         security: renderSecurityScreen,
+        settings: renderSettingsScreen,
         systems: renderSystemsScreen
     };
 
@@ -137,84 +139,16 @@ window.PluralBridge.accountScreens = (function () {
         window.PluralBridge.accountProfile.render();
     }
 
+    function renderAuthenticationScreen() {
+        window.PluralBridge.accountAuthentication.render();
+    }
+
     function renderSecurityScreen() {
+        window.PluralBridge.accountSecurity.render();
+    }
 
-        const wrapper =
-            createAccountScreen(
-                "security",
-                "Security",
-                "Password, verification, recovery, and session-safety features live here."
-            );
-
-        if (!wrapper) {
-            return;
-        }
-
-        const passwordCard =
-            createAccountCard(
-                "Password and sign-in",
-                "Stable host for password and sign-in controls. Existing login/logout behavior remains outside the shell."
-            );
-
-        passwordCard.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Password",
-                    value: "Password-change workflow attaches here"
-                },
-                {
-                    label: "Recovery",
-                    value: "Account-recovery workflow attaches here"
-                },
-                {
-                    label: "Last sign-in",
-                    value: "Loaded from account/session services"
-                }
-            ])
-        );
-
-        passwordCard.appendChild(
-            createAccountActionRow([
-                "Change password",
-                "Review recovery"
-            ])
-        );
-
-        const verificationCard =
-            createAccountCard(
-                "Verification and access",
-                "Stable host for email verification, account lock state, and active-session review."
-            );
-
-        verificationCard.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Email verification",
-                    value: "Verified / pending / required",
-                    isStatus: true
-                },
-                {
-                    label: "Account lock",
-                    value: "Lock state and unlock guidance attach here"
-                },
-                {
-                    label: "Active session",
-                    value: "Current browser session details attach here"
-                }
-            ])
-        );
-
-        verificationCard.appendChild(
-            createAccountActionRow([
-                "Send verification code",
-                "Review sessions"
-            ])
-        );
-
-        appendAccountCards(wrapper, [
-            passwordCard,
-            verificationCard
-        ]);
+    function renderSettingsScreen() {
+        window.PluralBridge.accountSettings.render();
     }
 
     function renderSystemsScreen() {

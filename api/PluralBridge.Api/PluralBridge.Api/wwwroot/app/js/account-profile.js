@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Production account profile presentation. Read-only identity; local draft until the profile API is connected. */
+/** Production account profile reads and field-scoped saves. */
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.accountProfile = (function () {
     function createElement(tagName, className, textContent) {
@@ -14,9 +14,50 @@ window.PluralBridge.accountProfile = (function () {
         section.append(createElement("h4", "account-profile-group-title", heading), child);
         return section;
     }
-    function buildProfile(account) {
-        const savedProfile = { displayName: account.displayName || "", pronouns: "", description: "", avatarUrl: null };
+    const avatarTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    const avatarBytesMax = 2 * 1024 * 1024;
+    const avatarEdgeMax = 2048;
+    const requestBytesMax = 4 * 1024 * 1024;
+
+    function profileFromResponse(account) {
+        let avatarUrl = null;
+        if (account.hasAvatar) {
+            if (!avatarTypes.has(account.avatarContentType) || typeof account.avatarImageBase64 !== "string") {
+                throw new Error("The stored avatar could not be read.");
+            }
+            const decoded = atob(account.avatarImageBase64);
+            if (!decoded.length || decoded.length > avatarBytesMax) {
+                throw new Error("The stored avatar size is invalid.");
+            }
+            const bytes = Uint8Array.from(decoded, value => value.charCodeAt(0));
+            avatarUrl = URL.createObjectURL(new Blob([bytes], { type: account.avatarContentType }));
+        }
+        return {
+            displayName: account.displayName || "",
+            pronouns: account.pronouns || "",
+            description: account.description || "",
+            avatarUrl
+        };
+    }
+
+    async function encodeAvatar(file) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(binary);
+    }
+
+    function buildProfile(account, signal) {
+        let savedProfile = profileFromResponse(account);
         let draftProfile = { ...savedProfile };
+        let draftAvatarFile = null;
+        let pendingAvatarUrl = null;
+        let avatarLoading = false;
+        let saving = false;
+        let reloadRequired = false;
+        let disposed = false;
         const article = createElement("div", "account-profile-content");
         article.append(createElement("p", "account-profile-description", "View your account details and update your profile information."));
         const card = createElement("div", "account-profile-card");
@@ -27,7 +68,7 @@ window.PluralBridge.accountProfile = (function () {
         change.type = "button";
         const input = createElement("input", "");
         input.type = "file";
-        input.accept = "image/*";
+        input.accept = "image/png,image/jpeg,image/webp";
         input.hidden = true;
         const status = createElement("span", "account-profile-avatar-status");
         status.setAttribute("role", "status");
@@ -39,6 +80,8 @@ window.PluralBridge.accountProfile = (function () {
         const save = createElement("button", "member-add-dialog-save", "Save");
         cancel.type = save.type = "button";
         actions.append(indicator, cancel, save);
+        const saveStatus = createElement("p", "account-profile-save-status");
+        saveStatus.setAttribute("role", "alert");
         const dirtyLabels = new Map([["avatarUrl", change]]);
 
         function registerDirtyLabel(key, label) {
@@ -52,9 +95,14 @@ window.PluralBridge.accountProfile = (function () {
             const dirty = Object.keys(savedProfile).some(key => savedProfile[key] !== draftProfile[key]);
             indicator.classList.toggle("is-visible", dirty);
             indicator.setAttribute("aria-hidden", String(!dirty));
-            cancel.disabled = !dirty;
-            save.disabled = true;
-            save.title = "Profile saving is not connected yet.";
+            const locked = saving || reloadRequired;
+            cancel.disabled = locked || (!dirty && !avatarLoading);
+            save.disabled = locked || avatarLoading || !dirty;
+            save.textContent = saving ? "Saving…" : "Save";
+            save.setAttribute("aria-busy", String(saving));
+            change.disabled = input.disabled = locked;
+            article.querySelectorAll(".account-profile-field-pencil, .account-profile-field-control, .account-profile-avatar-change")
+                .forEach(control => { control.disabled = locked; });
         }
 
         function updateInitials() {
@@ -72,33 +120,79 @@ window.PluralBridge.accountProfile = (function () {
             const image = createElement("img", "");
             image.alt = "Profile avatar preview";
             image.addEventListener("error", function () {
-                if (draftProfile.avatarUrl !== url) return;
-                if (savedProfile.avatarUrl === url) savedProfile.avatarUrl = null;
-                draftProfile.avatarUrl = null;
-                URL.revokeObjectURL(url);
-                status.textContent = "The selected image could not be displayed.";
-                avatar.replaceChildren(initials);
+                if (disposed || draftProfile.avatarUrl !== url) return;
+                if (savedProfile.avatarUrl !== url) {
+                    URL.revokeObjectURL(url);
+                    draftAvatarFile = null;
+                    draftProfile.avatarUrl = savedProfile.avatarUrl;
+                    paintAvatar();
+                } else {
+                    avatar.replaceChildren(initials);
+                }
+                status.textContent = "The profile image could not be displayed.";
                 syncDirty();
             });
             image.src = url;
             avatar.replaceChildren(image);
         }
 
-        change.addEventListener("click", function () { input.click(); });
+        function cancelPendingAvatar() {
+            if (pendingAvatarUrl) {
+                URL.revokeObjectURL(pendingAvatarUrl);
+                pendingAvatarUrl = null;
+            }
+            avatarLoading = false;
+        }
+
+        change.addEventListener("click", function () {
+            if (!saving && !reloadRequired) input.click();
+        });
         input.addEventListener("change", function () {
             const file = input.files && input.files[0];
             input.value = "";
-            if (!file) return;
-            if (!file.type.startsWith("image/")) {
-                status.textContent = "Select an image file.";
+            if (!file || saving || reloadRequired || disposed) return;
+            cancelPendingAvatar();
+            saveStatus.textContent = "";
+            if (!avatarTypes.has(file.type) || file.size < 1 || file.size > avatarBytesMax) {
+                status.textContent = "Select a PNG, JPEG or WebP image no larger than 2 MiB.";
+                syncDirty();
                 return;
             }
-            const previous = draftProfile.avatarUrl;
-            draftProfile.avatarUrl = URL.createObjectURL(file);
-            if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
+
+            const candidate = URL.createObjectURL(file);
+            pendingAvatarUrl = candidate;
+            avatarLoading = true;
             status.textContent = "";
-            paintAvatar();
             syncDirty();
+
+            // Validate the candidate before replacing the current draft.
+            const probe = new Image();
+            function rejectCandidate(message) {
+                if (disposed || pendingAvatarUrl !== candidate) return;
+                cancelPendingAvatar();
+                status.textContent = message;
+                syncDirty();
+            }
+            probe.addEventListener("error", function () {
+                rejectCandidate("The selected image could not be displayed.");
+            });
+            probe.addEventListener("load", function () {
+                if (disposed || pendingAvatarUrl !== candidate) return;
+                if (probe.naturalWidth < 1 || probe.naturalHeight < 1 ||
+                    probe.naturalWidth > avatarEdgeMax || probe.naturalHeight > avatarEdgeMax) {
+                    rejectCandidate("The image must be at most 2048 pixels on either edge.");
+                    return;
+                }
+                const previous = draftProfile.avatarUrl;
+                pendingAvatarUrl = null;
+                avatarLoading = false;
+                draftAvatarFile = file;
+                draftProfile.avatarUrl = candidate;
+                if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
+                paintAvatar();
+                syncDirty();
+            });
+            probe.src = candidate;
         });
         controls.append(avatar, change, input);
 
@@ -141,6 +235,7 @@ window.PluralBridge.accountProfile = (function () {
                 const edit = multiline || isName ? makePencil(label)
                     : createElement("button", "account-profile-avatar-change", "Change pronouns");
                 edit.type = "button";
+                edit.disabled = saving || reloadRequired;
                 if (multiline || isName) heading.append(edit);
                 field.append(heading);
                 if (!isName) field.append(createElement("div", "account-profile-field-value" +
@@ -151,6 +246,7 @@ window.PluralBridge.accountProfile = (function () {
             }
 
             function paintEditor() {
+                if (saving || reloadRequired) return;
                 const original = draftProfile[key];
                 field.replaceChildren();
                 const editorLabel = createElement("strong", "account-profile-field-label", label + ":");
@@ -160,11 +256,14 @@ window.PluralBridge.accountProfile = (function () {
                 activeEditor = editor;
                 if (multiline) editor.rows = 4;
                 else editor.type = "text";
+                if (key === "displayName") editor.maxLength = 255;
+                if (key === "pronouns") editor.maxLength = 510;
                 editor.value = original;
                 editor.placeholder = placeholder;
                 editor.setAttribute("aria-label", label);
                 editor.addEventListener("input", function () {
                     draftProfile[key] = editor.value;
+                    saveStatus.textContent = "";
                     if (isName) updateInitials();
                     syncDirty();
                 });
@@ -213,11 +312,17 @@ window.PluralBridge.accountProfile = (function () {
         const flap = document.createElementNS("http://www.w3.org/2000/svg", "path");
         flap.setAttribute("d", "M3 7l9 6 9-6");
         envelope.append(frame, flap);
-        email.append(envelope, createElement("span", "", account.email || ""));
+        const emailText = createElement("span", "", account.email || "");
+        email.append(envelope, emailText);
         const accountStatus = createElement("div", "account-profile-status");
-        accountStatus.append(createElement("span", "", "Account status:"),
-            createElement("span", "account-profile-status-value" +
-                (account.accountStatus?.isActive ? "" : " is-inactive"), account.accountStatus?.statusName || "Unknown"));
+        const accountStatusValue = createElement("span", "account-profile-status-value");
+        accountStatus.append(createElement("span", "", "Account status:"), accountStatusValue);
+        function paintIdentity(profile) {
+            emailText.textContent = profile.email || "";
+            accountStatusValue.textContent = profile.accountStatus?.statusName || "Unknown";
+            accountStatusValue.classList.toggle("is-inactive", !profile.accountStatus?.isActive);
+        }
+        paintIdentity(account);
         identity.append(name.element, email, accountStatus);
         card.append(controls, identity);
         article.append(createElement("h4", "account-profile-group-title", "Settings"), card, status);
@@ -226,7 +331,7 @@ window.PluralBridge.accountProfile = (function () {
         const pronouns = makeProfileTextField("pronouns", "Pronouns", "Enter pronouns", false, false);
         const description = makeProfileTextField("description", "Description", "Enter description", true, false);
         fields.append(pronouns.element, description.element);
-        article.append(makeGroup("Profile details", fields), actions);
+        article.append(makeGroup("Profile details", fields), actions, saveStatus);
 
         function paintProfile() {
             paintAvatar();
@@ -236,18 +341,102 @@ window.PluralBridge.accountProfile = (function () {
             syncDirty();
         }
         cancel.addEventListener("click", function () {
+            if (saving || reloadRequired) return;
+            cancelPendingAvatar();
             const previous = draftProfile.avatarUrl;
             draftProfile = { ...savedProfile };
+            draftAvatarFile = null;
             if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
             status.textContent = "";
+            saveStatus.textContent = "";
             paintProfile();
+        });
+
+        save.addEventListener("click", async function () {
+            if (saving || avatarLoading || reloadRequired || disposed) return;
+            const payload = {};
+            ["displayName", "pronouns", "description"].forEach(function (key) {
+                if (savedProfile[key] !== draftProfile[key]) payload[key] = draftProfile[key];
+            });
+            const avatarChanged = savedProfile.avatarUrl !== draftProfile.avatarUrl;
+            if (!Object.keys(payload).length && !avatarChanged) return;
+            if (Object.hasOwn(payload, "displayName") && !payload.displayName.trim()) {
+                saveStatus.textContent = "Display name is required.";
+                return;
+            }
+
+            saving = true;
+            saveStatus.textContent = "";
+            syncDirty();
+            let requestSent = false;
+            let responseStatus = null;
+            try {
+                if (avatarChanged) {
+                    if (!draftAvatarFile) throw new Error("Select the avatar again before saving.");
+                    payload.avatarContentType = draftAvatarFile.type;
+                    payload.avatarImageBase64 = await encodeAvatar(draftAvatarFile);
+                }
+                if (disposed || signal.aborted) return;
+                const body = JSON.stringify(payload);
+                if (new TextEncoder().encode(body).length > requestBytesMax) {
+                    throw new Error("The profile changes exceed the 4 MiB request limit.");
+                }
+                requestSent = true;
+                const response = await window.PluralBridge.apiClient.fetchJson("/api/me/profile", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body,
+                    signal,
+                    onResponse: function (result) { responseStatus = result.status; }
+                });
+                if (disposed || signal.aborted) return;
+                if (!response || response.accountId !== account.accountId) {
+                    throw new Error("The saved account profile could not be confirmed.");
+                }
+
+                const nextSaved = profileFromResponse(response);
+                new Set([savedProfile.avatarUrl, draftProfile.avatarUrl]).forEach(function (url) {
+                    if (url && url !== nextSaved.avatarUrl) URL.revokeObjectURL(url);
+                });
+                savedProfile = nextSaved;
+                draftProfile = { ...savedProfile };
+                draftAvatarFile = null;
+                status.textContent = "";
+                paintIdentity(response);
+                window.PluralBridge.shell?.updateAccountProfile?.(response);
+                paintProfile();
+            } catch (error) {
+                if (disposed || signal.aborted) return;
+                if (!requestSent) {
+                    saveStatus.textContent = error.message || "The profile changes could not be prepared.";
+                } else if (responseStatus === null || responseStatus === 409 || responseStatus >= 500 ||
+                    (responseStatus >= 200 && responseStatus < 300)) {
+                    reloadRequired = true;
+                    saveStatus.textContent = "The save outcome could not be confirmed. Reopen Profile to reload before retrying.";
+                } else if (responseStatus === 401 || responseStatus === 403) {
+                    reloadRequired = true;
+                    saveStatus.textContent = "The signed-in account is unavailable. Sign in again before retrying.";
+                } else {
+                    saveStatus.textContent = "The profile could not be saved (HTTP " + responseStatus + "). Your changes are still unsaved.";
+                }
+            } finally {
+                if (!disposed) {
+                    saving = false;
+                    syncDirty();
+                }
+            }
         });
         paintProfile();
         return {
             article,
             dispose: function () {
-                if (draftProfile.avatarUrl) URL.revokeObjectURL(draftProfile.avatarUrl);
-                draftProfile.avatarUrl = null;
+                disposed = true;
+                cancelPendingAvatar();
+                new Set([savedProfile.avatarUrl, draftProfile.avatarUrl]).forEach(function (url) {
+                    if (url) URL.revokeObjectURL(url);
+                });
+                savedProfile.avatarUrl = draftProfile.avatarUrl = null;
+                draftAvatarFile = null;
             }
         };
     }
@@ -277,12 +466,14 @@ window.PluralBridge.accountProfile = (function () {
         });
         observer.observe(host, { childList: true });
 
-        window.PluralBridge.apiClient.fetchJson("/api/me/session", { signal: controller.signal })
-            .then(function (payload) {
+        window.PluralBridge.apiClient.fetchJson("/api/me/profile", { signal: controller.signal })
+            .then(function (account) {
                 if (controller.signal.aborted || !frame.page.isConnected) return;
-                const account = payload && payload.currentAccount;
-                if (!account) throw new Error("The signed-in account could not be resolved.");
-                const profile = buildProfile(account);
+                if (!account || typeof account.accountId !== "string") {
+                    throw new Error("The signed-in account could not be resolved.");
+                }
+                const profile = buildProfile(account, controller.signal);
+                window.PluralBridge.shell?.updateAccountProfile?.(account);
                 dispose = profile.dispose;
                 frame.body.replaceChildren(profile.article);
             })

@@ -1,0 +1,199 @@
+/* Production Security page. Same app-page geometry as Profile and Authentication. */
+.account-security-screen {
+    max-width: 100%;
+    font-family: inherit;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0;
+}
+.account-security-screen .account-security-form {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(16px, 4vw, 38px);
+    overscroll-behavior: contain;
+    font: 14px/1.45 "Segoe UI", Arial, sans-serif;
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+    color: var(--pb-text);
+}
+:root[data-theme="light"] .account-security-screen .app-page-body.account-security-form {
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+}
+.account-security-form * { box-sizing: border-box; }
+.account-security-form .account-security-content { max-width: 760px; margin: 0 auto; }
+.account-security-form .account-security-description {
+    margin: 0 0 28px;
+    color: var(--pb-text-muted);
+}
+.account-security-form .account-security-availability {
+    margin: -16px 0 24px;
+    font-size: 13px;
+    color: var(--pb-text-muted);
+}
+.account-security-form .account-security-group { margin: 0 0 26px; }
+.account-security-form .account-security-group-title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pb-text-strong);
+}
+.account-security-form :is(button, select, .account-security-table-wrap):focus-visible {
+    outline: 2px solid var(--pb-focus, var(--pb-accent));
+    outline-offset: 2px;
+}
+.account-security-form .account-security-card {
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+    overflow: hidden;
+}
+.account-security-form .account-security-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+}
+.account-security-form .account-security-row + .account-security-row {
+    border-top: 1px solid var(--pb-border-subtle, var(--pb-border));
+}
+.account-security-form .account-security-identity { min-width: 0; }
+.account-security-form .account-security-label {
+    font-weight: 500;
+    color: var(--pb-text);
+}
+.account-security-form .account-security-row-description {
+    margin: 4px 0 0;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.account-security-form .account-security-detail {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.account-security-form .account-security-status {
+    display: inline-block;
+    padding: 2px 7px;
+    border: 1px solid var(--pb-border-subtle, var(--pb-border));
+    border-radius: 999px;
+    background: var(--pb-fill-subtle);
+    color: var(--pb-text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+.account-security-form .account-security-session-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.account-security-form .account-security-session-toolbar p {
+    flex: 1 1 220px;
+    margin: 0;
+}
+.account-security-form .account-security-table-wrap {
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+    overflow-x: auto;
+}
+.account-security-form .account-security-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    color: var(--pb-text);
+    font-size: 13px;
+}
+.account-security-form .account-security-session-table { min-width: 570px; }
+.account-security-form .account-security-table th,
+.account-security-form .account-security-table td {
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--pb-border-subtle, var(--pb-border));
+    text-align: left;
+    vertical-align: middle;
+}
+.account-security-form .account-security-table th {
+    background: var(--pb-fill-subtle);
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.account-security-form .account-security-table tbody tr:last-child td { border-bottom: 0; }
+.account-security-form .account-security-table .account-security-unavailable {
+    color: var(--pb-text-muted);
+    text-align: center;
+    padding: 20px 12px;
+}
+.account-security-form .account-security-login-description { margin: 0 0 10px; }
+.account-security-form .account-security-neutral-button {
+    min-height: 34px;
+    padding: 5px 12px;
+    border: 1px solid var(--pb-input-border);
+    border-radius: 7px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    font: inherit;
+}
+.account-security-form .account-security-revoke { color: var(--pb-danger); }
+.account-security-form .account-security-neutral-button:disabled,
+.account-security-form select:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.account-security-form .account-security-sort {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+.account-security-form .account-security-login-footer,
+.account-security-form .account-security-login-page-size,
+.account-security-form .account-security-login-pagination {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.account-security-form .account-security-login-footer {
+    justify-content: space-between;
+    margin-top: 12px;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+}
+.account-security-form .account-security-login-page-size select {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--pb-input-border);
+    border-radius: 7px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    font: inherit;
+}
+.account-security-form .account-security-login-pagination button {
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    font-size: 20px;
+}
+@media (max-width: 600px) {
+    .account-security-screen .account-security-form { padding: 14px 10px; }
+    .account-security-form .account-security-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px;
+    }
+    .account-security-form .account-security-detail { justify-content: flex-start; }
+}

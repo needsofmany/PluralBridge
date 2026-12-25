@@ -3,6 +3,7 @@
 
 using Microsoft.Data.SqlClient;
 using PluralBridge.Api.Logging;
+using System.Text.RegularExpressions;
 
 namespace PluralBridge.Api.Account;
 
@@ -29,10 +30,14 @@ public sealed partial class AccountService
 			cancellationToken);
 
 		// Empty actor id means the caller never resolved to an authenticated account.
+		var newPasswordAccepted = AccountText.HasText(request.NewPassword)
+			&& request.NewPassword.Length >= 12
+			&& Regex.IsMatch(request.NewPassword, "[A-Z]")
+			&& Regex.IsMatch(request.NewPassword, "[0-9]")
+			&& Regex.IsMatch(request.NewPassword, @"[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]");
 		if (actorAccountId == Guid.Empty
 			|| !AccountText.HasText(request.CurrentPassword)
-			|| !AccountText.HasText(request.NewPassword)
-			|| request.NewPassword.Length < 12)
+			|| !newPasswordAccepted)
 		{
 			await AccountInfrastructure.WriteAuditAsync(_auditWriter,
 				AccountAuditEvents.PasswordChangeRejected,
@@ -46,7 +51,9 @@ public sealed partial class AccountService
 
 			return AccountServiceResult<AccountOperationResponse>.Rejected(
 				AccountReasonCodes.ValidationFailed,
-				Globals.accountPasswordChangeCouldNotBeCompleted);
+				actorAccountId != Guid.Empty && AccountText.HasText(request.CurrentPassword) && !newPasswordAccepted
+					? "Your new password must contain at least 12 characters, one uppercase letter, one number, and one special character (e.g., !, @, #, $)."
+					: Globals.accountPasswordChangeCouldNotBeCompleted);
 		}
 
 		await using var connection = new SqlConnection(_connectionString);

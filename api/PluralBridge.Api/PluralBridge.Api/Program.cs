@@ -187,6 +187,9 @@ var allowedBrowserCssFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCas
 	"session-screen.css",
 	"account-screens.css",
 	"account-profile.css",
+	"account-authentication.css",
+	"account-security.css",
+	"account-settings.css",
 	"members-mobile.css",
 	"shell.css"
 };
@@ -217,6 +220,9 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"session-screen.js",
 	"account-screens.js",
 	"account-profile.js",
+	"account-authentication.js",
+	"account-security.js",
+	"account-settings.js",
 	"shell.js"
 };
 
