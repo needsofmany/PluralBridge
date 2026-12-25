@@ -31,7 +31,7 @@ const sessionStatus = document.getElementById("sessionStatus");
 
 const endpointBuilders = {
   me: async function() {
-    return "/api/me";
+    return "/api/me/session";
   },
   sourceSystems: async function() {
     return "/api/source-systems";
@@ -536,7 +536,7 @@ function createAppPage(titleText) {
 /**
  * Shows the Session screen from the current account payload.
  * The screen module paints the page. This function stays so the contract route can call it.
- * @param {object} payload The /api/me payload.
+ * @param {object} payload The /api/me/session payload.
  * @returns {void}
  */
 function renderMe(payload) {

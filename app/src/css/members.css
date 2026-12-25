@@ -1613,7 +1613,9 @@
 .member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
 .member-card .member-header-menu.pb-control-modified .member-header-menu-heading,
 .member-add-object-dialog .member-object-label.is-anchor-field-dirty,
-.member-add-object-dialog .member-policy-control.is-anchor-field-dirty .member-header-menu-heading {
+.member-add-object-dialog .member-policy-control.is-anchor-field-dirty .member-header-menu-heading,
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field .settings-demo-profile-field-label.is-profile-field-dirty,
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-avatar-change.is-profile-field-dirty {
 	color: #dc2626;
 }
 
@@ -1984,7 +1986,8 @@
 	min-height: 2.75rem;
 }
 
-.member-add-dialog .member-add-dialog-save {
+.member-add-dialog .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-save {
 	min-width: 5.5rem;
 	border: 1px solid var(--pb-accent);
 	border-radius: 0.7rem;
@@ -1992,13 +1995,16 @@
 	color: var(--pb-button-text);
 }
 
-.member-add-dialog .member-add-dialog-save:disabled {
+.member-add-dialog .member-add-dialog-save:disabled,
+.settings-demo-profile-actions .member-add-dialog-save:disabled,
+.settings-demo-profile-actions .member-add-dialog-cancel:disabled {
 	opacity: 0.45;
 	cursor: not-allowed;
 }
 
 .member-add-dialog .member-add-dialog-cancel,
-.member-add-dialog .member-add-dialog-close {
+.member-add-dialog .member-add-dialog-close,
+.settings-demo-profile-actions .member-add-dialog-cancel {
 	border: 1px solid var(--pb-accent-35);
 	border-radius: 0.7rem;
 	background: var(--pb-fill-subtle);
@@ -4121,9 +4127,13 @@
 .member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; align-items: center; }
 .member-add-object-dialog .member-add-dialog-actions > .member-card-unsaved-indicator { margin-inline-start: auto; }
 .member-add-object-dialog .member-add-dialog-save,
-.member-add-object-dialog .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
-.member-add-object-dialog .member-add-dialog-save { min-width: 88px; }
-.member-add-object-dialog .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
+.member-add-object-dialog .member-add-dialog-cancel,
+.settings-demo-profile-actions .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
+.member-add-object-dialog .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-save { min-width: 88px; }
+.member-add-object-dialog .member-add-dialog-cancel,
+.settings-demo-profile-actions .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
 .member-add-object-dialog .member-add-dialog-status { margin: 6px 0 0; }
 .member-add-object-dialog .member-add-dialog-status:empty { display: none; }
 

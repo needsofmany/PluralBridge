@@ -4,7 +4,8 @@ window.PluralBridge.accountSettingsDemo = (function () {
     function open() {
         const shared = window.PluralBridge.settingsDemoDialog;
         const { createElement, makeRows, makeGroup } = shared;
-        let profileAvatarUrl = null;
+        let savedProfile = { displayName: "Example 9", pronouns: "", description: "", avatarUrl: null };
+        let draftProfile = { ...savedProfile };
         const pages = [
             { title: "Profile" },
             { title: "Authentication" },
@@ -15,12 +16,11 @@ window.PluralBridge.accountSettingsDemo = (function () {
         function makeAccountProfile() {
             const article = createElement("div", "settings-demo-page");
             article.append(createElement("h3", "settings-demo-page-title", "Profile"),
-                createElement("p", "settings-demo-description", "View your account details and update your profile image."));
+                createElement("p", "settings-demo-description", "View your account details and update your profile information."));
             const card = createElement("div", "settings-demo-profile-card");
             const controls = createElement("div", "settings-demo-avatar-controls");
             const avatar = createElement("div", "settings-demo-profile-avatar");
-            const initials = createElement("span", "", "E9");
-            avatar.append(initials);
+            const initials = createElement("span", "");
             const change = createElement("button", "settings-demo-avatar-change", "Change image");
             change.type = "button";
             const input = createElement("input", "");
@@ -30,18 +30,51 @@ window.PluralBridge.accountSettingsDemo = (function () {
             const status = createElement("span", "settings-demo-avatar-status");
             status.setAttribute("role", "status");
 
+            const actions = createElement("div", "member-add-dialog-actions settings-demo-profile-actions");
+            const indicator = createElement("span", "member-card-unsaved-indicator", "Unsaved changes");
+            indicator.setAttribute("role", "status");
+            const cancel = createElement("button", "member-add-dialog-cancel", "Cancel");
+            const save = createElement("button", "member-add-dialog-save", "Save");
+            cancel.type = save.type = "button";
+            actions.append(indicator, cancel, save);
+            const dirtyLabels = new Map([["avatarUrl", change]]);
+
+            function registerDirtyLabel(key, label) {
+                dirtyLabels.set(key, label);
+                label.classList.toggle("is-profile-field-dirty", savedProfile[key] !== draftProfile[key]);
+            }
+            function syncDirty() {
+                dirtyLabels.forEach(function (label, key) {
+                    label.classList.toggle("is-profile-field-dirty", savedProfile[key] !== draftProfile[key]);
+                });
+                const dirty = Object.keys(savedProfile).some(key => savedProfile[key] !== draftProfile[key]);
+                indicator.classList.toggle("is-visible", dirty);
+                indicator.setAttribute("aria-hidden", String(!dirty));
+                save.disabled = cancel.disabled = !dirty;
+            }
+
+            function updateInitials() {
+                const words = draftProfile.displayName.trim().split(/\s+/).filter(Boolean);
+                initials.textContent = words.length > 1
+                    ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+                    : (words[0] || "?").slice(0, 2).toUpperCase();
+            }
+
             function paintAvatar() {
+                updateInitials();
                 avatar.replaceChildren(initials);
-                if (!profileAvatarUrl) return;
-                const url = profileAvatarUrl;
+                if (!draftProfile.avatarUrl) return;
+                const url = draftProfile.avatarUrl;
                 const image = createElement("img", "");
                 image.alt = "Profile avatar preview";
                 image.addEventListener("error", function () {
-                    if (profileAvatarUrl !== url) return;
+                    if (draftProfile.avatarUrl !== url) return;
+                    if (savedProfile.avatarUrl === url) savedProfile.avatarUrl = null;
+                    draftProfile.avatarUrl = null;
                     URL.revokeObjectURL(url);
-                    profileAvatarUrl = null;
-                    avatar.replaceChildren(initials);
                     status.textContent = "The selected image could not be displayed.";
+                    avatar.replaceChildren(initials);
+                    syncDirty();
                 });
                 image.src = url;
                 avatar.replaceChildren(image);
@@ -56,15 +89,107 @@ window.PluralBridge.accountSettingsDemo = (function () {
                     status.textContent = "Select an image file.";
                     return;
                 }
-                const nextUrl = URL.createObjectURL(file);
-                if (profileAvatarUrl) URL.revokeObjectURL(profileAvatarUrl);
-                profileAvatarUrl = nextUrl;
+                const previous = draftProfile.avatarUrl;
+                draftProfile.avatarUrl = URL.createObjectURL(file);
+                if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
                 status.textContent = "";
                 paintAvatar();
+                syncDirty();
             });
             controls.append(avatar, change, input);
+
+            function makePencil(label) {
+                const edit = createElement("button", "settings-demo-profile-field-pencil");
+                edit.type = "button";
+                edit.title = "Change " + label.toLowerCase();
+                edit.setAttribute("aria-label", edit.title);
+                const pencil = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                pencil.setAttribute("viewBox", "0 0 24 24");
+                pencil.setAttribute("fill", "none");
+                pencil.setAttribute("stroke", "currentColor");
+                pencil.setAttribute("stroke-width", "2");
+                pencil.setAttribute("stroke-linecap", "round");
+                pencil.setAttribute("stroke-linejoin", "round");
+                pencil.setAttribute("aria-hidden", "true");
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", "M16 3l5 5-13 13H3v-5L16 3zm-3 3l5 5");
+                pencil.append(path);
+                edit.append(pencil);
+                return edit;
+            }
+
+            function makeProfileTextField(key, label, placeholder, multiline, isName) {
+                const field = createElement("div", "settings-demo-profile-field" +
+                    (isName ? " settings-demo-profile-name-field" : ""));
+                let activeEditor = null;
+
+                function paintView(restoreFocus) {
+                    activeEditor = null;
+                    field.replaceChildren();
+                    const heading = createElement("div", "settings-demo-profile-field-heading");
+                    const value = draftProfile[key];
+                    const headingLabel = isName
+                        ? createElement("h4", "settings-demo-profile-name settings-demo-profile-field-label" +
+                            (value.trim() ? "" : " is-empty"), value.trim() ? value : placeholder)
+                        : createElement("strong", "settings-demo-profile-field-label", label + ":");
+                    registerDirtyLabel(key, headingLabel);
+                    heading.append(headingLabel);
+                    const edit = multiline || isName ? makePencil(label)
+                        : createElement("button", "settings-demo-avatar-change", "Change pronouns");
+                    edit.type = "button";
+                    if (multiline || isName) heading.append(edit);
+                    field.append(heading);
+                    if (!isName) field.append(createElement("div", "settings-demo-profile-field-value" +
+                        (value.trim() ? "" : " is-empty"), value.trim() ? value : placeholder));
+                    if (!multiline && !isName) field.append(edit);
+                    edit.addEventListener("click", paintEditor);
+                    if (restoreFocus) edit.focus();
+                }
+
+                function paintEditor() {
+                    const original = draftProfile[key];
+                    field.replaceChildren();
+                    const editorLabel = createElement("strong", "settings-demo-profile-field-label", label + ":");
+                    registerDirtyLabel(key, editorLabel);
+                    field.append(editorLabel);
+                    const editor = createElement(multiline ? "textarea" : "input", "settings-demo-profile-field-control");
+                    activeEditor = editor;
+                    if (multiline) editor.rows = 4;
+                    else editor.type = "text";
+                    editor.value = original;
+                    editor.placeholder = placeholder;
+                    editor.setAttribute("aria-label", label);
+                    editor.addEventListener("input", function () {
+                        draftProfile[key] = editor.value;
+                        if (isName) updateInitials();
+                        syncDirty();
+                    });
+                    editor.addEventListener("blur", function () {
+                        if (activeEditor === editor) paintView(false);
+                    });
+                    editor.addEventListener("keydown", function (event) {
+                        if (event.key === "Escape") {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            draftProfile[key] = original;
+                            if (isName) updateInitials();
+                            syncDirty();
+                            paintView(true);
+                        } else if (!multiline && event.key === "Enter") {
+                            event.preventDefault();
+                            paintView(true);
+                        }
+                    });
+                    field.append(editor);
+                    editor.focus();
+                }
+
+                paintView(false);
+                return { element: field, render: function () { paintView(false); } };
+            }
+
             const identity = createElement("div", "settings-demo-profile-identity");
-            const name = createElement("h4", "settings-demo-profile-name", "Example 9");
+            const name = makeProfileTextField("displayName", "Display name", "Enter name", false, true);
             const email = createElement("div", "settings-demo-profile-email");
             const envelope = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             envelope.setAttribute("viewBox", "0 0 24 24");
@@ -85,10 +210,40 @@ window.PluralBridge.accountSettingsDemo = (function () {
             flap.setAttribute("d", "M3 7l9 6 9-6");
             envelope.append(frame, flap);
             email.append(envelope, createElement("span", "", "example9@example.test"));
-            identity.append(name, email);
+            const accountStatus = createElement("div", "settings-demo-profile-status");
+            accountStatus.append(createElement("span", "", "Account status:"),
+                createElement("span", "settings-demo-profile-status-value", "Active"));
+            identity.append(name.element, email, accountStatus);
             card.append(controls, identity);
-            paintAvatar();
             article.append(createElement("h4", "settings-demo-group-title", "Settings"), card, status);
+
+            const fields = createElement("div", "settings-demo-profile-fields");
+            const pronouns = makeProfileTextField("pronouns", "Pronouns", "Enter pronouns", false, false);
+            const description = makeProfileTextField("description", "Description", "Enter description", true, false);
+            fields.append(pronouns.element, description.element);
+            article.append(makeGroup("Profile details", fields), actions);
+
+            function paintProfile() {
+                paintAvatar();
+                name.render();
+                pronouns.render();
+                description.render();
+                syncDirty();
+            }
+            cancel.addEventListener("click", function () {
+                const previous = draftProfile.avatarUrl;
+                draftProfile = { ...savedProfile };
+                if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
+                status.textContent = "";
+                paintProfile();
+            });
+            save.addEventListener("click", function () {
+                const previous = savedProfile.avatarUrl;
+                savedProfile = { ...draftProfile };
+                if (previous && previous !== savedProfile.avatarUrl) URL.revokeObjectURL(previous);
+                paintProfile();
+            });
+            paintProfile();
             return article;
         }
 
@@ -343,10 +498,10 @@ window.PluralBridge.accountSettingsDemo = (function () {
             kind: "account", title: "Account Settings", closeLabel: "Close account demo",
             navigationLabel: "Account categories", pages, renderPage,
             onClose: function () {
-                if (profileAvatarUrl) {
-                    URL.revokeObjectURL(profileAvatarUrl);
-                    profileAvatarUrl = null;
-                }
+                new Set([savedProfile.avatarUrl, draftProfile.avatarUrl]).forEach(function (url) {
+                    if (url) URL.revokeObjectURL(url);
+                });
+                savedProfile.avatarUrl = draftProfile.avatarUrl = null;
             }
         });
     }

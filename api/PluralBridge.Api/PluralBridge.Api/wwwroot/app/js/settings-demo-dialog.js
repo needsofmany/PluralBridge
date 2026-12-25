@@ -73,18 +73,19 @@ window.PluralBridge.settingsDemoDialog = (function () {
         const header = createElement("header", "settings-demo-header");
         const title = createElement("h2", "settings-demo-title", options.title);
         title.id = "settings-demo-title";
-        const sample = createElement("span", "settings-demo-sample", "Demo data");
+        const sample = createElement("span", "settings-demo-sample", options.sampleLabel || "Demo data");
         const close = createElement("button", "settings-demo-close", "×");
         close.type = "button";
         close.setAttribute("aria-label", options.closeLabel);
         close.addEventListener("click", function () { dialog.close(); });
         header.append(title, sample, close);
 
-        const layout = createElement("div", "settings-demo-layout");
+        const layout = createElement("div", options.continuous
+            ? "settings-demo-layout settings-demo-layout-continuous" : "settings-demo-layout");
         const nav = createElement("nav", "settings-demo-nav");
         nav.setAttribute("aria-label", options.navigationLabel);
         const content = createElement("section", "settings-demo-content");
-        content.setAttribute("aria-label", "Selected session category");
+        content.setAttribute("aria-label", options.continuous ? "Session information" : "Selected session category");
         const buttons = [];
 
         function selectPage(index) {
@@ -98,14 +99,18 @@ window.PluralBridge.settingsDemoDialog = (function () {
             content.scrollTop = 0;
         }
 
-        options.pages.forEach(function (page, index) {
-            const button = createElement("button", "settings-demo-category", page.title);
-            button.type = "button";
-            button.addEventListener("click", function () { selectPage(index); });
-            buttons.push(button);
-            nav.append(button);
-        });
-        layout.append(nav, content);
+        if (options.continuous) {
+            layout.append(content);
+        } else {
+            options.pages.forEach(function (page, index) {
+                const button = createElement("button", "settings-demo-category", page.title);
+                button.type = "button";
+                button.addEventListener("click", function () { selectPage(index); });
+                buttons.push(button);
+                nav.append(button);
+            });
+            layout.append(nav, content);
+        }
         dialog.append(header, layout);
 
         function dispose() {
@@ -116,9 +121,15 @@ window.PluralBridge.settingsDemoDialog = (function () {
         dialog.addEventListener("close", dispose, { once: true });
         document.body.append(dialog);
         try {
-            selectPage(0);
+            if (options.continuous) {
+                options.pages.forEach(function (page) {
+                    const article = options.renderPage(page, context);
+                    if (article) content.append(article);
+                });
+            } else selectPage(0);
             dialog.showModal();
-            buttons[0].focus();
+            if (options.continuous) close.focus();
+            else buttons[0].focus();
         } catch (error) {
             dispose();
             throw error;
