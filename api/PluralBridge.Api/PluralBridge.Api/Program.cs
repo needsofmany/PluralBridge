@@ -10,8 +10,10 @@ using PluralBridge.Api.Controllers;
 using PluralBridge.Api.Workspace;
 using Serilog;
 using Serilog.Events;
+using System;
 using System.Diagnostics;
 using System.Security.Claims;
+using static PluralBridge.Api.Controllers.AccessContextHelper;
 
 try
 {
@@ -226,6 +228,7 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"account-authentication.js",
 	"account-security.js",
 	"account-settings.js",
+	"account-timezone.js",
 	"shell.js"
 };
 
