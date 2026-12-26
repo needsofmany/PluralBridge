@@ -19,6 +19,9 @@
     background: var(--pb-card-bg, var(--pb-nav-bg));
     color: var(--pb-text);
 }
+:root[data-theme="light"] .account-security-screen .app-page-body.account-security-form {
+    background: var(--pb-card-bg, var(--pb-nav-bg));
+}
 .account-security-form * { box-sizing: border-box; }
 .account-security-screen .settings-demo-sample { margin-left: auto; color: var(--pb-text-muted); font-size: 12px; }
 @media (max-width: 600px) {

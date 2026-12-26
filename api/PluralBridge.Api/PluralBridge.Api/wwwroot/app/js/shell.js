@@ -1020,10 +1020,12 @@ window.PluralBridge.shell = (function () {
             const entry = { key, control, submenu, options: [] };
             choices.forEach(function ([value, text]) {
                 const option = button("application-account-menu-item application-account-option");
+                option.disabled = key === "language" && value !== "en";
                 const mark = element("span", "application-account-check");
                 mark.setAttribute("aria-hidden", "true");
                 option.append(element("span", "", text), mark);
                 option.addEventListener("click", function () {
+                    if (option.disabled) return;
                     prefs[key] = value;
                     if (key === "appearance") {
                         window.PluralBridge.theme.set(value === "system"

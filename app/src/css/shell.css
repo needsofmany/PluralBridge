@@ -912,10 +912,15 @@
     text-align: left;
     cursor: pointer;
 }
-.application-account-menu-item:hover,
+.application-account-menu-item:hover:not(:disabled),
 .application-account-menu-item[aria-expanded="true"],
 .application-account-option[aria-pressed="true"] {
     background: var(--pb-fill-subtle);
+}
+.application-account-option:disabled {
+    color: var(--pb-text-muted);
+    opacity: 0.55;
+    cursor: default;
 }
 .application-account-trigger:focus-visible,
 .application-account-menu-item:focus-visible {

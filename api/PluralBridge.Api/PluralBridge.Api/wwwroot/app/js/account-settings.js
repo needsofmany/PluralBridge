@@ -75,12 +75,17 @@ window.PluralBridge.accountSettings = (function () {
             choices.forEach(([value, title]) => {
                 const option = createElement("option", "", title);
                 option.value = value;
+                option.disabled = key === "languageCode" && value !== "en";
                 select.append(option);
             });
             labels.set(key, label);
             controls.set(key, select);
             select.addEventListener("change", function () {
                 if (!loaded || saving || reloadRequired || disposed) return;
+                if (key === "languageCode" && select.value !== "en") {
+                    select.value = String(draftProfile[key]);
+                    return;
+                }
                 draftProfile[key] = fromValue(select.value);
                 saveStatus.textContent = "";
                 syncDirty();
@@ -100,6 +105,7 @@ window.PluralBridge.accountSettings = (function () {
                 if (!Array.from(select.options).some(option => option.value === value)) {
                     const option = createElement("option", "", value);
                     option.value = value;
+                    option.disabled = key === "languageCode" && value !== "en";
                     select.append(option);
                 }
                 select.value = value;
