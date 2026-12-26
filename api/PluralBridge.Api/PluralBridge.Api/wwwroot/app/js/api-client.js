@@ -441,40 +441,6 @@ window.PluralBridge.apiClient = (function () {
     client.readMemberNotes = (memberId, anchor, signal) => memberNotesRequest(memberId, anchor, null, signal);
     client.saveMemberNote = (memberId, anchor, note) => memberNotesRequest(memberId, anchor, note);
 
-    /** Delete a persisted note in its selected anchor context. Only HTTP 204 confirms deletion. */
-    client.deleteMemberNote = async function (memberId, anchor, note) {
-        if (!memberId || !note?.id || !/^[0-9a-f]{64}$/i.test(note.revision || "")) {
-            throw new Error("A member ID, saved note ID and revision are required for note deletion.");
-        }
-        if (!anchor?.objectType || !anchor.objectId || !anchor.anchorName || !anchor.branch) {
-            throw new Error("A selected anchor and branch are required for note deletion.");
-        }
-        const path = "/api/me/members/" + encodeURIComponent(memberId) + "/notes/" + encodeURIComponent(note.id);
-        let response;
-        try {
-            response = await fetch(apiUrl(path), {
-                method: "DELETE", credentials: "same-origin",
-                headers: { Accept: "application/json", "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    anchorObjectType: anchor.objectType, anchorObjectId: anchor.objectId,
-                    anchorName: anchor.anchorName, branch: anchor.branch, expectedRevision: note.revision
-                })
-            });
-        } catch {
-            throw new Error("The note deletion outcome could not be confirmed. Reopen the member before retrying.");
-        }
-        if (response.status !== 204) {
-            let payload = null;
-            try { payload = await response.json(); } catch {}
-            const failure = new Error(response.ok
-                ? "The server did not confirm note deletion. Reopen the member before retrying."
-                : payload?.error || "The note could not be deleted.");
-            failure.status = response.status;
-            throw failure;
-        }
-        return true;
-    };
-
     /**
      * Reads the Add Relationship dialog payload for the current map occurrences.
      * Failure rejects with payload.error when that text is present.
@@ -577,32 +543,12 @@ window.PluralBridge.apiClient = (function () {
         return payload;
     }
 
-    async function saveAnchorEdit(request) {
-        const endpoint = "/api/me/anchors/edit";
-        logUrl("saveAnchorEdit", apiUrl(endpoint), "PUT");
-        const response = await fetch(apiUrl(endpoint), {
-            method: "PUT",
-            credentials: "same-origin",
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify(request)
-        });
-        let payload = null;
-        try { payload = JSON.parse(await response.text()); } catch (error) {}
-        if (response.status !== 200) {
-            const error = new Error(payload?.error || "Anchor save failed.");
-            error.status = response.status;
-            throw error;
-        }
-        return payload;
-    }
-
     function readAnchorForEdit(request, signal) {
         return fetchJson("/api/me/anchors/edit/read", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify(request), signal: signal
         });
     }
-    client.saveAnchorEdit = saveAnchorEdit;
     client.readAnchorForEdit = readAnchorForEdit;
     client.createAnchor = createAnchor;
     client.fetchJson = fetchJson;
@@ -615,55 +561,6 @@ window.PluralBridge.apiClient = (function () {
     client.readWorkspaceMemberDetails = readWorkspaceMemberDetails;
     client.readWorkspaceMemberAvatars = readWorkspaceMemberAvatars;
     client.createAnchorMember = createAnchorMember;
-    async function deleteAnchorMember(memberId, request) {
-        if (!memberId) throw new Error("Member ID is required for deletion.");
-        const endpoint = "/api/me/anchor-members/" + encodeURIComponent(memberId);
-        logUrl("deleteAnchorMember", apiUrl(endpoint), "DELETE");
-        let response;
-        try {
-            response = await fetch(apiUrl(endpoint), {
-                method: "DELETE", credentials: "same-origin",
-                headers: { Accept: "application/json", "Content-Type": "application/json" },
-                body: JSON.stringify(request)
-            });
-        } catch (error) {
-            throw new Error("The deletion outcome could not be confirmed. Reload before retrying.");
-        }
-        if (response.status !== 204) {
-            let payload = null;
-            try { payload = JSON.parse(await response.text()); } catch (error) {}
-            const failure = new Error(payload?.error || "The member could not be deleted.");
-            failure.status = response.status;
-            throw failure;
-        }
-        return true;
-    }
-
-    async function setMemberArchive(memberId, request) {
-        if (!memberId || !request || typeof request.isArchived !== "boolean") {
-            throw new Error("Member ID and archive state are required.");
-        }
-        const endpoint = "/api/me/anchor-members/" + encodeURIComponent(memberId) + "/archive";
-        logUrl("setMemberArchive", apiUrl(endpoint), "PUT");
-        const response = await fetch(apiUrl(endpoint), {
-            method: "PUT", credentials: "same-origin",
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify(request)
-        });
-        let payload = null;
-        try { payload = JSON.parse(await response.text()); } catch (error) {}
-        if (response.status !== 200) {
-            throw new Error(payload?.error || "The member archive state could not be saved.");
-        }
-        if (String(payload?.memberId || "").toLowerCase() !== String(memberId).toLowerCase()
-            || payload?.isArchived !== request.isArchived) {
-            throw new Error("The archive outcome could not be confirmed. Reload the map.");
-        }
-        return payload.isArchived;
-    }
-
-    client.setMemberArchive = setMemberArchive;
-    client.deleteAnchorMember = deleteAnchorMember;
     client.saveAnchorMemberProfile = saveAnchorMemberProfile;
     client.saveMemberFronting = saveMemberFronting;
     client.editMember = editMember;

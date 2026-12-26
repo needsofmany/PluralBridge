@@ -53,7 +53,7 @@ public sealed class FrontingAnchorContextTests
 		var source = File.ReadAllText(SavePath());
 		var start = source.IndexOf("IF @Fronting = 1 AND @OpenCount = 0", StringComparison.Ordinal);
 		var closeAt = source.IndexOf("IF @Fronting = 0 AND @OpenCount = 1", start, StringComparison.Ordinal);
-		var auditAt = source.IndexOf("INSERT INTO dbo.pb_account_audit_events", closeAt, StringComparison.Ordinal);
+		var auditAt = source.IndexOf("INSERT INTO dbo.pb_member_write_audit", closeAt, StringComparison.Ordinal);
 		Assert.True(start >= 0 && closeAt > start && auditAt > closeAt);
 		var batch = source[start..auditAt];
 		var close = source[closeAt..auditAt];

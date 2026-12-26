@@ -42,7 +42,6 @@ public sealed class AnchorMemberCreationContractTests
 		Assert.True(create < authorize);
 		Assert.True(authorize < commit);
 		Assert.Contains("StatusCodes.Status201Created", method, StringComparison.Ordinal);
-		Assert.Contains("sessionId: AccountSessionClaims.ReadSessionId(User)", method, StringComparison.Ordinal);
 		Assert.Contains("anchorObjectType = prepared.AnchorObjectType", method, StringComparison.Ordinal);
 		Assert.Contains("anchorObjectId = prepared.AnchorObjectId", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("ExecuteAsync", method, StringComparison.Ordinal);
@@ -65,8 +64,6 @@ public sealed class AnchorMemberCreationContractTests
 		Assert.Contains("prepared.AnchorObjectType", method, StringComparison.Ordinal);
 		Assert.Contains("prepared.AnchorObjectId", method, StringComparison.Ordinal);
 		Assert.Contains("ParameterDirection.Output", method, StringComparison.Ordinal);
-		Assert.Contains("Guid? sessionId", method, StringComparison.Ordinal);
-		Assert.Contains("command.Parameters.Add(\"@SessionId\", SqlDbType.UniqueIdentifier).Value = (object?)sessionId ?? DBNull.Value;", method, StringComparison.Ordinal);
 		Assert.Contains("avatar?.Width", method, StringComparison.Ordinal);
 		Assert.Contains("avatar?.Height", method, StringComparison.Ordinal);
 		Assert.Contains("avatar?.Bytes", method, StringComparison.Ordinal);

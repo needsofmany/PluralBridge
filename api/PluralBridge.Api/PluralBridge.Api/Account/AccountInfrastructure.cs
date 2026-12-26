@@ -22,8 +22,7 @@ internal static class AccountInfrastructure
 		Guid? targetAccountId,
 		string correlationId,
 		string safeSubject,
-		CancellationToken cancellationToken,
-		Guid? sessionId = null)
+		CancellationToken cancellationToken)
 	{
 		return WriteAuditAsync(
 			auditWriter,
@@ -35,8 +34,7 @@ internal static class AccountInfrastructure
 			correlationId,
 			safeSubject,
 			null,
-			cancellationToken,
-			sessionId);
+			cancellationToken);
 	}
 
 	// Centralizes the stable fields every account audit row needs. Callers provide only the
@@ -51,8 +49,7 @@ internal static class AccountInfrastructure
 		string correlationId,
 		string safeSubject,
 		string? safeDetailJson,
-		CancellationToken cancellationToken,
-		Guid? sessionId = null)
+		CancellationToken cancellationToken)
 	{
 		var command = new AccountAuditCommand(
 			eventName,
@@ -65,7 +62,7 @@ internal static class AccountInfrastructure
 			correlationId,
 			"api",
 			safeSubject,
-			safeDetailJson) { SessionId = sessionId };
+			safeDetailJson);
 		AccountWorkflowLog.FromAudit(command);
 		return auditWriter.WriteAsync(
 			command,
@@ -192,7 +189,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
                 ReasonCode,
                 ActorAccountId,
                 TargetAccountId,
-                SessionId,
                 CorrelationId,
                 Source,
                 SafeSubject,
@@ -206,7 +202,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
                 @ReasonCode,
                 @ActorAccountId,
                 @TargetAccountId,
-                @SessionId,
                 @CorrelationId,
                 @Source,
                 @SafeSubject,
@@ -226,7 +221,6 @@ public sealed class SqlAccountAuditWriter : IAccountAuditWriter
 		commandSql.Parameters.AddWithValue("@ReasonCode", command.ReasonCode);
 		commandSql.Parameters.AddWithValue("@ActorAccountId", (object?)command.ActorAccountId ?? DBNull.Value);
 		commandSql.Parameters.AddWithValue("@TargetAccountId", (object?)command.TargetAccountId ?? DBNull.Value);
-		commandSql.Parameters.Add("@SessionId", System.Data.SqlDbType.UniqueIdentifier).Value = (object?)command.SessionId ?? DBNull.Value;
 		commandSql.Parameters.AddWithValue("@CorrelationId", command.CorrelationId);
 		commandSql.Parameters.AddWithValue("@Source", command.Source);
 		commandSql.Parameters.AddWithValue("@SafeSubject", (object?)command.SafeSubject ?? DBNull.Value);

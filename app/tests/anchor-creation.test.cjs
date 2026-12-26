@@ -39,7 +39,7 @@ function setup() {
 }
 function draft(type) {
     const destination={objectType:type,objectId:type==='account'?account:id,pathKey:'selected'};
-    return {accountId:account,destination,rows:[destination],displayName:' New Anchor ',description:' Note ',color:'#c74498',
+    return {accountId:account,destination,rows:[destination],displayName:' New Anchor ',description:' Note ',
         visibility:type==='account'?'1':'inherit',permission:type==='account'?'owner':'inherit'};
 }
 for(const kind of types) for(const parent of ['account',...types]) test(kind+' under '+parent,async()=>{
@@ -53,7 +53,7 @@ for(const kind of types) for(const parent of ['account',...types]) test(kind+' u
     assert.equal(t.calls[0].options.credentials,'same-origin');
     assert.deepEqual(t.calls[0].body,{
         anchorType:kind,destinationType:parent,destinationId:root?account:id,
-        branch:root?null:parent+':'+id,displayName:'New Anchor',description:'Note',color:'#c74498',
+        branch:root?null:parent+':'+id,displayName:'New Anchor',description:'Note',
         visibilityMode:root?'explicit':'inherit',visibilityTypeId:root?1:null,
         permissionMode:root?'explicit':'inherit',permissionCode:root?'owner':null
     });

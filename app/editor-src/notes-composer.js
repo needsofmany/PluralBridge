@@ -18,7 +18,7 @@ export function createNotesComposer(container, options = {}) {
     let externallyBusy = false;
     let loading = false;
     let loadError = null;
-    let editable = options.editable !== false;
+    const editable = options.editable !== false;
     const changed = options.onChange || (() => {});
     const node = (tag, className, text) => {
         const el = document.createElement(tag);
@@ -123,19 +123,7 @@ export function createNotesComposer(container, options = {}) {
     const titleLabel = node('div', 'notes-field-label', 'Title');
     const titleValue = node('div', 'notes-title-value');
     const titleChange = button('Change', 'notes-command');
-    const deleteButton = button('Delete', 'notes-delete-button', 'Delete selected note');
-    titleRead.append(titleLabel, titleValue, titleChange, deleteButton);
-    const deleteDialog = node('dialog', 'notes-delete-dialog');
-    deleteDialog.setAttribute('aria-label', 'Delete note');
-    const deleteHeading = node('h2', '', 'Delete note');
-    const deleteQuestion = node('p', '');
-    const deleteActions = node('div', 'notes-delete-actions');
-    const deleteCancel = button('Cancel', 'notes-delete-cancel');
-    deleteCancel.autofocus = true;
-    const deleteConfirm = button('Delete', 'notes-delete-button notes-delete-confirm');
-    deleteActions.append(deleteCancel, deleteConfirm);
-    deleteDialog.append(deleteHeading, deleteQuestion, deleteActions);
-    let pendingDelete = null;
+    titleRead.append(titleLabel, titleValue, titleChange);
     const titleInput = node('input', 'notes-title-input');
     titleInput.type = 'text';
     titleInput.maxLength = 510;
@@ -175,7 +163,7 @@ export function createNotesComposer(container, options = {}) {
         actions.append(cancel, save);
         footer.append(status, actions);
     }
-    root.append(content, deleteDialog);
+    root.append(content);
     if (!options.footer) root.append(footer);
     container.replaceChildren(root);
 
@@ -205,11 +193,11 @@ export function createNotesComposer(container, options = {}) {
         if (editor) editor.view.dom.classList.toggle('is-empty', editor.isEmpty);
     }
     function updateTools() {
-        headingSelect.disabled = !editable || !composing || !editor || saving || externallyBusy;
+        headingSelect.disabled = !composing || !editor || saving || externallyBusy;
         headingSelect.value = String(editor ? editor.getAttributes('heading').level || 0 : 0);
         tools.forEach((el, name) => {
             const isHistory = name === 'undo' || name === 'redo';
-            el.disabled = !editable || !composing || !editor || saving || externallyBusy || (isHistory && !editor.can()[name]());
+            el.disabled = !composing || !editor || saving || externallyBusy || (isHistory && !editor.can()[name]());
             if (!isHistory) el.setAttribute('aria-pressed', String(editor ? editor.isActive(name) : false));
         });
     }
@@ -241,9 +229,6 @@ export function createNotesComposer(container, options = {}) {
         titleArea.hidden = composing || !hasNote;
         add.disabled = blocked || composing || saving || externallyBusy || !editable;
         titleChange.disabled = blocked || !editable || saving || externallyBusy;
-        deleteButton.disabled = !hasNote || composing || saving || externallyBusy || !editable
-            || typeof options.deleteNote !== 'function' || notes[selected]?.persisted !== true
-            || !notes[selected]?.id || !/^[0-9a-f]{64}$/i.test(notes[selected]?.revision || '');
         pencil.disabled = blocked || !editable || saving || externallyBusy;
         list.disabled = blocked || composing || saving || externallyBusy || !notes.length;
         if (ownsFooter()) {
@@ -251,9 +236,8 @@ export function createNotesComposer(container, options = {}) {
             save.hidden = false;
             updateSaveState();
         }
-        titleInput.disabled = !editable || saving || externallyBusy;
-        if (!editable) linkRow.hidden = true;
-        if (editor && editor.isEditable !== (editable && !saving && !externallyBusy)) editor.setEditable(editable && !saving && !externallyBusy, false);
+        titleInput.disabled = saving || externallyBusy;
+        if (editor && editor.isEditable !== !(saving || externallyBusy)) editor.setEditable(!(saving || externallyBusy), false);
         updateTools();
         updatePlaceholder();
         measure();
@@ -261,7 +245,7 @@ export function createNotesComposer(container, options = {}) {
     function isDirty() { return !!(composing && editor && baseline && (titleInput.value !== baseline.title || JSON.stringify(editor.getJSON()) !== baseline.body)); }
     function updateSaveState() {
         if (!ownsFooter()) return;
-        save.disabled = !editable || saving || externallyBusy || !composing || !isDirty();
+        save.disabled = saving || externallyBusy || !composing || !isDirty();
         save.title = saving ? 'Saving note' : isDirty() ? 'Save note' : 'No note changes to save';
     }
     function clearValidation() {
@@ -367,62 +351,6 @@ export function createNotesComposer(container, options = {}) {
         linkRow.hidden = true;
     });
     linkCancel.addEventListener('click', () => { linkRow.hidden = true; editor.commands.focus(); });
-    function deletionAllowed() {
-        if (destroyed || deleteButton.disabled) return false;
-        if (options.canDelete && !options.canDelete()) {
-            status.textContent = 'Save or cancel member changes before deleting a note.';
-            status.dataset.state = 'error';
-            return false;
-        }
-        return true;
-    }
-    deleteButton.addEventListener('click', () => {
-        if (deleteDialog.open || !deletionAllowed()) return;
-        const note = notes[selected];
-        pendingDelete = { id: note.id, revision: note.revision };
-        deleteQuestion.textContent = 'Permanently delete "' + note.title + '"?';
-        deleteDialog.showModal();
-        deleteCancel.focus();
-    });
-    deleteCancel.addEventListener('click', () => { pendingDelete = null; deleteDialog.close(); });
-    deleteDialog.addEventListener('cancel', () => { pendingDelete = null; });
-    deleteConfirm.addEventListener('click', async () => {
-        if (!deleteDialog.open || !pendingDelete) return;
-        const request = pendingDelete;
-        pendingDelete = null;
-        deleteDialog.close();
-        if (!deletionAllowed()) return;
-        if (notes[selected]?.id !== request.id || notes[selected]?.revision !== request.revision) {
-            status.textContent = 'The selected note changed. Select the note again before deleting.';
-            status.dataset.state = 'error';
-            return;
-        }
-        saving = true;
-        updateView();
-        status.textContent = 'Deleting note…';
-        status.dataset.state = '';
-        changed();
-        try {
-            if (await options.deleteNote(request) !== true) throw new Error('The server did not confirm note deletion.');
-            if (destroyed) return;
-            const index = notes.findIndex(note => note.id === request.id);
-            if (index >= 0) notes.splice(index, 1);
-            selected = notes.length ? Math.min(Math.max(0, index), notes.length - 1) : -1;
-            saving = false;
-            showReading();
-            status.textContent = 'Note deleted.';
-            status.dataset.state = 'success';
-            changed();
-            if (options.isActive?.() !== false) (notes.length ? list : add).focus();
-        } catch (error) {
-            if (destroyed) return;
-            saving = false;
-            status.textContent = error?.message || 'The note could not be deleted.';
-            status.dataset.state = 'error';
-            updateView();
-            changed();
-        }
-    });
     add.addEventListener('click', () => begin(true));
     titleChange.addEventListener('click', () => begin(false));
     pencil.addEventListener('click', () => { begin(false); editor.commands.focus(); });
@@ -443,7 +371,7 @@ export function createNotesComposer(container, options = {}) {
         if (notify) changed();
     }
     async function saveCurrent() {
-        if (!editable || destroyed || saving) return { saved: false, message: 'The note is not available for saving.' };
+        if (destroyed || saving) return { saved: false, message: 'The note is not available for saving.' };
         if (!composing || !isDirty()) return { saved: true };
         attempted = true;
         if (!validate(true)) return { saved: false, message: status.textContent };
@@ -509,7 +437,6 @@ export function createNotesComposer(container, options = {}) {
         isDirty,
         isSaving: () => saving || externallyBusy,
         setBusy: value => { externallyBusy = !!value; updateView(); },
-        setEditable: value => { editable = value === true; updateView(); },
         setLoadState: state => { if (destroyed) return; loading = !!state.loading; loadError = state.error || null; updateView(); },
         validate: (focus = true) => { attempted = true; return validate(focus); },
         validationMessage: () => status.textContent,
@@ -528,7 +455,6 @@ export function createNotesComposer(container, options = {}) {
         refresh: () => { if (options.isActive && options.isActive()) { updateView(); measure(); } },
         destroy: () => {
             destroyed = true;
-            if (deleteDialog.open) deleteDialog.close();
             save.removeEventListener('click', saveClick);
             cancel.removeEventListener('click', cancelClick);
             resize.disconnect(); if (editor) editor.destroy(); root.remove();

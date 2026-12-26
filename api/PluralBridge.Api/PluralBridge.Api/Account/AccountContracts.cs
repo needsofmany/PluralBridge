@@ -125,25 +125,7 @@ public sealed record LoginResponse(
 	string Outcome,
 	string ReasonCode,
 	string Message,
-	AccountResponse? Account)
-{
-	// Server-side session metadata; the public login JSON contract stays unchanged.
-	internal Guid SessionId { get; init; }
-}
-
-internal static class AccountSessionClaims
-{
-	internal const string SessionId = "pb:session_id";
-
-	internal static Guid? ReadSessionId(System.Security.Claims.ClaimsPrincipal principal)
-	{
-		return principal.Identity?.IsAuthenticated == true
-			&& Guid.TryParse(principal.FindFirst(SessionId)?.Value, out var sessionId)
-			&& sessionId != Guid.Empty
-			? sessionId
-			: null;
-	}
-}
+	AccountResponse? Account);
 
 public sealed record AccountServiceResult<T>(
 	bool Succeeded,
@@ -284,10 +266,7 @@ public sealed record AccountAuditCommand(
 	string CorrelationId,
 	string Source,
 	string? SafeSubject,
-	string? SafeDetailJson)
-{
-	public Guid? SessionId { get; init; }
-}
+	string? SafeDetailJson);
 
 public interface IAccountAuditWriter
 {

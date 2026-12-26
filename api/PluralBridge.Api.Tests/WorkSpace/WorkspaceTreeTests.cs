@@ -2,12 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Security.Claims;
-using System.Text.Json;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using PluralBridge.Api.Controllers;
 using PluralBridge.Api.Workspace;
@@ -597,37 +591,6 @@ public sealed class WorkspaceTreeTests
 		Assert.Equal("system:22222222-2222-2222-2222-222222222222", gateway.LastBranch);
 	}
 
-	/// <summary>The actual member-details response preserves the archive bit for active and archived members.</summary>
-	[Fact]
-	public async Task MemberDetails_JsonIncludesBothArchiveStates()
-	{
-		var store = NewStore(out _, out _);
-		var owner = Guid.NewGuid();
-		var context = ManyMembersContext(owner, 2);
-		store.Publish(context);
-		var archivedMember = Guid.Parse("00000000-0000-0000-0000-000000000002");
-		var gateway = new FakeProfileGateway(owner) { ArchivedMemberId = archivedMember };
-		var details = new WorkspaceMemberDetailService(store, gateway);
-		using var services = new ServiceCollection().AddSingleton(details).BuildServiceProvider();
-		var controller = new WorkspaceTreeController(
-			new ConfigurationBuilder().Build(), new WorkspaceTreeService(new FakeOpeningSession(), store),
-			store, NullLogger<WorkspaceTreeController>.Instance)
-		{
-			ControllerContext = new ControllerContext
-			{
-				HttpContext = new DefaultHttpContext { RequestServices = services }
-			}
-		};
-
-		var result = Assert.IsType<OkObjectResult>(
-			await controller.MemberDetails(context.ContextId, "system-a", CancellationToken.None));
-		var json = JsonSerializer.SerializeToElement(result.Value);
-		Assert.Equal(2, json.GetArrayLength());
-		Assert.False(json[0].GetProperty("isArchived").GetBoolean());
-		Assert.Equal(archivedMember, json[1].GetProperty("memberId").GetGuid());
-		Assert.True(json[1].GetProperty("isArchived").GetBoolean());
-	}
-
 	/// <summary>Only direct members are returned, and a member row is not an anchor occurrence.</summary>
 	[Fact]
 	public async Task Details_FiltersDirectMembersAndRejectsAMemberOccurrence()
@@ -957,8 +920,6 @@ public sealed class WorkspaceTreeTests
 
 		public Guid AccountId { get; set; }
 
-		public Guid? ArchivedMemberId { get; set; }
-
 		public int Reads { get; private set; }
 
 		public string? LastObjectType { get; private set; }
@@ -1006,8 +967,7 @@ public sealed class WorkspaceTreeTests
 
 			foreach (var id in ids)
 			{
-				profiles.Add(new AnchorMemberProfile(id, "Member", null, null, null, null, null, null, false)
-				{ IsArchived = id == ArchivedMemberId });
+				profiles.Add(new AnchorMemberProfile(id, "Member", null, null, null, null, null, null, false));
 				placements.Add(new AnchorMemberPlacement(id, mode, mode == "inherit" ? null : 1, "explicit", mode == "inherit" ? null : "viewer"));
 			}
 
