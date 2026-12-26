@@ -34,6 +34,7 @@ window.PluralBridge.diagnostics.logUrl = function (operation, constructed, metho
 (() => {
     const scripts = [
         "js/bootstrap.js",
+        "js/account-timezone.js",
         "js/api-client.js",
         "js/avatars.js",
         "js/add-object-dialog.js",

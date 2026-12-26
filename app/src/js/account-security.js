@@ -16,6 +16,21 @@ window.PluralBridge.accountSecurity = (function () {
         return section;
     }
 
+    /** Renders one UTC instant in the saved account timezone and refreshes after preference changes. */
+    function appendTimestamp(cell, value) {
+        const day = createElement("span", "");
+        const clock = createElement("span", "settings-demo-login-clock");
+        const date = value == null ? null : new Date(value);
+        if (!date || !Number.isFinite(date.getTime())) {
+            day.textContent = "Unknown";
+        } else {
+            const zone = window.PluralBridge.accountTimeZone;
+            zone.bind(day, function () { return zone.formatParts(date).date; });
+            zone.bind(clock, function () { return zone.formatParts(date).time; });
+        }
+        cell.append(day, clock);
+    }
+
     function makeAccountSecurity(accountSecurity) {
         const article = createElement("div", "settings-demo-page");
         article.append(createElement("p", "settings-demo-description",
@@ -50,13 +65,10 @@ window.PluralBridge.accountSecurity = (function () {
         article.append(makeGroup("Account security", securityCard));
 
         const current = accountSecurity.session;
-        const activityDate = new Date(current.lastActivityAtUtc);
-        const activity = Number.isNaN(activityDate.getTime()) ? null : activityDate.toISOString();
         const sessions = [{
             id: current.sessionId, device: current.device || "Unknown", browser: current.browser || "Unknown",
             ip: current.ipAddress || "Unknown", country: current.countryCode || "Unknown",
-            date: activity ? activity.slice(0, 10) : "Unknown",
-            time: activity ? activity.slice(11, 19) + " UTC" : "",
+            lastActivityAtUtc: current.lastActivityAtUtc,
             current: current.isCurrentSession
         }];
 
@@ -106,8 +118,7 @@ window.PluralBridge.accountSecurity = (function () {
                 network.append(createElement("span", "", session.ip),
                     createElement("span", "settings-demo-login-clock", session.country));
                 const activity = createElement("td", "settings-demo-login-time");
-                activity.append(createElement("span", "", session.date),
-                    createElement("span", "settings-demo-login-clock", session.time));
+                appendTimestamp(activity, session.lastActivityAtUtc);
                 const action = createElement("td", "settings-demo-security-session-action");
                 if (session.current) {
                     const current = createElement("span", "settings-demo-login-status", "Current session");
@@ -191,17 +202,13 @@ window.PluralBridge.accountSecurity = (function () {
             sort.textContent = descending ? "Time ↓" : "Time ↑";
             body.replaceChildren();
             visible.forEach(function (event) {
-                const parsed = new Date(event.createdAtUtc);
-                const iso = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-                const date = iso ? iso.slice(0, 10) : "Unknown";
-                const time = iso ? iso.slice(11, 19) + " UTC" : "";
                 const successful = event.successful;
                 const ip = event.ipAddress || "Unknown";
                 const country = event.countryCode || "Unknown";
                 const network = "Unknown";
                 const row = createElement("tr", "");
                 const timeCell = createElement("td", "settings-demo-login-time");
-                timeCell.append(createElement("span", "", date), createElement("span", "settings-demo-login-clock", time));
+                appendTimestamp(timeCell, event.createdAtUtc);
                 const statusCell = createElement("td", "");
                 const status = createElement("span", "settings-demo-login-status", successful ? "Successful" : "Rejected");
                 status.dataset.outcome = successful ? "success" : "rejected";

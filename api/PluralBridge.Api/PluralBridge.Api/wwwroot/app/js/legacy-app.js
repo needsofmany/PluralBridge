@@ -805,7 +805,7 @@ function formatImportBatchTime(value) {
         return value;
     }
 
-    return date.toLocaleString();
+    return window.PluralBridge.accountTimeZone.format(date);
 }
 
 function getImportBatchSubtitle(importBatch) {
@@ -844,7 +844,9 @@ function createImportBatchAccordion(importBatch) {
 
     const subtitle = document.createElement("span");
     subtitle.className = "member-pronouns";
-    subtitle.textContent = getImportBatchSubtitle(importBatch);
+    window.PluralBridge.accountTimeZone.bind(subtitle, function () {
+        return getImportBatchSubtitle(importBatch);
+    });
 
     const chevron = document.createElement("span");
     chevron.className = "member-chevron";
@@ -2650,7 +2652,7 @@ function formatFrontHistoryTime(value) {
         return "";
     }
 
-    return date.toLocaleString();
+    return window.PluralBridge.accountTimeZone.format(date);
 }
 
 function getFrontHistoryTimeRange(record) {
@@ -2686,7 +2688,9 @@ function createFrontHistoryAccordion(record) {
 
     const timeRange = document.createElement("span");
     timeRange.className = "front-history-time";
-    timeRange.textContent = getFrontHistoryTimeRange(record);
+    window.PluralBridge.accountTimeZone.bind(timeRange, function () {
+        return getFrontHistoryTimeRange(record);
+    });
 
     const chevron = document.createElement("span");
     chevron.className = "front-history-chevron";
