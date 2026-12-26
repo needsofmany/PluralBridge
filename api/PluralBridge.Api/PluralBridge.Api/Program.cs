@@ -112,7 +112,8 @@ else
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
 builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorCreationGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorCreationGateway(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<PluralBridge.Api.Anchors.SqlAnchorCreationGateway>>()));
-builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
+builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
+
 builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditSaveGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditSaveGateway(services.GetRequiredService<IConfiguration>()));
 builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(services =>
     new PluralBridge.Api.Relationships.SqlRelationshipSessionFactory(services.GetRequiredService<IConfiguration>(),
@@ -319,7 +320,10 @@ app.MapGet("/app/images/{fileName}", (string fileName) =>
 var authAssetFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
 	"auth.css",
-	"auth-pages.js"
+	"auth-pages.js",
+	"auth-branding.css",
+	"auth-background.webp",
+	"auth-bridge-logo.jpg"
 };
 
 app.MapGet("/auth/{fileName}", (string fileName) =>
@@ -334,11 +338,16 @@ app.MapGet("/auth/{fileName}", (string fileName) =>
 		"auth",
 		fileName);
 
-	return Results.File(
-		path,
-		fileName.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
-			? "text/css"
-			: "text/javascript");
+	var contentType = Path.GetExtension(fileName).ToLowerInvariant() switch
+	{
+		".css" => "text/css",
+		".js" => "text/javascript",
+		".webp" => "image/webp",
+		".jpg" => "image/jpeg",
+		_ => "application/octet-stream"
+	};
+
+	return Results.File(path, contentType);
 });
 
 // add login/recovery pages
