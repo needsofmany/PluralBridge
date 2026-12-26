@@ -361,16 +361,15 @@ function createMemberAccordion(member, options) {
         const dirty = cardIsDirty();
         const composingNote = !!(notesView && notesView.isComposing());
         const busy = isSaving || !!(notesView && notesView.isSaving());
-        const locked = !memberEditingAllowed();
         if (cancelButton) {
             cancelButton.hidden = !dirty && !composingNote;
-            cancelButton.disabled = busy || locked;
+            cancelButton.disabled = busy;
         }
         if (!saveButton) return;
         const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
         const nameMissing = profileDirty && !String(draftValues.displayName || "").trim();
-        saveButton.disabled = locked || busy || !dirty || nameMissing;
-        saveButton.title = locked ? "Member editing is unavailable." : busy ? "Saving card changes" : nameMissing ? "Name is required."
+        saveButton.disabled = busy || !dirty || nameMissing;
+        saveButton.title = busy ? "Saving card changes" : nameMissing ? "Name is required."
             : dirty ? "Save card changes" : "No changes to save";
     }
 
@@ -404,7 +403,7 @@ function createMemberAccordion(member, options) {
         }
 
         editState.row.classList.remove("is-active");
-        editState.editButton.disabled = isSaving || !memberEditingAllowed();
+        editState.editButton.disabled = isSaving;
 
         updateSummaryPreview();
         updateSaveButtonState();
@@ -557,7 +556,7 @@ function createMemberAccordion(member, options) {
     function startEditingField(fieldName) {
         const rowInfo = fieldRows[fieldName];
 
-        if (!rowInfo || isSaving || !memberEditingAllowed()) {
+        if (!rowInfo || isSaving) {
             return;
         }
 
@@ -928,7 +927,7 @@ function createMemberAccordion(member, options) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
-            if (!memberEditingAllowed() || isSaving || (!cardIsDirty() && !(notesView && notesView.isComposing()))) return;
+            if (isSaving || (!cardIsDirty() && !(notesView && notesView.isComposing()))) return;
 
             const view = captureCardView();
             view.open = true;
@@ -962,11 +961,44 @@ function createMemberAccordion(member, options) {
     function setProfileBusy(isBusy) {
         isSaving = isBusy;
         if (notesView) notesView.setBusy(isBusy);
-        updateCardEditability();
+
+        /**
+         * Disables or enables one field pencil while the card is busy.
+         *
+         * @param {string} fieldName Field row name.
+         * @returns {void} Nothing is returned.
+         */
+        Object.keys(fieldRows).forEach(function (fieldName) {
+            fieldRows[fieldName].editButton.disabled = isBusy;
+        });
+
+        if (activeEdit && activeEdit.editor) {
+            activeEdit.editor.disabled = isBusy;
+        }
+
+        /**
+         * Disables or enables one preview control while the card is busy.
+         *
+         * @param {Element|null} control A missing control is skipped.
+         * @returns {void} Nothing is returned.
+         */
+        [frontingButton, sharingButton, colorPencil, colorInput, avatarPencil, avatarUpload, avatarRemoveItem, avatarFile].forEach(function (control) {
+            if (control) {
+                control.disabled = isBusy;
+            }
+        });
+
+        const permissionButton = cardDetails.querySelector(".member-policy-button");
+        if (permissionButton) {
+            permissionButton.disabled = isBusy;
+        }
+
         const changes = changeTracking();
         if (changes) {
             changes.setSaving(cardDetails, isBusy);
         }
+
+        updateSaveButtonState();
     }
 
     /**
@@ -1239,7 +1271,6 @@ function createMemberAccordion(member, options) {
     }
 
     async function performCardSave() {
-        if (!memberEditingAllowed()) return { saved: false, message: "Restore the member before editing." };
         closeActiveEditor(true);
         if (isSaving) return { saved: false, message: "A save is already in progress." };
         const noteDirty = !!(notesView && notesView.isDirty());
@@ -1270,7 +1301,6 @@ function createMemberAccordion(member, options) {
      * @returns {Promise<{saved: boolean, message?: string}>} saved true when the accepted path finished. Fronting failure after a persisted profile returns saved false. Rejection from the profile request is caught and returned as saved false.
      */
     async function saveProfileChanges() {
-        if (!memberEditingAllowed()) return { saved: false, message: "Restore the member before editing." };
         closeActiveEditor(true);
 
         if (isSaving) {
@@ -1724,11 +1754,6 @@ function createMemberAccordion(member, options) {
      * Drafts are what the card shows. The following persistedValues object is the last accepted baseline.
      * Markers compare controls with their change-tracking snapshots. Typing a field back to the original text does not clear its marker.
      */
-    let isArchived = typeof member?.isArchived === "boolean" ? member.isArchived : null;
-    let archiveBusy = false;
-    function memberEditingAllowed() {
-        return allowProfileEditing && isArchived !== true && !archiveBusy;
-    }
     const draftValues = {
         displayName: member && member.displayName ? member.displayName : "",
         pronouns: member && member.pronouns ? member.pronouns : "",
@@ -1776,7 +1801,6 @@ function createMemberAccordion(member, options) {
     let detachChanges = null;
     let profileControls = [];
     let permissionControl = null;
-    let closePermissionMenu = null;
 
     const cardDetails = document.createElement("details");
     cardDetails.className = previewHeader ? "member-card member-card-preview" : "member-card";
@@ -1909,12 +1933,7 @@ function createMemberAccordion(member, options) {
         chevron.textContent = "v";
     }
 
-    const archiveIndicator = document.createElement("span");
-    archiveIndicator.className = "member-archive-indicator";
-    archiveIndicator.textContent = "Archived";
-    archiveIndicator.hidden = true;
     identity.appendChild(name);
-    identity.appendChild(archiveIndicator);
     identity.appendChild(pronouns);
     unsavedIndicator = document.createElement("span");
     unsavedIndicator.className = "member-card-unsaved-indicator";
@@ -1954,7 +1973,6 @@ function createMemberAccordion(member, options) {
              * @returns {void} Nothing is returned.
              */
             setValue: function (next) {
-                if (!memberEditingAllowed() || isSaving) return;
                 const permission = next ? String(next) : "";
                 if (permission === (draftValues.permission || "")) {
                     return;
@@ -1992,7 +2010,6 @@ function createMemberAccordion(member, options) {
             event.stopPropagation();
         });
         cardDetails.paintPermission = permissionMenu.refresh;
-        closePermissionMenu = permissionMenu.close;
     }
     if (previewHeader) {
         cardDetails.appendChild(colorStrip);
@@ -2222,9 +2239,7 @@ function createMemberAccordion(member, options) {
     settingsPane.inert = true;
     settingsPane.setAttribute("aria-hidden", "true");
 
-    settingsPane.appendChild(window.PluralBridge.memberDelete.createDangerZone(
-        function () { return getProfileDisplayText("displayName"); },
-        allowProfileEditing && options && typeof options.deleteMember === "function" ? options.deleteMember : null));
+    settingsPane.appendChild(window.PluralBridge.memberDelete.createDangerZone());
     noteSession = window.PluralBridge.memberNotes.session(getMemberIdForSave());
     function notesChanged() {
         const changes = changeTracking();
@@ -2239,7 +2254,7 @@ function createMemberAccordion(member, options) {
         renderChangeState();
     }
     notesView = window.PluralBridge.memberNotes.create(options && options.loadNotes ? [] : noteSession.read(), {
-        editable: memberEditingAllowed(),
+        editable: allowProfileEditing,
         footer: {
             save: saveButton || document.createElement("button"),
             cancel: cancelButton || document.createElement("button"),
@@ -2248,26 +2263,7 @@ function createMemberAccordion(member, options) {
         isActive: function () { return notesTab.getAttribute("aria-selected") === "true"; },
         onChange: notesChanged,
         retryLoad: ensureNotesLoaded,
-        canDelete: function () {
-            return memberEditingAllowed() && !isSaving && !frontingRequest && !cardIsDirty() && !activeEdit;
-        },
-        deleteNote: typeof options?.deleteNote === "function" ? async function (note) {
-            if (!memberEditingAllowed() || isSaving || frontingRequest || cardIsDirty() || activeEdit) {
-                throw new Error("Save or cancel member changes before deleting a note.");
-            }
-            setProfileBusy(true);
-            try {
-                if (await options.deleteNote(note) !== true) throw new Error("The server did not confirm note deletion.");
-                const accepted = noteSession.remove(note.id);
-                const changes = changeTracking();
-                if (changes) changes.publishShared(getMemberIdForSave(), { notes: accepted }, cardDetails);
-                return true;
-            } finally {
-                if (cardDetails.isConnected) setProfileBusy(false);
-            }
-        } : null,
         save: async function (note) {
-            if (!memberEditingAllowed()) throw new Error("Restore the member before editing notes.");
             if (!options || typeof options.saveNote !== "function") throw new Error("Notes saving is unavailable for this card.");
             const response = await options.saveNote(note);
             const accepted = options.loadNotes ? window.PluralBridge.memberNotes.fromStoredNote(response) : response;
@@ -2618,7 +2614,7 @@ function createMemberAccordion(member, options) {
         }
 
         const pendingUpload = Boolean(pendingAvatar && pendingAvatar.remove !== true && pendingAvatar.base64);
-        const canRemove = memberEditingAllowed() && !isSaving && (Boolean(draftValues.avatarObjectUrl) || pendingUpload);
+        const canRemove = Boolean(draftValues.avatarObjectUrl) || pendingUpload;
         avatarRemoveItem.disabled = !canRemove;
         avatarRemoveItem.setAttribute("aria-disabled", canRemove ? "false" : "true");
     }
@@ -2641,7 +2637,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function removeAvatar() {
-        if (isSaving || !memberEditingAllowed()) {
+        if (isSaving) {
             return;
         }
 
@@ -2710,7 +2706,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Ignored before the card accepts edits, during a programmatic paint, or while saving.
      */
     function commitPickerColor() {
-        if (!acceptColorEdits || paintingColor || colorEcho || isSaving || !memberEditingAllowed()) {
+        if (!acceptColorEdits || paintingColor || colorEcho || isSaving) {
             return;
         }
 
@@ -2767,7 +2763,7 @@ function createMemberAccordion(member, options) {
     /**
      * Builds the visibility menu choices for the current draft.
      *
-     * @returns {Array<object>} Visibility policies followed by the applicable archive or restore command.
+     * @returns {Array<object>} Visibility policies followed by GUI-only Archive and Restore commands.
      */
     function visibilityChoices() {
         const choices = [];
@@ -2782,17 +2778,10 @@ function createMemberAccordion(member, options) {
             { id: 1, known: true, label: "Only you", icon: "only-me", disabled: false },
             { id: 2, known: true, label: "Trusted friends", icon: "selected-people", disabled: false },
             { id: 3, known: true, label: "All friends", icon: "all-connections", disabled: false },
-            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true }
+            { id: 4, known: true, label: "Selected people", icon: "selected-people", disabled: true },
+            { id: null, known: false, label: "Archive", icon: "archive", action: "archive", disabled: false },
+            { id: null, known: false, label: "Restore", icon: "restore", action: "restore", disabled: false }
         );
-        const archived = isArchived === true;
-        if (!memberEditingAllowed() || isSaving) {
-            choices.forEach(function (choice) { choice.disabled = true; });
-        }
-        const action = archived ? "restore" : "archive";
-        choices.push({ id: null, known: false, label: archived ? "Restore" : "Archive",
-            icon: action, action: action,
-            disabled: archiveBusy || isSaving || !allowProfileEditing || typeof options?.setMemberArchive !== "function"
-                || typeof isArchived !== "boolean" });
         return choices;
     }
 
@@ -2958,10 +2947,9 @@ function createMemberAccordion(member, options) {
          * @returns {boolean} True when the option is selected.
          */
         const selected = sharingOptions.findIndex(function (option) {
-            return option.getAttribute("aria-selected") === "true" && option.getAttribute("aria-disabled") !== "true";
+            return option.getAttribute("aria-selected") === "true";
         });
-        const index = selected < 0 ? sharingOptions.findIndex(option => option.getAttribute("aria-disabled") !== "true") : selected;
-        if (index < 0) return;
+        const index = selected < 0 ? 0 : selected;
         sharingOptions[index].focus();
         sharingList.setAttribute("aria-activedescendant", sharingOptions[index].id);
         placeSharingList();
@@ -2983,13 +2971,13 @@ function createMemberAccordion(member, options) {
         }
 
         if (option.dataset.visibilityAction) {
+            // GUI-only commands: leave the visibility draft and Save state untouched.
             setSharingOpen(false);
             sharingButton.focus();
-            void changeMemberArchive(option.dataset.visibilityAction === "archive");
             return;
         }
 
-        if (!memberEditingAllowed() || isSaving || option.dataset.visibilityKnown !== "true") {
+        if (option.dataset.visibilityKnown !== "true") {
             setSharingOpen(false);
             sharingButton.focus();
             return;
@@ -3075,74 +3063,8 @@ function createMemberAccordion(member, options) {
      *
      * @returns {void} A card without a preview header paints only the avatar placeholder.
      */
-    function updateCardEditability() {
-        const locked = !memberEditingAllowed() || isSaving;
-        Object.values(fieldRows).forEach(function (field) {
-            field.editButton.disabled = locked || !!(activeEdit && activeEdit.editButton === field.editButton);
-        });
-        if (activeEdit && activeEdit.editor) activeEdit.editor.disabled = locked;
-        [colorPencil, colorInput, avatarPencil, avatarUpload, avatarFile].forEach(function (control) {
-            control.disabled = locked;
-        });
-        colorSwatch.setAttribute("aria-disabled", String(locked));
-        frontingButton.disabled = locked || !!frontingRequest;
-        sharingButton.disabled = isSaving || archiveBusy;
-        if (permissionLabel) {
-            if (locked && closePermissionMenu) closePermissionMenu();
-            permissionLabel.inert = locked;
-            if (permissionControl) permissionControl.disabled = locked;
-        }
-        const deleteButton = settingsPane.querySelector(".member-settings-delete-button");
-        if (deleteButton) deleteButton.disabled = locked || typeof options?.deleteMember !== "function";
-        if (locked) {
-            avatarMenu.hidden = true;
-            avatarPencil.setAttribute("aria-expanded", "false");
-            cardDetails.classList.remove("is-avatar-menu-open");
-        }
-        syncAvatarMenu();
-        if (notesView) notesView.setEditable(memberEditingAllowed());
-        updateSaveButtonState();
-    }
-
-    function paintArchiveState() {
-        cardDetails.classList.toggle("is-archived", isArchived === true);
-        archiveIndicator.hidden = isArchived !== true;
-        updateCardEditability();
-    }
-
-    async function changeMemberArchive(next) {
-        if (archiveBusy || !allowProfileEditing || typeof options?.setMemberArchive !== "function"
-            || typeof isArchived !== "boolean" || typeof next !== "boolean" || next === isArchived) return;
-        if (isSaving || frontingRequest || (notesView && notesView.isSaving())) return;
-        if (next && (cardIsDirty() || activeEdit || (notesView && notesView.isComposing()))) {
-            cardDetails.open = true;
-            setProfileStatus("Save or cancel member changes before archiving.", "error");
-            return;
-        }
-        archiveBusy = true;
-        updateCardEditability();
-        paintSharing();
-        try {
-            const stored = await options.setMemberArchive(next);
-            if (stored !== next) throw new Error("The archive outcome could not be confirmed. Reload the map.");
-            isArchived = stored;
-            if (member) member.isArchived = stored;
-            paintArchiveState();
-            const changes = changeTracking();
-            if (changes) changes.publishShared(getMemberIdForSave(), { isArchived: stored }, cardDetails);
-        } catch (error) {
-            cardDetails.open = true;
-            setProfileStatus(error?.message || "The member archive state could not be saved.", "error");
-        } finally {
-            archiveBusy = false;
-            updateCardEditability();
-            paintSharing();
-        }
-    }
-
     function paintPreviewControls() {
         paintAvatar();
-        paintArchiveState();
         if (!previewHeader) {
             return;
         }
@@ -3207,7 +3129,7 @@ function createMemberAccordion(member, options) {
          * @returns {void} A busy card stays closed.
          */
         function setAvatarMenuOpen(open) {
-            if (open && (isSaving || !memberEditingAllowed())) {
+            if (open && isSaving) {
                 return;
             }
 
@@ -3274,7 +3196,6 @@ function createMemberAccordion(member, options) {
          */
         avatarUpload.addEventListener("click", function (event) {
             keepHeaderClick(event);
-            if (!memberEditingAllowed() || isSaving) return;
             setAvatarMenuOpen(false);
             avatarFile.click();
         });
@@ -3363,7 +3284,7 @@ function createMemberAccordion(member, options) {
             avatarFile.value = "";
             // Cancelling the chooser leaves the current image and marker.
             // The token drops a decode that finished after a newer choice.
-            if (!file || !memberEditingAllowed() || isSaving) {
+            if (!file) {
                 return;
             }
             const requestToken = String(Date.now()) + ":" + file.name + ":" + file.size;
@@ -3375,7 +3296,7 @@ function createMemberAccordion(member, options) {
              * @returns {void} The previous unaccepted blob is released.
              */
             normalizeAvatarFile(file).then(function (normalized) {
-                if (!cardDetails.isConnected || !memberEditingAllowed() || avatarFile.dataset.normalizeToken !== requestToken) {
+                if (!cardDetails.isConnected || avatarFile.dataset.normalizeToken !== requestToken) {
                     return;
                 }
                 releaseUnsavedAvatar();
@@ -3573,7 +3494,6 @@ function createMemberAccordion(member, options) {
          * @returns {Promise<{saved: boolean, message?: string}>} The outcome. A missing saveFronting callback fulfills with saved false.
          */
         saveFrontingNow = function (next) {
-            if (!memberEditingAllowed()) return Promise.resolve({ saved: false, message: "Restore the member before fronting." });
             if (!options || typeof options.saveFronting !== "function") {
                 return Promise.resolve({
                     saved: false,
@@ -3642,7 +3562,8 @@ function createMemberAccordion(member, options) {
              */
             frontingRequest.finally(function () {
                 frontingRequest = null;
-                updateCardEditability();
+                frontingButton.disabled = false;
+                updateSaveButtonState();
             });
             return frontingRequest;
         }
@@ -3656,7 +3577,7 @@ function createMemberAccordion(member, options) {
          */
         frontingButton.addEventListener("click", function (event) {
             keepHeaderClick(event);
-            if (isSaving || frontingRequest || !memberEditingAllowed()) {
+            if (isSaving || frontingRequest) {
                 return;
             }
             draftValues.fronting = draftValues.fronting === null ? true : !draftValues.fronting;
@@ -3673,7 +3594,7 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         colorPencil.addEventListener("click", function () {
-            if (memberEditingAllowed() && !isSaving) colorInput.click();
+            colorInput.click();
         });
         /**
          * Opens the color picker from the swatch.
@@ -3681,7 +3602,7 @@ function createMemberAccordion(member, options) {
          * @returns {void} Nothing is returned.
          */
         colorSwatch.addEventListener("click", function () {
-            if (memberEditingAllowed() && !isSaving) colorInput.click();
+            colorInput.click();
         });
         colorInput.addEventListener("input", commitPickerColor);
         colorInput.addEventListener("change", commitPickerColor);
@@ -3817,13 +3738,6 @@ function createMemberAccordion(member, options) {
         }
         if (!fields) {
             return;
-        }
-
-        if (typeof fields.isArchived === "boolean") {
-            isArchived = fields.isArchived;
-            if (member) member.isArchived = isArchived;
-            paintArchiveState();
-            if (previewHeader) paintSharing();
         }
 
         const refreshControls = [];
@@ -4247,7 +4161,7 @@ window.PluralBridge.memberDelete = (function () {
     let sequence = 0;
     let activeDialog = null;
 
-    function createDangerZone(getName, onDelete) {
+    function createDangerZone() {
         sequence += 1;
         const dangerZone = document.createElement("section");
         dangerZone.className = "member-settings-danger-zone";
@@ -4258,23 +4172,13 @@ window.PluralBridge.memberDelete = (function () {
         dangerZone.setAttribute("aria-labelledby", dangerHeading.id);
         dangerZone.appendChild(dangerHeading);
 
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "member-settings-delete-button";
-        button.textContent = "Delete Member";
-        button.disabled = typeof onDelete !== "function";
-        button.addEventListener("click", function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (button.disabled) return;
-            openDialog({ nodeLabel: getName() }, button, onDelete);
-        });
-        dangerZone.appendChild(button);
-        return dangerZone;
-    }
+        const deleteRow = document.createElement("div");
+        deleteRow.className = "member-settings-delete-row";
+        const deleteLabel = document.createElement("span");
+        deleteLabel.className = "member-settings-delete-label";
+        deleteLabel.textContent = "Delete this member";
+        deleteRow.appendChild(deleteLabel);
 
-    function createConfirmation(onDelete, onSuccess, onBusy) {
-        sequence += 1;
         const deleteConfirmation = document.createElement("div");
         deleteConfirmation.className = "member-settings-delete-confirmation";
         const deleteInput = document.createElement("input");
@@ -4286,7 +4190,7 @@ window.PluralBridge.memberDelete = (function () {
         deleteInput.placeholder = "Type DELETE";
         const deleteInstruction = document.createElement("label");
         deleteInstruction.htmlFor = deleteInput.id;
-        deleteInstruction.textContent = "Permanently delete the member from all anchors. Type 'DELETE' and click 'Apply'.";
+        deleteInstruction.textContent = "Type 'DELETE' and click 'Apply'.";
         deleteConfirmation.appendChild(deleteInstruction);
         const deleteControls = document.createElement("div");
         deleteControls.className = "member-settings-delete-controls";
@@ -4295,61 +4199,27 @@ window.PluralBridge.memberDelete = (function () {
         deleteApply.className = "member-settings-delete-apply";
         deleteApply.textContent = "Apply";
         deleteApply.disabled = true;
-        let deleting = false;
-        let deleted = false;
-        const status = document.createElement("p");
-        status.className = "member-form-status";
-        status.setAttribute("aria-live", "polite");
-        status.textContent = "";
-        deleteInput.disabled = typeof onDelete !== "function";
-        function updateConfirmation() {
-            deleteApply.disabled = deleting || deleted || typeof onDelete !== "function" || deleteInput.value !== "DELETE";
-        }
         // Confirmation is local command UI, separate from the saved profile draft.
         deleteInput.addEventListener("input", function (event) {
             event.stopPropagation();
-            updateConfirmation();
+            deleteApply.disabled = deleteInput.value !== "DELETE";
         });
         deleteInput.addEventListener("change", function (event) {
             event.stopPropagation();
         });
-        deleteApply.addEventListener("click", async function (event) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (deleting || deleted || typeof onDelete !== "function" || deleteInput.value !== "DELETE") return;
-            deleting = true;
-            deleteInput.disabled = true;
-            updateConfirmation();
-            if (onBusy) onBusy(true);
-            status.textContent = "Deleting member…";
-            status.classList.remove("is-error");
-            try {
-                if (await onDelete() !== true) throw new Error("The member could not be deleted.");
-                deleted = true;
-                status.textContent = "Member deleted.";
-            } catch (error) {
-                status.textContent = error && error.message ? error.message : "The member could not be deleted.";
-                status.classList.add("is-error");
-            } finally {
-                deleting = false;
-                deleteInput.disabled = deleted;
-                updateConfirmation();
-                if (onBusy) onBusy(false);
-            }
-            if (deleted && onSuccess) onSuccess();
-        });
         deleteControls.appendChild(deleteInput);
         deleteControls.appendChild(deleteApply);
         deleteConfirmation.appendChild(deleteControls);
-        deleteConfirmation.appendChild(status);
-        return deleteConfirmation;
+        deleteRow.appendChild(deleteConfirmation);
+        dangerZone.appendChild(deleteRow);
+        return dangerZone;
     }
 
     function closeDialog() {
         if (activeDialog) activeDialog.close();
     }
 
-    function openDialog(row, opener, onDelete) {
+    function openDialog(row, opener) {
         // Replacing a dialog removes it before a later close event can return focus.
         if (activeDialog) {
             const previous = activeDialog;
@@ -4357,14 +4227,8 @@ window.PluralBridge.memberDelete = (function () {
             previous.close();
             previous.remove();
         }
-        let busy = false;
-        const zone = createConfirmation(onDelete, function () {
-            if (activeDialog === dialog) dialog.close();
-        }, function (value) {
-            busy = value;
-            close.disabled = value;
-        });
-        const headingId = "member-delete-dialog-" + sequence;
+        const zone = createDangerZone();
+        const headingId = zone.querySelector(".member-settings-danger-heading").id + "-dialog";
         const dialog = document.createElement("dialog");
         dialog.className = "member-delete-dialog";
         dialog.setAttribute("aria-labelledby", headingId);
@@ -4380,8 +4244,7 @@ window.PluralBridge.memberDelete = (function () {
         close.className = "member-delete-dialog-close";
         close.setAttribute("aria-label", "Close");
         close.textContent = "×";
-        close.addEventListener("click", function () { if (!busy) dialog.close(); });
-        dialog.addEventListener("cancel", function (event) { if (busy) event.preventDefault(); });
+        close.addEventListener("click", function () { dialog.close(); });
         header.appendChild(title);
         header.appendChild(close);
         dialog.appendChild(header);

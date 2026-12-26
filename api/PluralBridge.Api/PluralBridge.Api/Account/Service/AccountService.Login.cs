@@ -104,8 +104,6 @@ public sealed partial class AccountService
 
 		await _credentials.RecordSuccessfulLoginAsync(account.AccountId, cancellationToken);
 
-		var sessionId = Guid.NewGuid();
-
 		var accountResponse = new AccountResponse(
 			account.AccountId,
 			account.Username,
@@ -125,8 +123,7 @@ public sealed partial class AccountService
 			account.AccountId,
 			correlationId,
 			Globals.accountOperationLogin,
-			cancellationToken,
-			sessionId: sessionId);
+			cancellationToken);
 
 		return AccountServiceResult<LoginResponse>.Success(
 			new LoginResponse(
@@ -134,7 +131,7 @@ public sealed partial class AccountService
 				AccountOutcomes.Succeeded,
 				AccountReasonCodes.None,
 				Globals.accountLoginCompleted,
-				accountResponse) { SessionId = sessionId },
+				accountResponse),
 			Globals.accountLoginCompleted);
 	}
 }

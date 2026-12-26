@@ -15,8 +15,7 @@ CREATE OR ALTER PROCEDURE dbo.pb_create_anchor_with_destination
     @VisibilityTypeId int = NULL,
     @PermissionMode nvarchar(max) = N'inherit',
     @PermissionCode nvarchar(max) = NULL,
-    @AnchorId uniqueidentifier = NULL OUTPUT,
-    @Color nvarchar(max) = NULL
+    @AnchorId uniqueidentifier = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -57,10 +56,6 @@ BEGIN
     IF (@AnchorType = N'group' AND DATALENGTH(@DisplayName) > 400)
        OR DATALENGTH(@DisplayName) > 1020
         THROW 50000, 'Name exceeds the selected anchor type storage limit.', 1;
-    IF @Color IS NOT NULL AND
-       NOT ((DATALENGTH(@Color) = 14 AND @Color COLLATE Latin1_General_100_BIN2 LIKE N'#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')
-         OR (DATALENGTH(@Color) = 18 AND @Color COLLATE Latin1_General_100_BIN2 LIKE N'#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'))
-        THROW 50000, 'Color must be a hexadecimal RGB or RGBA value.', 1;
 
     IF @VisibilityMode IS NULL OR @VisibilityMode COLLATE Latin1_General_100_BIN2 NOT IN (N'inherit', N'unset', N'explicit')
         THROW 50000, 'Invalid visibility mode.', 1;
@@ -96,14 +91,14 @@ BEGIN
 
     -- Account-scoped placements are the only containment writes.
     IF @AnchorType = N'system'
-        INSERT dbo.pb_systems (SystemId,SystemName,Description,Color,IsArchived,ImportedAtUtc,CreatedAtUtc,UpdatedAtUtc)
-        VALUES (@NewId,@DisplayName,@Description,@Color,0,@Now,@Now,@Now);
+        INSERT dbo.pb_systems (SystemId,SystemName,Description,IsArchived,ImportedAtUtc,CreatedAtUtc,UpdatedAtUtc)
+        VALUES (@NewId,@DisplayName,@Description,0,@Now,@Now,@Now);
     ELSE IF @AnchorType = N'group'
-        INSERT dbo.pb_groups (GroupId,GroupName,GroupDesc,Color,SupportsDescMarkdown,SourceExists,CreatedAtUtc,UpdatedAtUtc)
-        VALUES (@NewId,@DisplayName,@Description,@Color,0,1,@Now,@Now);
+        INSERT dbo.pb_groups (GroupId,GroupName,GroupDesc,SupportsDescMarkdown,SourceExists,CreatedAtUtc,UpdatedAtUtc)
+        VALUES (@NewId,@DisplayName,@Description,0,1,@Now,@Now);
     ELSE
-        INSERT dbo.pb_places (PlaceId,AccountId,PlaceName,Description,Color,CreatedAtUtc,UpdatedAtUtc)
-        VALUES (@NewId,@AccountId,@DisplayName,@Description,@Color,@Now,@Now);
+        INSERT dbo.pb_places (PlaceId,AccountId,PlaceName,Description,CreatedAtUtc,UpdatedAtUtc)
+        VALUES (@NewId,@AccountId,@DisplayName,@Description,@Now,@Now);
 
     INSERT dbo.pb_account_object_placements
         (AccountId,ParentObjectType,ParentObjectId,ChildObjectType,ChildObjectId,CreatedAtUtc)

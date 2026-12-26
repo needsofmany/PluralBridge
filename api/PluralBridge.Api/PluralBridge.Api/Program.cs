@@ -48,8 +48,6 @@ builder.Services
 		options.LoginPath = Globals.browserLoginRoute;
 		options.LogoutPath = Globals.browserLogoutRoute;
 		options.AccessDeniedPath = Globals.browserLoginRoute;
-		options.Events.OnSigningIn = AccountSessionPersistence.CreateAsync;
-		options.Events.OnValidatePrincipal = AccountSessionPersistence.ValidateAsync;
 		options.Events.OnRedirectToLogin = context =>
 		{
 			if (context.Request.Path.StartsWithSegments("/api"))
@@ -115,8 +113,6 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<PluralBridge.Api.Notes.IMemberNotesGateway, PluralBridge.Api.Notes.SqlMemberNotesGateway>();
 builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorCreationGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorCreationGateway(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<PluralBridge.Api.Anchors.SqlAnchorCreationGateway>>()));
 builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditReadGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditReadGateway(services.GetRequiredService<IConfiguration>()));
-
-builder.Services.AddScoped<PluralBridge.Api.Anchors.IAnchorEditSaveGateway>(services => new PluralBridge.Api.Anchors.SqlAnchorEditSaveGateway(services.GetRequiredService<IConfiguration>()));
 builder.Services.AddScoped<PluralBridge.Api.Relationships.IRelationshipSessionFactory>(services =>
     new PluralBridge.Api.Relationships.SqlRelationshipSessionFactory(services.GetRequiredService<IConfiguration>(),
         services.GetRequiredService<ILogger<PluralBridge.Api.Relationships.SqlRelationshipSessionFactory>>()));
@@ -182,17 +178,10 @@ var allowedBrowserCssFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCas
 	"avatars.css",
 	"navigator.css",
 	"navigator-demo.css",
-	"settings-demo-dialog.css",
-	"user-settings-demo.css",
-	"account-settings-demo.css",
 	"developer-tools.css",
 	"legacy-app.css",
 	"session-screen.css",
 	"account-screens.css",
-	"account-profile.css",
-	"account-authentication.css",
-	"account-security.css",
-	"account-settings.css",
 	"members-mobile.css",
 	"shell.css"
 };
@@ -213,19 +202,12 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"developer-tools.js",
 	"navigator.js",
 	"navigator-demo.js",
-	"settings-demo-dialog.js",
-	"user-settings-demo.js",
-	"account-settings-demo.js",
 	"member-change-tracking.js",
 	"member-notes.js",
 	"member-card.js",
 	"legacy-app.js",
 	"session-screen.js",
 	"account-screens.js",
-	"account-profile.js",
-	"account-authentication.js",
-	"account-security.js",
-	"account-settings.js",
 	"shell.js"
 };
 
@@ -322,10 +304,7 @@ app.MapGet("/app/images/{fileName}", (string fileName) =>
 var authAssetFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
 	"auth.css",
-	"auth-pages.js",
-	"auth-branding.css",
-	"auth-background.webp",
-	"auth-bridge-logo.jpg"
+	"auth-pages.js"
 };
 
 app.MapGet("/auth/{fileName}", (string fileName) =>
@@ -340,16 +319,11 @@ app.MapGet("/auth/{fileName}", (string fileName) =>
 		"auth",
 		fileName);
 
-	var contentType = Path.GetExtension(fileName).ToLowerInvariant() switch
-	{
-		".css" => "text/css",
-		".js" => "text/javascript",
-		".webp" => "image/webp",
-		".jpg" => "image/jpeg",
-		_ => "application/octet-stream"
-	};
-
-	return Results.File(path, contentType);
+	return Results.File(
+		path,
+		fileName.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
+			? "text/css"
+			: "text/javascript");
 });
 
 // add login/recovery pages
@@ -473,10 +447,7 @@ app.MapPost(Globals.browserLoginRoute, async (
 			loginResponse.Account.AccountId.ToString()),
 		new(
 			ClaimTypes.Name,
-			loginResponse.Account.Username),
-		new(
-			AccountSessionClaims.SessionId,
-			loginResponse.SessionId.ToString("D"))
+			loginResponse.Account.Username)
 	};
 
 	var identity = new ClaimsIdentity(
@@ -493,10 +464,7 @@ app.MapPost(Globals.browserLoginRoute, async (
 });
 
 // add logout endpoint
-app.MapPost(Globals.browserLogoutRoute, async (
-	HttpContext context,
-	IAccountAuditWriter auditWriter,
-	CancellationToken cancellationToken) =>
+app.MapPost(Globals.browserLogoutRoute, async (HttpContext context) =>
 {
 	Guid? accountId = null;
 	var accountValue = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -505,41 +473,10 @@ app.MapPost(Globals.browserLogoutRoute, async (
 		accountId = parsedAccountId;
 	}
 
-	Guid? sessionId = Guid.TryParse(context.User.FindFirstValue(AccountSessionClaims.SessionId), out var parsedSessionId)
-		&& parsedSessionId != Guid.Empty
-		? parsedSessionId
-		: null;
-
 	var signOutWatch = Stopwatch.StartNew();
 	await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 	signOutWatch.Stop();
 	PluralBridge.Api.Account.AccountWorkflowLog.WriteSignOut(context.TraceIdentifier, accountId, signOutWatch.Elapsed);
-
-	await AccountSessionPersistence.EndForLogoutAsync(context, sessionId, app.Logger, cancellationToken);
-
-	// Record the completed sign-out using the identity captured before clearing the cookie.
-	// A storage failure must not prevent a user from signing out.
-	try
-	{
-		await auditWriter.WriteAsync(
-			new AccountAuditCommand(
-				AccountAuditEvents.LogoutSucceeded,
-				AccountOutcomes.Succeeded,
-				AccountReasonCodes.None,
-				accountId,
-				accountId,
-				null,
-				null,
-				context.TraceIdentifier,
-				"api",
-				"logout",
-				null) { SessionId = sessionId },
-			cancellationToken);
-	}
-	catch (Exception exception)
-	{
-		app.Logger.LogError(exception, "Logout audit write failed.");
-	}
 
 	return Results.Redirect(Globals.browserLoginRoute);
 }).RequireAuthorization();

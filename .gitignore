@@ -8,8 +8,6 @@ exports/
 spdump/
 member_images/
 Notes/
-Notes/
-!/api/PluralBridge.Api/PluralBridge.Api/Notes/
 
 # Tokens / secrets
 *.token

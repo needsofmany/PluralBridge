@@ -4,11 +4,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.Data.SqlClient;
 using PluralBridge.Api.Account;
 
 namespace PluralBridge.Api.Tests.Account;
@@ -30,7 +26,7 @@ public sealed class AccountLoginTests
 		{
 			await using var factory = AccountTestHost.CreateFactory();
 
-			using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+			using var client = factory.CreateClient();
 
 			var registerRequest = new RegisterAccountRequest(
 				username,
@@ -58,43 +54,6 @@ public sealed class AccountLoginTests
 				loginRequest);
 
 			Assert.True(loginResponse.IsSuccessStatusCode, await loginResponse.Content.ReadAsStringAsync());
-
-			var firstSessionId = ReadSessionId(factory.Services, loginResponse);
-			var secondLogin = await client.PostAsJsonAsync(AccountTestGlobals.Routes.Login, loginRequest);
-			Assert.True(secondLogin.IsSuccessStatusCode, await secondLogin.Content.ReadAsStringAsync());
-			var secondSessionId = ReadSessionId(factory.Services, secondLogin);
-			Assert.NotEqual(firstSessionId, secondSessionId);
-			await AssertLoginAuditSessionsAsync(accountId, AccountAuditEvents.LoginSucceeded, firstSessionId, secondSessionId);
-			var securityResponse = await client.GetAsync("/api/account/security");
-			Assert.True(securityResponse.IsSuccessStatusCode, await securityResponse.Content.ReadAsStringAsync());
-			var security = await securityResponse.Content.ReadFromJsonAsync<AccountSecurityResponse>();
-			Assert.NotNull(security);
-			Assert.Equal(email, security.Email);
-			Assert.True(security.IsEmailVerified);
-			Assert.False(security.IsLocked);
-			Assert.Equal(secondSessionId, security.Session.SessionId);
-			Assert.True(security.Session.IsCurrentSession);
-			using var historyAnonymousClient = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-			var anonymousHistory = await historyAnonymousClient.GetAsync("/api/account/security/login-events");
-			Assert.Equal(HttpStatusCode.Unauthorized, anonymousHistory.StatusCode);
-			var rejectedLogin = await historyAnonymousClient.PostAsJsonAsync(AccountTestGlobals.Routes.Login,
-				new LoginRequest(username, "WrongRuntimeTestPassword001!"));
-			Assert.False(rejectedLogin.IsSuccessStatusCode);
-			await AssertLoginAuditSessionsAsync(accountId, AccountAuditEvents.LoginRejected, (Guid?)null);
-			var historyResponse = await client.GetAsync("/api/account/security/login-events?page=0&pageSize=5&descending=true&accountId=" + Guid.NewGuid());
-			Assert.True(historyResponse.IsSuccessStatusCode, await historyResponse.Content.ReadAsStringAsync());
-			var history = await historyResponse.Content.ReadFromJsonAsync<AccountLoginEventsResponse>();
-			Assert.NotNull(history);
-			Assert.Equal(3L, history.TotalCount);
-			Assert.Equal(5, history.PageSize);
-			Assert.True(history.Descending);
-			Assert.Collection(history.Events,
-				loginEvent => { Assert.False(loginEvent.Successful); Assert.Null(loginEvent.IpAddress); Assert.Null(loginEvent.CountryCode); },
-				loginEvent => Assert.True(loginEvent.Successful),
-				loginEvent => Assert.True(loginEvent.Successful));
-			var invalidHistory = await client.GetAsync("/api/account/security/login-events?page=0&pageSize=100");
-			Assert.Equal(HttpStatusCode.BadRequest, invalidHistory.StatusCode);
-			await AssertLogoutAsync(client, accountId, secondSessionId);
 		}
 		finally
 		{
@@ -144,10 +103,6 @@ public sealed class AccountLoginTests
 				loginRequest);
 
 			Assert.False(loginResponse.IsSuccessStatusCode);
-
-			Assert.False(loginResponse.Headers.TryGetValues("Set-Cookie", out var rejectedCookies)
-				&& rejectedCookies.Any(value => value.StartsWith("PluralBridgeProofAuth=", StringComparison.Ordinal)));
-			await AssertLoginAuditSessionsAsync(accountId, AccountAuditEvents.LoginRejected, (Guid?)null);
 		}
 		finally
 		{
@@ -450,9 +405,6 @@ public sealed class AccountLoginTests
 				AccountTestGlobals.Routes.App,
 				loginResponse.Headers.Location?.OriginalString);
 
-			var sessionId = ReadSessionId(factory.Services, loginResponse);
-			await AssertLoginAuditSessionsAsync(accountState.AccountId, AccountAuditEvents.LoginSucceeded, sessionId);
-
 			var meResponse = await client.GetAsync(
 				AccountTestGlobals.Routes.Me);
 
@@ -471,62 +423,11 @@ public sealed class AccountLoginTests
 			Assert.Equal(
 				accountState.AccountId,
 				meResponseBody.CurrentAccount.AccountId);
-			await AssertLogoutAsync(client, accountState.AccountId, sessionId);
 		}
 		finally
 		{
 			await AccountTestDatabase.CleanupRuntimeTestAccountsAsync();
 		}
-	}
-
-	private static async Task AssertLogoutAsync(HttpClient client, Guid accountId, Guid sessionId)
-	{
-		using var logoutResponse = await client.PostAsync("/logout", null);
-		Assert.Equal(HttpStatusCode.Redirect, logoutResponse.StatusCode);
-		Assert.Equal(AccountTestGlobals.Routes.HtmlLogin, logoutResponse.Headers.Location?.OriginalString);
-		await AssertLoginAuditSessionsAsync(accountId, AccountAuditEvents.LogoutSucceeded, sessionId);
-
-		using var afterLogout = await client.GetAsync(AccountTestGlobals.Routes.Me);
-		Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
-	}
-
-	private static async Task AssertLoginAuditSessionsAsync(Guid accountId, string eventName, params Guid?[] expectedSessions)
-	{
-		await using var connection = new SqlConnection(AccountTestDatabase.GetConnectionString());
-		await connection.OpenAsync();
-		const string sql = """
-			SELECT SessionId
-			FROM dbo.pb_account_audit_events
-			WHERE ActorAccountId = @AccountId
-			  AND TargetAccountId = @AccountId
-			  AND EventName = @EventName;
-			""";
-		await using var command = new SqlCommand(sql, connection);
-		command.Parameters.Add("@AccountId", System.Data.SqlDbType.UniqueIdentifier).Value = accountId;
-		command.Parameters.Add("@EventName", System.Data.SqlDbType.NVarChar, 100).Value = eventName;
-		await using var reader = await command.ExecuteReaderAsync();
-		var actualSessions = new List<Guid?>();
-		while (await reader.ReadAsync())
-		{
-			actualSessions.Add(reader.IsDBNull(0) ? null : reader.GetGuid(0));
-		}
-		Assert.Equal(expectedSessions.OrderBy(value => value).ToArray(), actualSessions.OrderBy(value => value).ToArray());
-	}
-
-	private static Guid ReadSessionId(IServiceProvider services, HttpResponseMessage response)
-	{
-		var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
-			.Get(CookieAuthenticationDefaults.AuthenticationScheme);
-		var cookiePrefix = options.Cookie.Name + "=";
-		var header = Assert.Single(response.Headers.GetValues("Set-Cookie"),
-			value => value.StartsWith(cookiePrefix, StringComparison.Ordinal));
-		var protectedTicket = header.Split(';', 2)[0][cookiePrefix.Length..];
-		var ticket = options.TicketDataFormat.Unprotect(protectedTicket);
-		Assert.NotNull(ticket);
-		var claim = Assert.Single(ticket.Principal.Claims, value => value.Type == "pb:session_id");
-		Assert.True(Guid.TryParse(claim.Value, out var sessionId));
-		Assert.NotEqual(Guid.Empty, sessionId);
-		return sessionId;
 	}
 
 	private sealed record MeResponse(

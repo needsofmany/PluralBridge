@@ -10,7 +10,7 @@ namespace PluralBridge.Api.Anchors;
 public sealed record AnchorCreationRequest(
     string? AnchorType, string? DestinationType, Guid DestinationId, string? Branch,
     string? DisplayName, string? Description, string? VisibilityMode, int? VisibilityTypeId,
-    string? PermissionMode, string? PermissionCode, string? Color = null);
+    string? PermissionMode, string? PermissionCode);
 
 public sealed record AnchorCreationReceipt(Guid AnchorId, string AnchorType, string DestinationType, Guid DestinationId);
 
@@ -35,9 +35,6 @@ internal static class AnchorCreationValidation
         var name = request.DisplayName?.Trim();
         if (string.IsNullOrEmpty(name)) return "Name is required.";
         if (name.Length > (request.AnchorType == "group" ? 200 : 510)) return "Name exceeds the selected anchor type limit.";
-        if (request.Color is { } color &&
-            !System.Text.RegularExpressions.Regex.IsMatch(color, @"\A#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\z"))
-            return "Color must be a hexadecimal RGB or RGBA value.";
         if (request.DestinationType == "account")
         {
             if (!string.IsNullOrWhiteSpace(request.Branch)) return "An account destination does not have an anchor branch.";
@@ -100,7 +97,6 @@ internal sealed class SqlAnchorCreationGateway(IConfiguration configuration, ILo
             command.Parameters.Add("@DestinationId",SqlDbType.UniqueIdentifier).Value=request.DestinationId;
             AddText(command,"@DisplayName",request.DisplayName!.Trim());
             AddText(command,"@Description",request.Description?.Trim());
-            AddText(command,"@Color",request.Color);
             AddText(command,"@VisibilityMode",request.VisibilityMode);
             command.Parameters.Add("@VisibilityTypeId",SqlDbType.Int).Value=(object?)request.VisibilityTypeId ?? DBNull.Value;
             AddText(command,"@PermissionMode",request.PermissionMode);

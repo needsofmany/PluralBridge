@@ -22,9 +22,6 @@
     <link rel="stylesheet" href="./app.css">
     <link rel="stylesheet" href="./css/shell.css">
     <link rel="stylesheet" href="./css/navigator-demo.css">
-    <link rel="stylesheet" href="./css/settings-demo-dialog.css">
-    <link rel="stylesheet" href="./css/user-settings-demo.css">
-    <link rel="stylesheet" href="./css/account-settings-demo.css">
     <link rel="stylesheet"
           href="./css/members-mobile.css"
           media="(max-width: 720px)">
@@ -52,6 +49,12 @@
 
                 <button type="button"
                         class="application-nav-item"
+                        data-contract="me">
+                    Session
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
                         data-shell-placeholder="fronting">
                     Fronting
                 </button>
@@ -75,26 +78,20 @@
 
                 <button type="button"
                         class="application-nav-item"
-                        data-shell-placeholder="export">
-                    Export
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
                         data-shell-placeholder="manage-fields">
-                    Custom Fields
+                    Manage Fields
                 </button>
 
                 <button type="button"
                         class="application-nav-item"
                         data-shell-placeholder="history">
-                    Activity Journal
+                    History
                 </button>
 
                 <button type="button"
                         class="application-nav-item"
                         data-shell-placeholder="saved-views">
-                    Favorites
+                    Saved Views
                 </button>
 
             </section>
@@ -116,26 +113,14 @@
 
                 <button type="button"
                         class="application-nav-item"
-                        data-shell-placeholder="authentication">
-                    Authentication
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
                         data-shell-placeholder="security">
                     Security
                 </button>
 
                 <button type="button"
                         class="application-nav-item"
-                        data-contract="me">
-                    Session
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
-                        data-shell-placeholder="settings">
-                    Settings
+                        data-shell-placeholder="systems">
+                    System(s)
                 </button>
 
             </section>
@@ -159,38 +144,47 @@
 
 
             <section class="application-nav-section"
-                     aria-labelledby="nav-demo-heading">
+                     aria-labelledby="nav-developer-heading">
 
-                <h2 id="nav-demo-heading"
+                <h2 id="nav-developer-heading"
                     class="application-nav-heading">
-                    Demo
+                    Developer
                 </h2>
 
                 <button type="button"
                         class="application-nav-item"
+                        data-contract="sourceSystems">
+                    Source systems
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
+                        data-contract="privacyBuckets">
+                    Privacy buckets
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
+                        data-contract="sourceRecords">
+                    Source records
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
+                        data-contract="sourceIdMappings">
+                    Source ID mappings
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
+                        data-contract="importMetadata">
+                    Import metadata
+                </button>
+
+                <button type="button"
+                        class="application-nav-item"
                         data-contract="navigatorDemo">
-                    Members Tree / Graph
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
-                        data-shell-session-demo
-                        aria-haspopup="dialog">
-                    Session
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
-                        data-shell-settings-demo
-                        aria-haspopup="dialog">
-                    User Settings
-                </button>
-
-                <button type="button"
-                        class="application-nav-item"
-                        data-shell-account-demo
-                        aria-haspopup="dialog">
-                    Account Settings
+                    Navigator Demo
                 </button>
 
             </section>
