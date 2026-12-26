@@ -157,6 +157,22 @@ internal static class AccountTestDatabase
 					FROM @RuntimeAccounts
 				);
 
+			DELETE sessions
+			FROM dbo.pb_account_sessions sessions
+			WHERE sessions.AccountId IN
+				(
+					SELECT AccountId
+					FROM @RuntimeAccounts
+				);
+
+			DELETE profileSettings
+			FROM dbo.pb_account_settings AS profileSettings
+			WHERE profileSettings.AccountId IN (SELECT AccountId FROM @RuntimeAccounts);
+
+			DELETE profileAvatars
+			FROM dbo.pb_account_avatars AS profileAvatars
+			WHERE profileAvatars.AccountId IN (SELECT AccountId FROM @RuntimeAccounts);
+
 			DELETE accounts
 			FROM dbo.pb_accounts accounts
 			WHERE accounts.AccountId IN

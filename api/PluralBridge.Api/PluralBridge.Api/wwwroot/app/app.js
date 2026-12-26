@@ -77,7 +77,94 @@ window.PluralBridge.diagnostics.logUrl = function (operation, constructed, metho
         console.info("[log-urls] loadScripts page " + window.location.href + " base " + document.baseURI);
     }
 
+    function startSessionHeartbeat() {
+        if (window.PluralBridge.sessionHeartbeat) {
+            return;
+        }
+
+        const heartbeatIntervalMs = 60000;
+        let timer = null;
+        let pending = null;
+        let stopped = false;
+
+        function pause() {
+            if (timer !== null) {
+                window.clearInterval(timer);
+                timer = null;
+            }
+            if (pending !== null) {
+                const request = pending;
+                pending = null;
+                request.abort();
+            }
+        }
+
+        function stop() {
+            stopped = true;
+            pause();
+        }
+
+        async function heartbeat() {
+            if (stopped || timer === null || pending !== null) {
+                return;
+            }
+
+            const request = new AbortController();
+            pending = request;
+            const timeout = window.setTimeout(() => request.abort(), 30000);
+            try {
+                await window.PluralBridge.apiClient.fetchJson("/api/account/session/heartbeat", {
+                    method: "POST",
+                    signal: request.signal,
+                    onResponse: (response) => {
+                        if (pending === request) {
+                            if (response.status === 401) {
+                                stop();
+                                window.location.replace("/login");
+                            } else if (response.status === 403) {
+                                stop();
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                if (!request.signal.aborted && !stopped) {
+                    console.warn("PluralBridge session heartbeat failed.", error);
+                }
+            } finally {
+                window.clearTimeout(timeout);
+                if (pending === request) {
+                    pending = null;
+                }
+            }
+        }
+
+        function resume() {
+            if (stopped || timer !== null) {
+                return;
+            }
+            timer = window.setInterval(heartbeat, heartbeatIntervalMs);
+            void heartbeat();
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                void heartbeat();
+            }
+        });
+        window.addEventListener("pagehide", pause);
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) {
+                resume();
+            }
+        });
+
+        window.PluralBridge.sessionHeartbeat = { stop };
+        resume();
+    }
+
     scripts.reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve())
+        .then(startSessionHeartbeat)
         .catch((error) => {
             console.error("PluralBridge browser app failed to start.", error);
         });

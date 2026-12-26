@@ -250,3 +250,86 @@
         gap: 12px;
     }
 }
+
+/* Read-only verification and persisted profile preferences. */
+.account-profile-form .account-profile-email { flex-wrap: wrap; }
+.account-profile-form .account-profile-verification {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--pb-border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+    color: var(--pb-text);
+    font-size: 11px;
+}
+.account-profile-form .account-profile-verification::before {
+    content: "";
+    flex: 0 0 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pb-success);
+}
+.account-profile-form .account-profile-verification.is-unverified::before {
+    background: var(--pb-danger);
+}
+/* Danger Zone: visual layout from the Profile reference; account deletion is deferred. */
+.account-profile-form .account-profile-card ~ .account-profile-danger-zone {
+    margin-top: 32px;
+}
+.account-profile-form .account-profile-danger-zone .account-profile-group-title {
+    color: var(--pb-danger);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--pb-border);
+    margin-bottom: 12px;
+}
+.account-profile-form .account-profile-delete-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    background: var(--pb-input-bg);
+}
+.account-profile-form .account-profile-delete-identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+.account-profile-form .account-profile-delete-description {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--pb-text-muted);
+}
+.account-profile-form .account-profile-delete-user {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 16px;
+    background: #df1625;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.account-profile-form .account-profile-delete-user:disabled {
+    opacity: 1;
+    cursor: default;
+}
+.account-profile-form .account-profile-danger-zone ~ .account-profile-actions {
+    margin-top: 18px;
+}
+@media (max-width: 460px) {
+    .account-profile-form .account-profile-delete-card {
+        flex-wrap: wrap;
+    }
+    .account-profile-form .account-profile-delete-user {
+        margin-left: auto;
+    }
+}

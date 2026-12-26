@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Production Security presentation. Security reads and session actions await API integration. */
+// Live account status and current-session display. Security actions remain disabled.
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.accountSecurity = (function () {
     function createElement(tagName, className, textContent) {
@@ -11,134 +11,318 @@ window.PluralBridge.accountSecurity = (function () {
     }
 
     function makeGroup(heading, child) {
-        const section = createElement("section", "account-security-group");
-        section.append(createElement("h4", "account-security-group-title", heading), child);
+        const section = createElement("section", "settings-demo-group");
+        section.append(createElement("h4", "settings-demo-group-title", heading), child);
         return section;
     }
 
-    function makeUnavailableButton(text, className) {
-        const button = createElement("button", "account-security-neutral-button" + (className ? " " + className : ""), text);
-        button.type = "button";
-        button.disabled = true;
-        button.title = "Security services are not connected yet";
-        return button;
-    }
+    function makeAccountSecurity(accountSecurity) {
+        const article = createElement("div", "settings-demo-page");
+        article.append(createElement("p", "settings-demo-description",
+                "Monitor account security, manage active sessions, and review recent login activity."));
 
-    function securityRow(name, description) {
-        const row = createElement("div", "account-security-row");
-        const identity = createElement("div", "account-security-identity");
-        identity.append(createElement("div", "account-security-label", name),
-            createElement("p", "account-security-row-description", description));
-        const detail = createElement("div", "account-security-detail");
-        detail.append(createElement("span", "account-security-status", "Not loaded"));
-        row.append(identity, detail);
-        return row;
-    }
+        const securityCard = createElement("div", "settings-demo-auth-card");
+        function securityRow(name, description, value, isHealthy) {
+            const row = createElement("div", "settings-demo-auth-row");
+            const identity = createElement("div", "settings-demo-auth-identity");
+            identity.append(createElement("div", "settings-demo-auth-label", name),
+                createElement("p", "settings-demo-auth-description", description));
+            const status = createElement("span", "settings-demo-login-status", value);
+            status.dataset.outcome = isHealthy ? "success" : "rejected";
+            const detail = createElement("div", "settings-demo-security-detail");
+            detail.append(status);
+            row.append(identity, detail);
+            return { row, detail };
+        }
+        const email = securityRow("Email verification", accountSecurity.email,
+            accountSecurity.isEmailVerified ? "Verified" : "Verification required", accountSecurity.isEmailVerified);
+        if (!accountSecurity.isEmailVerified) {
+            const resend = createElement("button", "settings-demo-neutral-button", "Resend verification code");
+            resend.type = "button";
+            resend.disabled = true;
+            resend.title = "Verification action is not connected";
+            email.detail.append(resend);
+        }
+        const lock = securityRow("Account lock",
+            accountSecurity.isLocked ? "Account recovery is required to restore access." : "Your account is available for sign-in.",
+            accountSecurity.isLocked ? "Locked" : "Unlocked", !accountSecurity.isLocked);
+        securityCard.append(email.row, lock.row);
+        article.append(makeGroup("Account security", securityCard));
 
-    function buildAccountSecurity() {
-        const card = createElement("div", "account-security-card");
-        card.append(
-            securityRow("Email verification", "Verification status for the email address associated with your account."),
-            securityRow("Account lock", "Whether access to your account is restricted.")
-        );
-        return makeGroup("Account security", card);
-    }
+        const current = accountSecurity.session;
+        const activityDate = new Date(current.lastActivityAtUtc);
+        const activity = Number.isNaN(activityDate.getTime()) ? null : activityDate.toISOString();
+        const sessions = [{
+            id: current.sessionId, device: current.device || "Unknown", browser: current.browser || "Unknown",
+            ip: current.ipAddress || "Unknown", country: current.countryCode || "Unknown",
+            date: activity ? activity.slice(0, 10) : "Unknown",
+            time: activity ? activity.slice(11, 19) + " UTC" : "",
+            current: current.isCurrentSession
+        }];
 
-    function buildUnavailableTable(label, columns, message, className, sortableTime) {
-        const wrap = createElement("div", "account-security-table-wrap");
-        wrap.tabIndex = 0;
-        wrap.setAttribute("role", "region");
-        wrap.setAttribute("aria-label", label);
-        const table = createElement("table", "account-security-table" + (className ? " " + className : ""));
+        const sessionContent = createElement("div", "");
+        const sessionToolbar = createElement("div", "settings-demo-security-session-toolbar");
+        const sessionDescription = createElement("p", "settings-demo-auth-description",
+            "Review devices signed in to your account and revoke sessions you no longer use.");
+        const revokeOthers = createElement("button", "settings-demo-neutral-button settings-demo-security-revoke", "Revoke all other sessions");
+        revokeOthers.type = "button";
+        sessionToolbar.append(sessionDescription, revokeOthers);
+        const sessionWrap = createElement("div", "settings-demo-login-table-wrap");
+        sessionWrap.tabIndex = 0;
+        sessionWrap.setAttribute("role", "region");
+        sessionWrap.setAttribute("aria-label", "Active sessions table");
+        const sessionTable = createElement("table", "settings-demo-login-table settings-demo-security-session-table");
+        const sessionHead = createElement("thead", "");
+        const sessionHeaders = createElement("tr", "");
+        ["Device / browser", "IP address / country", "Last activity", "Session"].forEach(function (label) {
+            const cell = createElement("th", "", label);
+            cell.scope = "col";
+            sessionHeaders.append(cell);
+        });
+        sessionHead.append(sessionHeaders);
+        const sessionBody = createElement("tbody", "");
+        sessionTable.append(sessionHead, sessionBody);
+        sessionWrap.append(sessionTable);
+        const sessionStatus = createElement("p", "settings-demo-security-session-status");
+        sessionStatus.setAttribute("role", "status");
+        sessionContent.append(sessionToolbar, sessionWrap, sessionStatus);
+        article.append(makeGroup("Active sessions", sessionContent));
+        const attribution = createElement("p", "settings-demo-auth-description");
+        const countrySource = createElement("a", "", "IP Geolocation by DB-IP");
+        countrySource.href = "https://db-ip.com";
+        countrySource.target = "_blank";
+        countrySource.rel = "noopener noreferrer";
+        attribution.append(countrySource);
+        article.append(attribution);
+
+        function paintSessions() {
+            sessionBody.replaceChildren();
+            sessions.forEach(function (session) {
+                const row = createElement("tr", "");
+                const device = createElement("td", "");
+                device.append(createElement("span", "settings-demo-security-session-primary", session.device),
+                    createElement("span", "settings-demo-login-clock", session.browser));
+                const network = createElement("td", "settings-demo-login-ip");
+                network.append(createElement("span", "", session.ip),
+                    createElement("span", "settings-demo-login-clock", session.country));
+                const activity = createElement("td", "settings-demo-login-time");
+                activity.append(createElement("span", "", session.date),
+                    createElement("span", "settings-demo-login-clock", session.time));
+                const action = createElement("td", "settings-demo-security-session-action");
+                if (session.current) {
+                    const current = createElement("span", "settings-demo-login-status", "Current session");
+                    current.dataset.outcome = "success";
+                    action.append(current);
+                } else {
+                    const revoke = createElement("button", "settings-demo-neutral-button settings-demo-security-revoke", "Revoke");
+                    revoke.type = "button";
+                    revoke.setAttribute("aria-label", "Revoke " + session.device + " " + session.browser + " session");
+                    action.append(revoke);
+                }
+                row.append(device, network, activity, action);
+                sessionBody.append(row);
+            });
+            revokeOthers.disabled = sessions.every(session => session.current);
+        }
+        paintSessions();
+
+        const loginContent = createElement("div", "");
+        loginContent.append(createElement("p", "settings-demo-auth-description settings-demo-security-login-description",
+            "View recent login activity to monitor for unauthorized access."));
+        article.append(makeGroup("Login events", loginContent));
+
+        let records = [];
+        let descending = true;
+        let pageSize = 20;
+        let page = 0;
+        let totalCount = 0;
+        let loading = false;
+
+        const tableWrap = createElement("div", "settings-demo-login-table-wrap");
+        tableWrap.tabIndex = 0;
+        tableWrap.setAttribute("role", "region");
+        tableWrap.setAttribute("aria-label", "Login events table");
+        const table = createElement("table", "settings-demo-login-table");
         const head = createElement("thead", "");
         const headers = createElement("tr", "");
-        columns.forEach(function (column, index) {
-            const cell = createElement("th", "", sortableTime && index === 0 ? "" : column);
+        const timeHeader = createElement("th", "");
+        timeHeader.scope = "col";
+        const sort = createElement("button", "settings-demo-login-sort");
+        sort.type = "button";
+        timeHeader.append(sort);
+        headers.append(timeHeader);
+        ["Status", "IP address", "Country", "Network"].forEach(function (label) {
+            const cell = createElement("th", "", label);
             cell.scope = "col";
-            if (sortableTime && index === 0) {
-                const sort = makeUnavailableButton("Time ↓", "account-security-sort");
-                sort.setAttribute("aria-label", "Sort login events by time");
-                cell.append(sort);
-            }
             headers.append(cell);
         });
         head.append(headers);
         const body = createElement("tbody", "");
-        const row = createElement("tr", "");
-        const empty = createElement("td", "account-security-unavailable", message);
-        empty.colSpan = columns.length;
-        row.append(empty);
-        body.append(row);
         table.append(head, body);
-        wrap.append(table);
-        return wrap;
-    }
+        tableWrap.append(table);
+        loginContent.append(tableWrap);
 
-    function buildActiveSessions() {
-        const content = createElement("div", "");
-        const toolbar = createElement("div", "account-security-session-toolbar");
-        const description = createElement("p", "account-security-row-description",
-            "Review devices signed in to your account and revoke sessions you no longer use.");
-        const revoke = makeUnavailableButton("Revoke all other sessions", "account-security-revoke");
-        toolbar.append(description, revoke);
-        const table = buildUnavailableTable("Active sessions table",
-            ["Device / browser", "IP address / country", "Last activity", "Session"],
-            "Active session data is not available yet.", "account-security-session-table", false);
-        content.append(toolbar, table);
-        return makeGroup("Active sessions", content);
-    }
-
-    function buildLoginEvents() {
-        const content = createElement("div", "");
-        content.append(createElement("p", "account-security-row-description account-security-login-description",
-            "View recent login activity to monitor for unauthorized access."));
-        const table = buildUnavailableTable("Login events table",
-            ["Time", "Status", "IP address", "Country", "Network"],
-            "Login event data is not available yet.", "", true);
-        const footer = createElement("div", "account-security-login-footer");
-        const label = createElement("label", "account-security-login-page-size", "Per page");
+        const footer = createElement("div", "settings-demo-login-footer");
+        const label = createElement("label", "settings-demo-login-page-size", "Per page");
         const sizes = createElement("select", "");
         [5, 10, 20].forEach(function (size) {
             const option = createElement("option", "", String(size));
             option.value = String(size);
             sizes.append(option);
         });
-        sizes.value = "20";
-        sizes.disabled = true;
+        sizes.value = String(pageSize);
         label.append(sizes);
-        const navigation = createElement("div", "account-security-login-pagination");
-        const prev = makeUnavailableButton("‹");
-        const next = makeUnavailableButton("›");
+        const navigation = createElement("div", "settings-demo-login-pagination");
+        const count = createElement("span", "settings-demo-login-count");
+        count.setAttribute("aria-live", "polite");
+        const prev = createElement("button", "settings-demo-neutral-button", "‹");
+        const next = createElement("button", "settings-demo-neutral-button", "›");
+        prev.type = next.type = "button";
         prev.setAttribute("aria-label", "Previous page");
         next.setAttribute("aria-label", "Next page");
-        navigation.append(prev, next);
+        navigation.append(count, prev, next);
         footer.append(label, navigation);
-        content.append(table, footer);
-        return makeGroup("Login events", content);
-    }
+        loginContent.append(footer);
 
-    function buildSecurity() {
-        const article = createElement("div", "account-security-content");
-        article.append(createElement("p", "account-security-description",
-            "Monitor account security, manage active sessions, and review recent login activity."),
-            createElement("p", "account-security-availability",
-                "Security services are not connected yet. Account status and session actions are unavailable."),
-            buildAccountSecurity(), buildActiveSessions(), buildLoginEvents());
+        function paint() {
+            const start = page * pageSize;
+            const visible = records;
+            timeHeader.setAttribute("aria-sort", descending ? "descending" : "ascending");
+            sort.textContent = descending ? "Time ↓" : "Time ↑";
+            body.replaceChildren();
+            visible.forEach(function (event) {
+                const parsed = new Date(event.createdAtUtc);
+                const iso = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+                const date = iso ? iso.slice(0, 10) : "Unknown";
+                const time = iso ? iso.slice(11, 19) + " UTC" : "";
+                const successful = event.successful;
+                const ip = event.ipAddress || "Unknown";
+                const country = event.countryCode || "Unknown";
+                const network = "Unknown";
+                const row = createElement("tr", "");
+                const timeCell = createElement("td", "settings-demo-login-time");
+                timeCell.append(createElement("span", "", date), createElement("span", "settings-demo-login-clock", time));
+                const statusCell = createElement("td", "");
+                const status = createElement("span", "settings-demo-login-status", successful ? "Successful" : "Rejected");
+                status.dataset.outcome = successful ? "success" : "rejected";
+                statusCell.append(status);
+                row.append(timeCell, statusCell, createElement("td", "settings-demo-login-ip", ip),
+                    createElement("td", "", country), createElement("td", "", network));
+                body.append(row);
+            });
+            count.textContent = visible.length ? (start + 1) + "–" + (start + visible.length) + " of " + totalCount : "0 of " + totalCount;
+            updateControls();
+        }
+
+        function updateControls() {
+            sort.disabled = loading;
+            sizes.disabled = loading;
+            prev.disabled = loading || page === 0;
+            next.disabled = loading || (page + 1) * pageSize >= totalCount;
+        }
+
+        async function loadPage() {
+            if (loading) return;
+            loading = true;
+            body.replaceChildren();
+            count.textContent = "Loading login history…";
+            updateControls();
+
+            try {
+                const url = "/api/account/security/login-events?page=" + page
+                    + "&pageSize=" + pageSize + "&descending=" + descending;
+                const response = await window.PluralBridge.apiClient.fetchJson(url);
+                const host = document.getElementById("appOutput");
+                if (!host || !host.contains(article)) return;
+                if (!response || response.page !== page || response.pageSize !== pageSize
+                    || response.descending !== descending || !Number.isSafeInteger(response.totalCount)
+                    || response.totalCount < 0 || !Array.isArray(response.events)
+                    || response.events.length > pageSize
+                    || response.events.some(event => !event || typeof event.successful !== "boolean")) {
+                    throw new Error("Invalid login history response.");
+                }
+                records = response.events;
+                totalCount = response.totalCount;
+                paint();
+            } catch (error) {
+                const host = document.getElementById("appOutput");
+                if (!host || !host.contains(article)) return;
+                records = [];
+                totalCount = 0;
+                body.replaceChildren();
+                count.textContent = "Login history could not be loaded.";
+            } finally {
+                loading = false;
+                updateControls();
+            }
+        }
+
+        sort.addEventListener("click", function () {
+            descending = !descending;
+            page = 0;
+            void loadPage();
+        });
+        sizes.addEventListener("change", function () {
+            const selected = Number(sizes.value);
+            if (![5, 10, 20].includes(selected)) return;
+            pageSize = selected;
+            page = 0;
+            void loadPage();
+        });
+        prev.addEventListener("click", function () {
+            if (loading || page === 0) return;
+            page--;
+            void loadPage();
+        });
+        next.addEventListener("click", function () {
+            if (loading || (page + 1) * pageSize >= totalCount) return;
+            page++;
+            void loadPage();
+        });
+
+
+
+
+        paint();
+        article.querySelectorAll("button, select").forEach(function (control) {
+            if ([sort, sizes, prev, next].includes(control)) return;
+            // Security actions will be connected separately; preserve the existing disabled controls.
+            if (!control.disabled) control.dataset.guiOnly = "true";
+            control.disabled = true;
+        });
+        void loadPage();
         return article;
     }
 
-    function render() {
+    async function render() {
         const host = document.getElementById("appOutput");
         if (!host || host.querySelector(":scope > .account-security-screen")) return;
-        // Prevent an earlier Session request from replacing this page.
         if (typeof contractRenderGeneration === "number") contractRenderGeneration += 1;
         clearOutput();
         const frame = createAppPage("Security");
         frame.page.classList.add("account-security-screen");
         frame.page.dataset.shellScreen = "security";
         frame.body.classList.add("account-security-form");
-        frame.body.append(buildSecurity());
+        const status = createElement("p", "settings-demo-description", "Loading account security…");
+        status.setAttribute("role", "status");
+        frame.body.append(status);
         host.appendChild(frame.page);
+
+        try {
+            const accountSecurity = await window.PluralBridge.apiClient.fetchJson("/api/account/security");
+            if (!host.contains(frame.page)) return;
+            if (!accountSecurity || typeof accountSecurity.email !== "string"
+                || typeof accountSecurity.isEmailVerified !== "boolean"
+                || typeof accountSecurity.isLocked !== "boolean"
+                || !accountSecurity.session || accountSecurity.session.isCurrentSession !== true) {
+                throw new Error("Invalid account security response.");
+            }
+            frame.body.replaceChildren(makeAccountSecurity(accountSecurity));
+        } catch (error) {
+            if (!host.contains(frame.page)) return;
+            status.textContent = "Account security could not be loaded.";
+            status.setAttribute("role", "alert");
+        }
     }
     return { render };
 })();

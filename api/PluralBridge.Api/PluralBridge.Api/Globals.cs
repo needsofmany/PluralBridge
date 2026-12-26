@@ -63,11 +63,14 @@ namespace PluralBridge.Api
 		internal const string continueLoginEndpointSegment = "continue";
 		internal const string resendRegistrationCodeEndpointSegment = "resend-registration-code";
 		internal const string loginEndpointSegment = "login";
+		internal const string sessionHeartbeatEndpointSegment = "session/heartbeat";
 		internal const string forgotUsernameEndpointSegment = "forgot-username";
 		internal const string forgotPasswordEndpointSegment = "forgot-password";
 		internal const string resetPasswordEndpointSegment = "reset-password";
 		internal const string changePasswordEndpointSegment = "change-password";
 		internal const string profileEndpointSegment = "profile";
+		internal const string securityEndpointSegment = "security";
+		internal const string securityLoginEventsEndpointSegment = "security/login-events";
 		internal const string contactEndpointSegment = "contact";
 		internal const string verifyContactEndpointSegment = "verify-contact";
 
