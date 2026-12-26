@@ -16,6 +16,164 @@ window.PluralBridge.accountSettings = (function () {
         return section;
     }
 
+    const preferenceKeys = ["languageCode", "appearance", "timeZoneId", "showArchivedMembers"];
+    const languageChoices = [["de", "Deutsch"], ["en", "English"], ["es", "Español"],
+        ["fr", "Français"], ["it", "Italiano"], ["pt", "Português"], ["ko", "한국어"],
+        ["ja", "日本語"], ["zh-Hans", "简体中文"], ["zh-Hant", "繁體中文"]];
+    const appearanceChoices = [["light", "Light"], ["dark", "Dark"], ["system", "System"]];
+    function timeZoneChoices() {
+        const zones = new Map([["UTC", "UTC"], ["America/Los_Angeles", "Pacific Time"],
+            ["America/Denver", "Mountain Time"], ["America/Phoenix", "Arizona Time"],
+            ["America/Chicago", "Central Time"], ["America/New_York", "Eastern Time"],
+            ["America/Anchorage", "Alaska Time"], ["Pacific/Honolulu", "Hawaii Time"]]);
+        if (typeof Intl.supportedValuesOf === "function") {
+            Intl.supportedValuesOf("timeZone").forEach(zone => {
+                if (!zones.has(zone)) zones.set(zone, zone.replaceAll("_", " "));
+            });
+        }
+        return Array.from(zones);
+    }
+
+    function buildPreferences(article, signal) {
+        const savedProfile = {};
+        const draftProfile = {};
+        const labels = new Map();
+        const controls = new Map();
+        let saving = false;
+        let loaded = false;
+        let reloadRequired = false;
+        let disposed = false;
+        const preferences = createElement("div", "account-settings-preference-card");
+        const application = createElement("div", "account-settings-preference-card");
+        const actions = createElement("div", "member-add-dialog-actions account-settings-preference-actions");
+        const indicator = createElement("span", "member-card-unsaved-indicator", "Unsaved changes");
+        indicator.setAttribute("role", "status");
+        const cancel = createElement("button", "member-add-dialog-cancel", "Cancel");
+        const save = createElement("button", "member-add-dialog-save", "Save");
+        const saveStatus = createElement("p", "account-settings-preference-status");
+        saveStatus.setAttribute("role", "alert");
+        cancel.type = save.type = "button";
+        actions.append(indicator, cancel, save);
+        function dirty(key) { return draftProfile[key] !== savedProfile[key]; }
+        function syncDirty() {
+            labels.forEach((label, key) => label.classList.toggle("is-profile-field-dirty", dirty(key)));
+            const anyDirty = loaded && preferenceKeys.some(dirty);
+            indicator.classList.toggle("is-visible", anyDirty);
+            indicator.setAttribute("aria-hidden", String(!anyDirty));
+            cancel.disabled = saving || reloadRequired || !anyDirty;
+            save.disabled = saving || reloadRequired || !anyDirty;
+            save.textContent = saving ? "Saving…" : "Save";
+            save.setAttribute("aria-busy", String(saving));
+            controls.forEach(select => { select.disabled = !loaded || saving || reloadRequired; });
+        }
+        function row(parent, key, name, choices, fromValue = value => value) {
+            const item = createElement("label", "account-settings-preference-row");
+            const label = createElement("span", "account-settings-preference-label", name);
+            const select = createElement("select", "account-settings-preference-control");
+            select.setAttribute("aria-label", name);
+            select.dataset.preference = key;
+            choices.forEach(([value, title]) => {
+                const option = createElement("option", "", title);
+                option.value = value;
+                select.append(option);
+            });
+            labels.set(key, label);
+            controls.set(key, select);
+            select.addEventListener("change", function () {
+                if (!loaded || saving || reloadRequired || disposed) return;
+                draftProfile[key] = fromValue(select.value);
+                saveStatus.textContent = "";
+                syncDirty();
+            });
+            item.append(label, select);
+            parent.append(item);
+        }
+        row(preferences, "languageCode", "Language", languageChoices);
+        row(preferences, "appearance", "Appearance", appearanceChoices);
+        row(preferences, "timeZoneId", "Timezone", timeZoneChoices());
+        row(application, "showArchivedMembers", "Archived members",
+            [["false", "Hidden"], ["true", "Shown"]], value => value === "true");
+        article.append(makeGroup("Preferences", preferences), makeGroup("Application", application), actions, saveStatus);
+        function paint() {
+            controls.forEach((select, key) => {
+                const value = String(draftProfile[key]);
+                if (!Array.from(select.options).some(option => option.value === value)) {
+                    const option = createElement("option", "", value);
+                    option.value = value;
+                    select.append(option);
+                }
+                select.value = value;
+            });
+            syncDirty();
+        }
+        function acceptProfile(account) {
+            if (!account || typeof account.languageCode !== "string" || !account.languageCode ||
+                !appearanceChoices.some(choice => choice[0] === account.appearance) ||
+                typeof account.timeZoneId !== "string" || !account.timeZoneId ||
+                typeof account.showArchivedMembers !== "boolean") {
+                throw new Error("The stored account preferences could not be read.");
+            }
+            preferenceKeys.forEach(key => {
+                savedProfile[key] = account[key];
+                draftProfile[key] = account[key];
+            });
+            loaded = true;
+            paint();
+        }
+        cancel.addEventListener("click", function () {
+            if (!loaded || saving || reloadRequired || disposed) return;
+            preferenceKeys.forEach(key => { draftProfile[key] = savedProfile[key]; });
+            saveStatus.textContent = "";
+            paint();
+        });
+        save.addEventListener("click", async function () {
+            if (!loaded || saving || reloadRequired || disposed || signal.aborted) return;
+            const payload = {};
+            preferenceKeys.forEach(key => { if (dirty(key)) payload[key] = draftProfile[key]; });
+            if (!Object.keys(payload).length) return;
+            saving = true;
+            saveStatus.textContent = "";
+            syncDirty();
+            let requestSent = false;
+            let responseStatus = null;
+            try {
+                requestSent = true;
+                const result = await window.PluralBridge.apiClient.fetchJson("/api/me/profile", {
+                    method: "PUT", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload), signal,
+                    onResponse: function (response) { responseStatus = response.status; }
+                });
+                if (disposed || signal.aborted) return;
+                acceptProfile(result);
+                window.PluralBridge.shell?.updateAccountProfile?.(result);
+                if (Object.hasOwn(payload, "appearance")) {
+                    const effectiveTheme = result.appearance === "system"
+                        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+                        : result.appearance;
+                    window.PluralBridge.theme.set(effectiveTheme);
+                }
+            } catch (error) {
+                if (disposed || signal.aborted) return;
+                if (!requestSent) {
+                    saveStatus.textContent = error.message || "The preferences could not be prepared.";
+                } else if (responseStatus === null || responseStatus === 409 || responseStatus >= 500 ||
+                    (responseStatus >= 200 && responseStatus < 300)) {
+                    reloadRequired = true;
+                    saveStatus.textContent = "The save outcome could not be confirmed. Reopen Settings to reload before retrying.";
+                } else if (responseStatus === 401 || responseStatus === 403) {
+                    reloadRequired = true;
+                    saveStatus.textContent = "The signed-in account is unavailable. Sign in again before retrying.";
+                } else {
+                    saveStatus.textContent = "The preferences could not be saved (HTTP " + responseStatus + "). Your changes are still unsaved.";
+                }
+            } finally {
+                if (!disposed) { saving = false; syncDirty(); }
+            }
+        });
+        syncDirty();
+        return { acceptProfile, dispose: function () { disposed = true; } };
+    }
+
     function buildSettings() {
         const article = createElement("div", "account-settings-content");
         article.append(createElement("p", "account-settings-description",
@@ -62,6 +220,20 @@ window.PluralBridge.accountSettings = (function () {
         host.appendChild(frame.page);
 
         const controller = new AbortController();
+        const preferences = buildPreferences(settings.article, controller.signal);
+        window.PluralBridge.apiClient.fetchJson("/api/me/profile", { signal: controller.signal })
+            .then(function (account) {
+                if (controller.signal.aborted || !frame.page.isConnected) return;
+                preferences.acceptProfile(account);
+            })
+            .catch(function () {
+                if (controller.signal.aborted || !frame.page.isConnected) return;
+                const error = document.createElement("p");
+                error.className = "account-settings-preference-status";
+                error.setAttribute("role", "alert");
+                error.textContent = "The account preferences could not be loaded.";
+                settings.article.append(error);
+            });
         const observer = new MutationObserver(function () {
             if (frame.page.isConnected) return;
             observer.disconnect();

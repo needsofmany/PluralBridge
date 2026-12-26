@@ -99,6 +99,7 @@ public sealed class AccountProfileController(
                     (object?)prepared.Avatar?.Height ?? DBNull.Value;
                 command.Parameters.Add("@AvatarImageBytes", SqlDbType.VarBinary, -1).Value =
                     (object?)prepared.Avatar?.Bytes ?? DBNull.Value;
+                prepared.Preferences.AddParameters(command);
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
@@ -186,7 +187,12 @@ public sealed class AccountProfileController(
                 : DateTime.SpecifyKind(reader.GetDateTime(avatarUpdatedOrdinal), DateTimeKind.Utc),
             reader.IsDBNull(avatarBytesOrdinal)
                 ? null
-                : Convert.ToBase64String(reader.GetFieldValue<byte[]>(avatarBytesOrdinal)));
+                : Convert.ToBase64String(reader.GetFieldValue<byte[]>(avatarBytesOrdinal)),
+            reader.GetBoolean(reader.GetOrdinal("IsEmailVerified")),
+            reader.GetString(reader.GetOrdinal("LanguageCode")),
+            reader.GetString(reader.GetOrdinal("Appearance")),
+            reader.GetString(reader.GetOrdinal("TimeZoneId")),
+            reader.GetBoolean(reader.GetOrdinal("ShowArchivedMembers")));
     }
 
     /// <summary>
@@ -237,7 +243,10 @@ public sealed class AccountProfileController(
             return false;
         }
 
-        if (!setDisplayName && !setPronouns && !setDescription && avatar is null)
+        if (!AccountProfilePreferenceChanges.TryPrepare(request, out var preferences, out error) || preferences is null)
+            return false;
+
+        if (!setDisplayName && !setPronouns && !setDescription && avatar is null && !preferences.HasChanges)
         {
             error = "No profile changes were submitted.";
             return false;
@@ -245,7 +254,7 @@ public sealed class AccountProfileController(
 
         prepared = new PreparedProfile(
             setDisplayName, displayName, setPronouns, pronouns,
-            setDescription, description, avatar);
+            setDescription, description, avatar, preferences);
         return true;
     }
 
@@ -286,7 +295,8 @@ public sealed class AccountProfileController(
         string? Pronouns,
         bool SetDescription,
         string? Description,
-        AnchorMemberProfileSave.PreparedAvatar? Avatar);
+        AnchorMemberProfileSave.PreparedAvatar? Avatar,
+        AccountProfilePreferenceChanges Preferences);
 }
 
 /// <summary>Only editable profile fields are accepted; account identity comes from the session.</summary>
@@ -297,6 +307,10 @@ public sealed class AccountProfileSaveRequest
     public JsonElement Description { get; init; }
     public JsonElement AvatarContentType { get; init; }
     public JsonElement AvatarImageBase64 { get; init; }
+    public JsonElement LanguageCode { get; init; }
+    public JsonElement Appearance { get; init; }
+    public JsonElement TimeZoneId { get; init; }
+    public JsonElement ShowArchivedMembers { get; init; }
 }
 
 public sealed record AccountProfileStatus(int AccountStatusId, string StatusName, bool IsActive);
@@ -314,4 +328,9 @@ public sealed record AccountProfileResponse(
     int? AvatarHeight,
     int? AvatarByteSize,
     DateTime? AvatarUpdatedAtUtc,
-    string? AvatarImageBase64);
+    string? AvatarImageBase64,
+    bool IsEmailVerified,
+    string LanguageCode,
+    string Appearance,
+    string TimeZoneId,
+    bool ShowArchivedMembers);

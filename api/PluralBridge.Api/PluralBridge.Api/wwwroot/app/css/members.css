@@ -2001,6 +2001,7 @@
 .member-add-dialog .member-add-dialog-save:disabled,
 .settings-demo-profile-actions .member-add-dialog-save:disabled,
 .account-profile-actions .member-add-dialog-save:disabled,
+.account-settings-preference-actions .member-add-dialog-save:disabled,
 .settings-demo-profile-actions .member-add-dialog-cancel:disabled,
 .account-profile-actions .member-add-dialog-cancel:disabled {
 	opacity: 0.45;

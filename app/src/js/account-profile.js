@@ -313,12 +313,17 @@ window.PluralBridge.accountProfile = (function () {
         flap.setAttribute("d", "M3 7l9 6 9-6");
         envelope.append(frame, flap);
         const emailText = createElement("span", "", account.email || "");
-        email.append(envelope, emailText);
+        const verification = createElement("span", "account-profile-verification");
+        const deleteDescription = createElement("p", "account-profile-delete-description");
+        email.append(envelope, emailText, verification);
         const accountStatus = createElement("div", "account-profile-status");
         const accountStatusValue = createElement("span", "account-profile-status-value");
         accountStatus.append(createElement("span", "", "Account status:"), accountStatusValue);
         function paintIdentity(profile) {
             emailText.textContent = profile.email || "";
+            deleteDescription.textContent = "Permanently delete the user " + (profile.email || "") + ".";
+            verification.textContent = profile.isEmailVerified ? "Verified" : "Unverified";
+            verification.classList.toggle("is-unverified", !profile.isEmailVerified);
             accountStatusValue.textContent = profile.accountStatus?.statusName || "Unknown";
             accountStatusValue.classList.toggle("is-inactive", !profile.accountStatus?.isActive);
         }
@@ -331,7 +336,17 @@ window.PluralBridge.accountProfile = (function () {
         const pronouns = makeProfileTextField("pronouns", "Pronouns", "Enter pronouns", false, false);
         const description = makeProfileTextField("description", "Description", "Enter description", true, false);
         fields.append(pronouns.element, description.element);
-        article.append(makeGroup("Profile details", fields), actions, saveStatus);
+        const deleteCard = createElement("div", "account-profile-delete-card");
+        const deleteIdentity = createElement("div", "account-profile-delete-identity");
+        deleteIdentity.append(createElement("strong", "", "Delete your profile"), deleteDescription);
+        const deleteUser = createElement("button", "account-profile-delete-user", "Delete user");
+        deleteUser.type = "button";
+        // The Danger Zone GUI is present; deletion is reserved for the final implementation.
+        deleteUser.disabled = true;
+        deleteCard.append(deleteIdentity, deleteUser);
+        const dangerZone = makeGroup("Danger Zone", deleteCard);
+        dangerZone.classList.add("account-profile-danger-zone");
+        article.append(makeGroup("Profile details", fields), dangerZone, actions, saveStatus);
 
         function paintProfile() {
             paintAvatar();

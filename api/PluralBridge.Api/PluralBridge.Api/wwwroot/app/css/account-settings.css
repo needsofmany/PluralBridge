@@ -108,3 +108,56 @@
     }
     .account-settings-form .account-settings-privacy-link { justify-self: start; }
 }
+
+/* Persisted account preferences and application visibility settings. */
+.account-settings-form .account-settings-preference-card {
+    background: var(--pb-input-bg);
+    border: 1px solid var(--pb-border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.account-settings-form .account-settings-preference-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    min-height: 50px;
+    padding: 12px 16px;
+    font-weight: 500;
+}
+.account-settings-form .account-settings-preference-label.is-profile-field-dirty {
+    color: var(--pb-danger);
+}
+.account-settings-form .account-settings-preference-row + .account-settings-preference-row {
+    border-top: 1px solid var(--pb-border-subtle, var(--pb-border));
+}
+.account-settings-form .account-settings-preference-control {
+    width: auto;
+    min-width: 110px;
+    max-width: 100%;
+    justify-self: end;
+    padding: 6px 10px;
+    font-weight: 400;
+}
+@media (max-width: 600px) {
+    .account-settings-form .account-settings-preference-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px;
+    }
+    .account-settings-form .account-settings-preference-control { min-width: 0; }
+}
+
+.account-settings-form .account-settings-preference-actions {
+    justify-content: flex-end;
+    align-items: center;
+    margin: 10px 0 0;
+    gap: 10px;
+}
+.account-settings-form .account-settings-preference-status {
+    display: block;
+    color: var(--pb-danger);
+    text-align: right;
+    font-size: 12px;
+}
+.account-settings-form .account-settings-preference-status:empty { display: none; }

@@ -48,6 +48,8 @@ builder.Services
 		options.LoginPath = Globals.browserLoginRoute;
 		options.LogoutPath = Globals.browserLogoutRoute;
 		options.AccessDeniedPath = Globals.browserLoginRoute;
+		options.Events.OnSigningIn = AccountSessionPersistence.CreateAsync;
+		options.Events.OnValidatePrincipal = AccountSessionPersistence.ValidateAsync;
 		options.Events.OnRedirectToLogin = context =>
 		{
 			if (context.Request.Path.StartsWithSegments("/api"))
@@ -512,6 +514,8 @@ app.MapPost(Globals.browserLogoutRoute, async (
 	await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 	signOutWatch.Stop();
 	PluralBridge.Api.Account.AccountWorkflowLog.WriteSignOut(context.TraceIdentifier, accountId, signOutWatch.Elapsed);
+
+	await AccountSessionPersistence.EndForLogoutAsync(context, sessionId, app.Logger, cancellationToken);
 
 	// Record the completed sign-out using the identity captured before clearing the cookie.
 	// A storage failure must not prevent a user from signing out.
