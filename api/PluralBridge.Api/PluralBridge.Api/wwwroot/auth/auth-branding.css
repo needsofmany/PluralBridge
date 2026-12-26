@@ -1,0 +1,159 @@
+/*
+ * Shared desktop authentication presentation.
+ * The unauthenticated page family lives under wwwroot/auth.
+ * Keep the form rules and auth-pages.js workflow in their existing files.
+ * The 900px reference viewport matches the approved desktop mockups.
+ */
+:root {
+	--auth-brand-s: calc(100vh / 900);
+	--auth-brand-surface: #23364f;
+	--auth-brand-border: #607b9f;
+	--auth-brand-text: #f3f6fc;
+	--auth-brand-muted: #b7c6dc;
+	--auth-brand-photo-overlay: rgb(16 20 24 / 80%);
+	--auth-brand-card: #101418;
+	--auth-brand-card-border: rgba(255, 255, 255, 0.28);
+	--auth-brand-progress-track: #607b9f;
+}
+
+:root[data-theme="light"] {
+	--auth-brand-surface: #e8eef8;
+	--auth-brand-border: #afc5e9;
+	--auth-brand-text: #111820;
+	--auth-brand-muted: #33445c;
+	--auth-brand-photo-overlay: rgb(244 247 251 / 80%);
+	--auth-brand-card: #ffffff;
+	--auth-brand-card-border: #d2d9e0;
+	--auth-brand-progress-track: #e2e2e2;
+}
+
+/* Match Members' 20% photo opacity. The fixed layer remains visible even
+ * when the existing auth theme script sets an inline body background color. */
+body[data-auth-page] {
+	position: relative;
+	isolation: isolate;
+	align-items: safe center;
+	justify-content: safe center;
+	padding: calc(24 * var(--auth-brand-s));
+}
+
+body[data-auth-page]::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		linear-gradient(var(--auth-brand-photo-overlay), var(--auth-brand-photo-overlay)),
+		url("/auth/auth-background.webp") center center / cover no-repeat;
+}
+
+.auth-layout {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: flex-start;
+	gap: calc(32 * var(--auth-brand-s));
+	padding: calc(23 * var(--auth-brand-s));
+	border: 1px solid var(--auth-brand-border);
+	border-radius: 14px;
+	background: var(--auth-brand-surface);
+}
+
+.auth-brand {
+	flex: 0 0 calc(480 * var(--auth-brand-s));
+	width: calc(480 * var(--auth-brand-s));
+	min-width: 0;
+	color: var(--auth-brand-text);
+}
+
+.auth-brand-logo {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 2048 / 868;
+}
+
+.auth-brand-tagline {
+	margin: calc(24 * var(--auth-brand-s)) 0 0;
+	color: var(--auth-brand-text);
+	font-size: calc(17 * var(--auth-brand-s));
+	font-weight: 700;
+	line-height: 1.35;
+	text-align: center;
+}
+
+.auth-brand-copy,
+.auth-brand-statement {
+	margin: calc(22 * var(--auth-brand-s)) calc(12 * var(--auth-brand-s)) 0;
+	color: var(--auth-brand-muted);
+	font-size: calc(15 * var(--auth-brand-s));
+	line-height: 1.65;
+}
+
+.auth-brand-statement {
+	margin-top: calc(24 * var(--auth-brand-s));
+	color: var(--auth-brand-text);
+	font-weight: 700;
+	line-height: 1.55;
+}
+
+/* A shared minimum keeps the brand panel and login card stationary during
+ * identity/password changes; taller forms and status messages grow naturally. */
+body[data-auth-page] .auth-layout .auth-card {
+	box-sizing: border-box;
+	flex: 0 0 calc(348 * var(--auth-brand-s));
+	width: calc(348 * var(--auth-brand-s));
+	max-width: none;
+	min-height: calc(475 * var(--auth-brand-s));
+	margin: 0;
+	padding: calc(18 * var(--auth-brand-s));
+	border: 1px solid var(--auth-brand-card-border);
+	border-radius: calc(7 * var(--auth-brand-s));
+	outline: none;
+	background: var(--auth-brand-card);
+}
+
+.auth-layout .auth-card:has([data-auth-step="registration"]:not([hidden])) {
+	min-height: calc(640 * var(--auth-brand-s));
+}
+
+/* Match the approved compact registration form, including the live rules. */
+.auth-layout [data-auth-step="registration"] .auth-label {
+	margin: calc(8 * var(--auth-brand-s)) 0 calc(7 * var(--auth-brand-s));
+}
+
+.auth-layout [data-auth-step="registration"] #registerForm > .auth-label:first-child {
+	margin-top: calc(20 * var(--auth-brand-s));
+}
+
+.auth-layout [data-auth-step="registration"] .auth-choice-note {
+	margin-top: calc(7 * var(--auth-brand-s));
+}
+
+.auth-layout [data-auth-step="registration"] .auth-divider {
+	margin: calc(8 * var(--auth-brand-s)) 0;
+}
+
+.auth-layout [data-auth-step="registration"] .auth-password-rules ul {
+	gap: calc(3 * var(--auth-brand-s));
+}
+
+.auth-layout [data-auth-step="registration"] .auth-password-rules li {
+	padding: calc(2 * var(--auth-brand-s)) calc(8 * var(--auth-brand-s));
+}
+
+.auth-layout .auth-sending-status {
+	text-align: left;
+}
+
+.auth-layout .auth-progress {
+	height: calc(7 * var(--auth-brand-s));
+	background: var(--auth-brand-progress-track);
+}
+
+.auth-layout .auth-progress span {
+	background: #2873fe;
+}
+
+/* The desktop arrangement remains intact. At narrower dimensions allow
+ * scrolling rather than clipping controls; responsive design is deferred. */
