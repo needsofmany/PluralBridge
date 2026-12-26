@@ -656,6 +656,7 @@ window.PluralBridge.members = (function () {
         const body = {
             anchorType: kind, destinationType, destinationId, branch, displayName,
             description: typeof request.description === "string" ? request.description.trim() : "",
+            color: request.color ?? null,
             ...visibilityPlacement(request.visibility), ...permissionPlacement(request.permission)
         };
         let receipt;
@@ -679,6 +680,66 @@ window.PluralBridge.members = (function () {
             catch (error) { console.warn("Anchor created; navigator refresh failed."); }
         }
         return { status: "Anchor added.", created: true, anchorId: receipt.anchorId };
+    }
+
+    async function saveAnchorEdit(kind, request) {
+        const accountId = currentAccountId();
+        if (!request || !accountId || accountId !== request.accountId)
+            return { error: true, status: "The signed-in account changed." };
+
+        if (databaseWritesAreDisabled())
+            return { error: true, status: "Database writes are disabled." };
+
+        const anchor = request.anchor;
+        const navigatorView = window.PluralBridge.navigator;
+        const client = window.PluralBridge.apiClient;
+
+        if (!anchor || anchor.objectType !== kind || !anchor.objectId ||
+            !["system", "group", "place"].includes(kind) ||
+            !navigatorView || !client || typeof client.saveAnchorEdit !== "function")
+            return { error: true, status: "Anchor editing is unavailable." };
+
+        const branch = navigatorView.selectedBranch(anchor, request.rows);
+        if (!branch)
+            return { error: true, status: "The anchor branch is invalid." };
+
+        const body = {
+            accountId,
+            anchorType: kind,
+            anchorId: anchor.objectId,
+            branch,
+            displayName: request.displayName.trim(),
+            description: request.description,
+            setColor: request.setColor === true,
+            color: request.setColor === true ? request.color : null,
+            ...visibilityPlacement(request.visibility),
+            ...permissionPlacement(request.permission)
+        };
+
+        let receipt;
+        try {
+            receipt = await client.saveAnchorEdit(body);
+        } catch (error) {
+            const rejected = [400, 401, 403, 404, 422].includes(error.status);
+            return {
+                error: true,
+                uncertain: !rejected,
+                status: rejected ? error.message :
+                    "Save could not be confirmed. Reload before retrying."
+            };
+        }
+
+        if (!receipt || receipt.anchorType !== kind ||
+            String(receipt.anchorId).toLowerCase() !== String(anchor.objectId).toLowerCase())
+            return { error: true, uncertain: true,
+                status: "Save could not be confirmed. Reload before retrying." };
+
+        if (currentAccountId() === accountId) {
+            try { await refreshSelectedAnchor(anchor.pathKey); }
+            catch (error) { console.warn("Anchor saved; navigator refresh failed."); }
+        }
+
+        return { saved: true, status: "Anchor saved." };
     }
 
     /**
@@ -1755,6 +1816,7 @@ window.PluralBridge.members = (function () {
             paintInheritanceHint: paintInheritanceHint,
             closeDialog: closeAddMemberDialog,
             createAnchor: createAnchor,
+            saveAnchorEdit: saveAnchorEdit,
             createMember: createMember,
             setOpener: function (opener) { addMemberDialogOpener = opener; },
             setController: function (controller) { addMemberDialogController = controller; },
@@ -1771,8 +1833,8 @@ window.PluralBridge.members = (function () {
      * @param {Element} opener Element that opened the dialog.
      * @returns {void} The dialog is modal.
      */
-    function presentRelationshipDialog(opener) {
-        window.PluralBridge.relationshipDialog.present(relationshipDialogHost(), opener);
+    function presentRelationshipDialog(opener, sourcePathKey) {
+        window.PluralBridge.relationshipDialog.present(relationshipDialogHost(), opener, sourcePathKey);
     }
 
     /**
@@ -1800,7 +1862,7 @@ window.PluralBridge.members = (function () {
     /**
      * Schedules the add or relationship dialog for the next turn.
      *
-     * @param {object} options opener and mode. An unrecognized mode opens the member dialog.
+     * @param {object} options opener, mode, and optional relationship sourcePathKey. An unrecognized mode opens the member dialog.
      * @returns {void} A dialog closed before the turn runs is not opened again.
      */
     function openAddMemberDialog(options) {
@@ -1809,6 +1871,7 @@ window.PluralBridge.members = (function () {
         const mode = requested === "group" || requested === "system" || requested === "place" || requested === "relationship"
             ? requested
             : "member";
+        const sourcePathKey = options && typeof options.sourcePathKey === "string" ? options.sourcePathKey : "";
         const scheduledEpoch = ++addMemberDialogEpoch;
         /**
          * Opens the scheduled dialog unless a newer close advanced the dialog epoch.
@@ -1821,7 +1884,7 @@ window.PluralBridge.members = (function () {
             }
             destroyAddMemberDialog();
             if (mode === "relationship") {
-                presentRelationshipDialog(opener);
+                presentRelationshipDialog(opener, sourcePathKey);
                 return;
             }
             presentAddMemberDialog(opener, mode);
@@ -1934,6 +1997,7 @@ window.PluralBridge.members = (function () {
         previewAddMember: previewAddMember,
         createMember: createMember,
         createAnchor: createAnchor,
+            saveAnchorEdit: saveAnchorEdit,
         readMemberProfilePreview: readMemberProfilePreview,
         saveMemberProfilePreview: saveMemberProfilePreview,
         saveMemberProfile: saveMemberProfile,

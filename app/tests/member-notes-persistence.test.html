@@ -18,7 +18,7 @@
         await new Promise((resolve,reject) => { script.onload=resolve;script.onerror=reject;d.body.append(script); });
         const id = '11111111-1111-4111-8111-111111111111';
         const anchor = { objectType:'group', objectId:'22222222-2222-4222-8222-222222222222', anchorName:'Home', branch:'group:22222222-2222-4222-8222-222222222222' };
-        let revision = 1, failLoad = false, saveFailure = 0, gets = 0, writes = 0, holdLoad = null, account = 'account-a';
+        let revision = 1, failLoad = false, saveFailure = 0, gets = 0, writes = 0, holdLoad = null, deleteFailure = 0, deletes = 0, account = 'account-a';
         const token = () => (revision++).toString(16).padStart(64,'0');
         let stored = [{id:'33333333-3333-4333-8333-333333333333',title:'Imported plain note',body:'Literal **stars** and # heading',supportsMarkdown:false,isArchived:null,createdAtUtc:'2026-12-13T12:00:00',updatedAtUtc:null,revision:token()}];
         w.PluralBridge.navigator = {getAccountId:()=>account};
@@ -38,6 +38,15 @@
             const body=JSON.parse(options.body);
             check(body.anchorObjectId===anchor.objectId && body.branch===anchor.branch, 'Save supplies selected anchor context');
             check(!Object.hasOwn(body,'content')&&!Object.hasOwn(body,'memberId'), 'Only storage fields and access context are submitted');
+            if(options.method==='DELETE') {
+                deletes++;
+                const index=stored.findIndex(n=>parsed.pathname.endsWith('/'+n.id));
+                if(deleteFailure)return json({error:'Rejected deletion'},deleteFailure);
+                if(index<0)return json({error:'Missing note'},404);
+                if(stored[index].revision!==body.expectedRevision)return json({error:'Another edit changed this note.'},409);
+                stored.splice(index,1);
+                return new w.Response(null,{status:204});
+            }
             if(saveFailure)return json({error:'Rejected note'},saveFailure);
             const existing=options.method==='PUT'?stored.find(n=>parsed.pathname.endsWith('/'+n.id)):null;
             if(existing && existing.revision!==body.expectedRevision)return json({error:'Another edit changed this note.'},409);
@@ -50,7 +59,8 @@
             card=w.PluralBridge.createMemberAccordion({memberId:id,displayName:'Notes member'}, {
                 allowProfileEditing:true,previewHeader:true,
                 loadNotes:signal=>w.PluralBridge.apiClient.readMemberNotes(id,anchor,signal),
-                saveNote:note=>w.PluralBridge.apiClient.saveMemberNote(id,anchor,note)
+                saveNote:note=>w.PluralBridge.apiClient.saveMemberNote(id,anchor,note),
+                deleteNote:note=>w.PluralBridge.apiClient.deleteMemberNote(id,anchor,note)
             });card.open=true;d.body.prepend(card);
             [...card.querySelectorAll('[role=tab]')].find(n=>n.textContent==='Notes').click();
         }
@@ -90,6 +100,20 @@
             // Use a fresh list for the next theme's creation.
             stored=stored.slice(0,1);
         }
+        mount();await loaded();
+        const del=()=>card.querySelector('.notes-title-read .notes-delete-button');
+        const dialog=()=>card.querySelector('.notes-delete-dialog');
+        const count=stored.length;
+        del().click();check(dialog().open,'Delete opens confirmation');
+        dialog().querySelector('.notes-delete-cancel').click();
+        check(!dialog().open&&deletes===0&&stored.length===count,'Cancel performs no deletion');
+        deleteFailure=409;del().click();dialog().querySelector('.notes-delete-confirm').click();
+        await until(()=>card.querySelector('.member-form-status').textContent==='Rejected deletion');
+        check(stored.length===count&&!dirty()&&!del().disabled,'Rejected deletion retains the note and clean state');
+        deleteFailure=0;del().click();dialog().querySelector('.notes-delete-confirm').click();
+        await until(()=>card.querySelector('.member-form-status').textContent==='Note deleted.');
+        check(stored.length===count-1&&!dirty(),'Confirmed deletion removes the note without marking a draft');
+        check(card.querySelector('.notes-empty').hidden===false,'Deleting the last note shows the empty state');
         failLoad=true;mount();await until(()=>card.querySelector('.notes-load-status').textContent==='Load failed');
         check(card.querySelector('.notes-add').disabled&&!dirty(),'Failed load cannot create or dirty a note');
         failLoad=false;[...card.querySelectorAll('.notes-command')].find(n=>n.textContent==='Try again').click();await loaded();

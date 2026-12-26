@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System.Diagnostics;
-using System.Linq;
 
 namespace PluralBridge.Api.Controllers;
 
@@ -144,6 +143,7 @@ public sealed class SystemsController(
 	/// The selected fields expose imported system metadata needed by the browser proof surface.
 	/// </summary>
 	/// <param name="connection">An open SQL Server connection to the PluralBridge proof database.</param>
+	/// <param name="accountId"></param>
 	/// <param name="memberships">The authorized active memberships for the current account.</param>
 	/// <returns>The authorized system rows ordered by creation time and system identifier.</returns>
 	private static async Task<List<SystemRecord>> ReadSystemsAsync(
@@ -260,19 +260,17 @@ public sealed class SystemsController(
 		var systemIdInClause = BuildSystemIdInClause(systemIds);
 		var memberIdsByGroup = new Dictionary<Guid, List<Guid>>();
 
-        if (await TableExistsAsync(connection, "dbo.pb_group_members"))
         {
             const string membershipsSql = """
-                SELECT gm.GroupId, gm.MemberId
-                FROM dbo.pb_group_members gm
-                WHERE EXISTS
-                (
-                    SELECT 1
-                    FROM dbo.pb_account_object_placements p
-                    WHERE p.AccountId = @AccountId
-                      AND p.ChildObjectType = N'group'
-                      AND TRY_CONVERT(uniqueidentifier, p.ChildObjectId) = gm.GroupId
-                );
+                SELECT DISTINCT g.GroupId, m.MemberId
+                FROM dbo.pb_account_object_placements p
+                INNER JOIN dbo.pb_groups g
+                    ON g.GroupId = TRY_CONVERT(uniqueidentifier, p.ParentObjectId)
+                INNER JOIN dbo.pb_members m
+                    ON m.MemberId = TRY_CONVERT(uniqueidentifier, p.ChildObjectId)
+                WHERE p.AccountId = @AccountId
+                  AND p.ParentObjectType = N'group'
+                  AND p.ChildObjectType = N'member';
                 """;
 
             await using var membershipCommand = new SqlCommand(membershipsSql, connection);

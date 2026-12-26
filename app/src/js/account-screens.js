@@ -4,7 +4,9 @@ window.PluralBridge.accountScreens = (function () {
 
     const accountRoutes = {
         profile: renderProfileScreen,
+        authentication: renderAuthenticationScreen,
         security: renderSecurityScreen,
+        settings: renderSettingsScreen,
         systems: renderSystemsScreen
     };
 
@@ -134,160 +136,19 @@ window.PluralBridge.accountScreens = (function () {
     }
 
     function renderProfileScreen() {
+        window.PluralBridge.accountProfile.render();
+    }
 
-        const wrapper =
-            createAccountScreen(
-                "profile",
-                "Profile",
-                "Account identity, display preferences, and profile-facing settings live here."
-            );
-
-        if (!wrapper) {
-            return;
-        }
-
-        const accountSummary =
-            createAccountCard(
-                "Account summary",
-                "Stable host for signed-in account profile data. Task.Account can wire this to live account data later."
-            );
-
-        accountSummary.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Display name",
-                    value: "Loaded from the account profile service"
-                },
-                {
-                    label: "Email address",
-                    value: "Loaded from the signed-in account"
-                },
-                {
-                    label: "Account status",
-                    value: "Active / pending / disabled / locked",
-                    isStatus: true
-                },
-                {
-                    label: "Profile details",
-                    value: "Name, pronouns, and description editing attach here"
-                }
-            ])
-        );
-
-        accountSummary.appendChild(
-            createAccountActionRow([
-                "Edit profile",
-                "Refresh account"
-            ])
-        );
-
-        const profilePreview =
-            createAccountCard(
-                "Profile preview",
-                "Reserved for account-level profile presentation. This stays separate from member-profile editing."
-            );
-
-        profilePreview.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Public name",
-                    value: "Profile display value"
-                },
-                {
-                    label: "Pronouns",
-                    value: "Profile pronoun value"
-                },
-                {
-                    label: "Description",
-                    value: "Profile description preview"
-                }
-            ])
-        );
-
-        appendAccountCards(wrapper, [
-            accountSummary,
-            profilePreview
-        ]);
+    function renderAuthenticationScreen() {
+        window.PluralBridge.accountAuthentication.render();
     }
 
     function renderSecurityScreen() {
+        window.PluralBridge.accountSecurity.render();
+    }
 
-        const wrapper =
-            createAccountScreen(
-                "security",
-                "Security",
-                "Password, verification, recovery, and session-safety features live here."
-            );
-
-        if (!wrapper) {
-            return;
-        }
-
-        const passwordCard =
-            createAccountCard(
-                "Password and sign-in",
-                "Stable host for password and sign-in controls. Existing login/logout behavior remains outside the shell."
-            );
-
-        passwordCard.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Password",
-                    value: "Password-change workflow attaches here"
-                },
-                {
-                    label: "Recovery",
-                    value: "Account-recovery workflow attaches here"
-                },
-                {
-                    label: "Last sign-in",
-                    value: "Loaded from account/session services"
-                }
-            ])
-        );
-
-        passwordCard.appendChild(
-            createAccountActionRow([
-                "Change password",
-                "Review recovery"
-            ])
-        );
-
-        const verificationCard =
-            createAccountCard(
-                "Verification and access",
-                "Stable host for email verification, account lock state, and active-session review."
-            );
-
-        verificationCard.appendChild(
-            createAccountDetailList([
-                {
-                    label: "Email verification",
-                    value: "Verified / pending / required",
-                    isStatus: true
-                },
-                {
-                    label: "Account lock",
-                    value: "Lock state and unlock guidance attach here"
-                },
-                {
-                    label: "Active session",
-                    value: "Current browser session details attach here"
-                }
-            ])
-        );
-
-        verificationCard.appendChild(
-            createAccountActionRow([
-                "Send verification code",
-                "Review sessions"
-            ])
-        );
-
-        appendAccountCards(wrapper, [
-            passwordCard,
-            verificationCard
-        ]);
+    function renderSettingsScreen() {
+        window.PluralBridge.accountSettings.render();
     }
 
     function renderSystemsScreen() {

@@ -128,7 +128,10 @@ public sealed class AccountController(IAccountService accountService) : Controll
 					loginResponse.Account.AccountId.ToString()),
 				new(
 					ClaimTypes.Name,
-					loginResponse.Account.Username)
+					loginResponse.Account.Username),
+				new(
+					AccountSessionClaims.SessionId,
+					loginResponse.SessionId.ToString("D"))
 			};
 
 			var identity = new ClaimsIdentity(
@@ -218,6 +221,63 @@ public sealed class AccountController(IAccountService accountService) : Controll
 			result.Message);
 
 		return BadRequest(response);
+	}
+
+	[Authorize]
+	[HttpPost(Globals.sessionHeartbeatEndpointSegment)]
+	public async Task<IActionResult> Heartbeat(
+		[FromServices] IConfiguration configuration,
+		CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(User.FindFirstValue(AccountSessionClaims.SessionId), out var sessionId)
+			|| sessionId == Guid.Empty)
+		{
+			return Unauthorized();
+		}
+
+		await AccountSessionPersistence.UpdateActivityAsync(configuration, sessionId, cancellationToken);
+		return NoContent();
+	}
+
+	[Authorize]
+	[HttpGet(Globals.securityEndpointSegment)]
+	public async Task<ActionResult<AccountSecurityResponse>> ReadSecurity(
+		[FromServices] IConfiguration configuration,
+		CancellationToken cancellationToken)
+	{
+		if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
+			|| accountId == Guid.Empty
+			|| !Guid.TryParse(User.FindFirstValue(AccountSessionClaims.SessionId), out var sessionId)
+			|| sessionId == Guid.Empty)
+		{
+			return Unauthorized();
+		}
+
+		var security = await AccountSecurityReader.ReadAsync(configuration, accountId, sessionId, cancellationToken);
+		if (security is null)
+		{
+			return Unauthorized();
+		}
+
+		return Ok(security);
+	}
+
+	[Authorize]
+	[HttpGet(Globals.securityLoginEventsEndpointSegment)]
+	public async Task<ActionResult<AccountLoginEventsResponse>> ReadLoginEvents(
+		[FromServices] IConfiguration configuration,
+		CancellationToken cancellationToken,
+		[FromQuery] int page = 0,
+		[FromQuery] int pageSize = 20,
+		[FromQuery] bool descending = true)
+	{
+		if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId) || accountId == Guid.Empty)
+			return Unauthorized();
+
+		if (!AccountLoginEventsReader.IsValidPage(page, pageSize))
+			return BadRequest();
+
+		return Ok(await AccountLoginEventsReader.ReadAsync(configuration, accountId, page, pageSize, descending, cancellationToken));
 	}
 
 	[Authorize]

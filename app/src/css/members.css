@@ -1,4 +1,4 @@
-﻿/* Member workspace, cards, add and relationship dialogs, and the unsaved-changes prompt.
+/* Member workspace, cards, add and relationship dialogs, and the unsaved-changes prompt.
    Theme colors come from the variables in base.css. This file does not switch light or dark.
    The red modified-control outline is .pb-control-modified in base.css. */
 
@@ -254,6 +254,7 @@
 .member-systems-panel > .member-systems-tree {
 	flex: 1 1 auto;
 	align-content: start;
+	grid-auto-rows: max-content;
 	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
@@ -287,13 +288,20 @@
 	box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.35);
 }
 
+.member-tree-context-menu .member-toolbar-add-option {
+	width: 100%;
+	padding: 0.4rem 0.6rem;
+}
+
 .member-tree-context-menu-item,
 .member-tree-context-menu-item:hover,
 .member-tree-context-menu-item:focus,
 .member-tree-context-menu-item:focus-visible,
 .member-tree-context-menu-item:active {
 	cursor: pointer;
-	display: block;
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
 	width: 100%;
 	margin: 0;
 	padding: 0.4rem 0.6rem;
@@ -309,6 +317,18 @@
 .member-tree-context-menu-item:focus-visible {
 	outline: 2px solid var(--pb-focus);
 	outline-offset: -2px;
+}
+
+.member-tree-context-menu-item .member-tree-node-icon {
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	color: inherit;
+}
+
+.member-tree-context-menu-item:disabled {
+	cursor: not-allowed;
+	opacity: 0.65;
 }
 
 /* Desktop only. A pinned panel slides its column. An overlay slides across the cards and does not take their width. */
@@ -528,6 +548,11 @@
 	text-overflow: ellipsis;
 }
 
+/* Other occurrences of the selected member share a lighter highlight. */
+.member-system-node-button.is-same-member {
+	background: var(--pb-accent-10);
+}
+
 .member-system-node-button:hover,
 .member-system-node-button:focus-visible {
 	background: var(--pb-accent-16);
@@ -672,7 +697,8 @@
 	background-image: linear-gradient(var(--pb-surface-muted), var(--pb-surface-muted));
 }
 
-.member-toolbar:has(.member-toolbar-add-menu[open]) {
+.member-toolbar:has(.member-toolbar-add-menu[open]),
+.member-toolbar:has(.member-toolbar-relationships-menu[open]) {
 	z-index: 6;
 }
 
@@ -683,7 +709,8 @@
 	gap: 0.35rem;
 }
 
-.member-toolbar-add-menu {
+.member-toolbar-add-menu,
+.member-toolbar-relationships-menu {
 	position: relative;
 }
 
@@ -759,27 +786,30 @@
 }
 
 /* Disabled toolbar buttons keep the resting background. The shared button rule would otherwise outline them. */
-.member-toolbar-button:disabled {
+.member-toolbar-button:disabled,
+.member-toolbar-add-trigger[aria-disabled="true"] {
 	opacity: 0.45;
 	cursor: not-allowed;
 }
 
 .member-toolbar-button:disabled:hover,
-.member-toolbar-button:disabled:focus-visible {
+.member-toolbar-button:disabled:focus-visible,
+.member-toolbar-add-trigger[aria-disabled="true"]:hover,
+.member-toolbar-add-trigger[aria-disabled="true"]:focus-visible {
 	background: var(--pb-button-bg);
 	outline: none;
 }
 
 /* Toolbar commands are not selected toggles. Hover shifts the resting button color by 12 percent. The focus ring is keyboard-only. */
-.member-toolbar .member-toolbar-button:hover:not(:disabled),
-.member-toolbar .member-toolbar-button:active:not(:disabled) {
+.member-toolbar .member-toolbar-button:hover:not(:disabled):not([aria-disabled="true"]),
+.member-toolbar .member-toolbar-button:active:not(:disabled):not([aria-disabled="true"]) {
 	color: var(--pb-button-text);
 	background: color-mix(in srgb, var(--pb-button-bg) 88%, white);
 	outline: none;
 }
 
-:root[data-theme="light"] .member-toolbar .member-toolbar-button:hover:not(:disabled),
-:root[data-theme="light"] .member-toolbar .member-toolbar-button:active:not(:disabled) {
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:hover:not(:disabled):not([aria-disabled="true"]),
+:root[data-theme="light"] .member-toolbar .member-toolbar-button:active:not(:disabled):not([aria-disabled="true"]) {
 	background: color-mix(in srgb, var(--pb-button-bg) 88%, black);
 }
 
@@ -825,18 +855,19 @@
 	display: none;
 }
 
-/* Down when closed, up when open. */
+/* Both toolbar dropdowns point right when closed and down when open. */
 .member-toolbar-add-chevron {
 	width: 0.9rem;
 	height: 0.9rem;
 	flex: 0 0 auto;
-	transform: rotate(90deg);
+	transform: rotate(0deg);
 	transform-origin: 50% 50%;
 	transition: transform 150ms ease;
 }
 
-.member-toolbar-add-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron {
-	transform: rotate(270deg);
+.member-toolbar-add-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron,
+.member-toolbar-relationships-menu[open] > .member-toolbar-add-trigger .member-toolbar-add-chevron {
+	transform: rotate(90deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -858,6 +889,23 @@
 	border-radius: 0.6rem;
 	background: var(--pb-surface-raised);
 	box-shadow: 0 12px 22px rgba(0, 0, 0, 0.4);
+}
+
+.member-toolbar-relationship-filter {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.38rem 0.52rem;
+	font-size: 0.8125rem;
+	white-space: nowrap;
+	color: var(--pb-text-muted);
+	cursor: not-allowed;
+}
+
+.member-toolbar-relationship-filter input {
+	margin: 0;
+	accent-color: var(--pb-accent);
+	cursor: not-allowed;
 }
 
 .member-toolbar-add-option {
@@ -1129,6 +1177,36 @@
 	background-color: var(--pb-card-bg);
 }
 
+/* The Members settings preference filters cards, leaving the navigator tree untouched. */
+/* An explicitly selected archived member remains available for Restore. */
+.member-scroll-list.hide-archived-members .member-card.is-archived:not(.is-selected-member-card) {
+	display: none;
+}
+
+/* Archived status remains separate from the visibility and member color controls. */
+.member-card.is-archived,
+.member-card.is-archived > .member-summary,
+.member-card.is-archived > .member-body {
+	background-color: color-mix(in srgb, var(--pb-card-bg) 91%, var(--pb-danger));
+}
+
+.member-card .member-archive-indicator {
+	color: var(--pb-danger);
+	font-size: 0.75rem;
+	line-height: 1.1;
+}
+
+.member-card .member-archive-indicator[hidden] {
+	display: none;
+}
+
+/* Disabled archive controls remain visible; card navigation and Restore stay usable. */
+.member-card.is-archived button:disabled,
+.member-card.is-archived .member-color-swatch[aria-disabled="true"] {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
 /* Icons used by member profile actions */
 
 .member-toggle-icon {
@@ -1357,74 +1435,6 @@
 	outline-offset: 2px;
 }
 
-.member-delete-dialog .member-settings-danger-zone {
-	padding: 4px;
-}
-
-.member-delete-dialog .member-settings-danger-heading {
-	margin-bottom: 8px;
-	padding-bottom: 5px;
-}
-
-.member-delete-dialog .member-settings-delete-row {
-	grid-template-columns: max-content minmax(0, 1fr);
-	gap: 8px 20px;
-	font-size: 13px;
-}
-
-.member-delete-dialog .member-settings-delete-confirmation {
-	gap: 5px;
-}
-
-.member-delete-dialog .member-settings-delete-controls {
-	gap: 10px;
-}
-
-.member-delete-dialog .member-settings-delete-input {
-	box-sizing: border-box;
-	height: 36px;
-	padding: 5px 7px;
-	border-radius: 6px;
-}
-
-.member-delete-dialog .member-settings-delete-apply,
-.member-delete-dialog .member-settings-delete-apply:hover,
-.member-delete-dialog .member-settings-delete-apply:active {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 88px;
-	height: 42px;
-	padding: 0 16px;
-	border: 1px solid var(--pb-button-bg);
-	border-radius: 12px;
-	background: var(--pb-button-bg);
-	color: var(--pb-button-text);
-	font-size: 12px;
-	font-weight: 400;
-}
-
-.member-delete-dialog .member-settings-delete-apply:disabled {
-	opacity: 0.5;
-}
-
-.member-delete-dialog .member-settings-delete-apply:hover:enabled {
-	filter: brightness(0.95);
-}
-
-.member-delete-dialog-close:focus-visible,
-.member-tree-settings-dialog-close:focus-visible,
-.member-delete-dialog .member-settings-delete-apply:focus-visible {
-	outline: 2px solid var(--pb-focus);
-	outline-offset: 2px;
-}
-
-@media (max-width: 400px) {
-	.member-delete-dialog .member-settings-delete-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
 .member-settings-danger-zone {
 	padding: 0.2rem 0;
 }
@@ -1439,55 +1449,96 @@
 	letter-spacing: 0.06em;
 }
 
-.member-settings-delete-row {
-	display: grid;
-	grid-template-columns: 8rem minmax(0, 22rem);
-	gap: 0.75rem 1.5rem;
-	align-items: start;
-	font-size: 0.8125rem;
-}
-
-.member-settings-delete-label {
+.member-card .member-settings-delete-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 148px;
+	min-height: 36px;
+	margin: 1.75rem 0 0 0.3rem;
+	padding: 0 1rem;
+	border: 1px solid #e01825;
+	border-radius: 999px;
+	background: #e01825;
+	color: #fff;
+	font: inherit;
 	font-weight: 600;
+	cursor: pointer;
 }
 
-.member-settings-delete-confirmation {
+.member-card .member-settings-delete-button:hover:enabled {
+	filter: brightness(0.94);
+}
+
+.member-card .member-settings-delete-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.member-delete-dialog .member-settings-delete-confirmation {
 	display: grid;
-	gap: 0.5rem;
+	gap: 8px;
 	min-width: 0;
+	padding: 4px;
 }
 
-.member-settings-delete-controls {
+.member-delete-dialog .member-settings-delete-controls {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) max-content;
-	gap: 0.5rem;
+	gap: 10px;
 	align-items: center;
 }
 
-.member-settings-delete-input {
+.member-delete-dialog .member-settings-delete-input {
+	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
-	padding: 0.45rem 0.55rem;
+	height: 36px;
+	padding: 5px 7px;
 	border: 1px solid var(--pb-input-border);
-	border-radius: 0.45rem;
+	border-radius: 6px;
 	background: var(--pb-input-bg);
 	color: var(--pb-input-text);
 	font: inherit;
 }
 
-.member-settings-delete-input:focus-visible {
+.member-delete-dialog .member-settings-delete-apply,
+.member-delete-dialog .member-settings-delete-apply:hover,
+.member-delete-dialog .member-settings-delete-apply:active {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 88px;
+	height: 36px;
+	padding: 0 16px;
+	border: 1px solid var(--pb-button-bg);
+	border-radius: 12px;
+	background: var(--pb-button-bg);
+	color: var(--pb-button-text);
+	font-size: 12px;
+	font-weight: 400;
+}
+
+.member-delete-dialog .member-settings-delete-apply:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.member-delete-dialog .member-settings-delete-apply:hover:enabled {
+	filter: brightness(0.95);
+}
+
+.member-delete-dialog-close:focus-visible,
+.member-tree-settings-dialog-close:focus-visible,
+.member-card .member-settings-delete-button:focus-visible,
+.member-delete-dialog .member-settings-delete-input:focus-visible,
+.member-delete-dialog .member-settings-delete-apply:focus-visible {
 	outline: 2px solid var(--pb-focus);
 	outline-offset: 2px;
 }
 
-.member-settings-delete-apply {
-	padding: 0.45rem 0.85rem;
-	font: inherit;
-}
-
-.member-settings-delete-apply:disabled {
-	opacity: 0.45;
-	cursor: not-allowed;
+.member-delete-dialog .member-form-status:empty {
+	display: none;
 }
 
 .member-profile-footer {
@@ -1560,7 +1611,13 @@
 
 .member-card .member-profile-field-row:has(.pb-control-modified) .member-profile-field-label,
 .member-card .member-profile-color-row:has(.pb-control-modified) > .member-profile-field-label,
-.member-card .member-header-menu.pb-control-modified .member-header-menu-heading {
+.member-card .member-header-menu.pb-control-modified .member-header-menu-heading,
+.member-add-object-dialog .member-object-label.is-anchor-field-dirty,
+.member-add-object-dialog .member-policy-control.is-anchor-field-dirty .member-header-menu-heading,
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-profile-field .settings-demo-profile-field-label.is-profile-field-dirty,
+.account-profile-form .account-profile-field .account-profile-field-label.is-profile-field-dirty,
+.settings-demo-dialog[data-demo-kind="account"] .settings-demo-avatar-change.is-profile-field-dirty,
+.account-profile-form .account-profile-avatar-change.is-profile-field-dirty {
 	color: #dc2626;
 }
 
@@ -1931,7 +1988,9 @@
 	min-height: 2.75rem;
 }
 
-.member-add-dialog .member-add-dialog-save {
+.member-add-dialog .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-save,
+.account-profile-actions .member-add-dialog-save {
 	min-width: 5.5rem;
 	border: 1px solid var(--pb-accent);
 	border-radius: 0.7rem;
@@ -1939,13 +1998,20 @@
 	color: var(--pb-button-text);
 }
 
-.member-add-dialog .member-add-dialog-save:disabled {
+.member-add-dialog .member-add-dialog-save:disabled,
+.settings-demo-profile-actions .member-add-dialog-save:disabled,
+.account-profile-actions .member-add-dialog-save:disabled,
+.account-settings-preference-actions .member-add-dialog-save:disabled,
+.settings-demo-profile-actions .member-add-dialog-cancel:disabled,
+.account-profile-actions .member-add-dialog-cancel:disabled {
 	opacity: 0.45;
 	cursor: not-allowed;
 }
 
 .member-add-dialog .member-add-dialog-cancel,
-.member-add-dialog .member-add-dialog-close {
+.member-add-dialog .member-add-dialog-close,
+.settings-demo-profile-actions .member-add-dialog-cancel,
+.account-profile-actions .member-add-dialog-cancel {
 	border: 1px solid var(--pb-accent-35);
 	border-radius: 0.7rem;
 	background: var(--pb-fill-subtle);
@@ -3149,10 +3215,6 @@
 		flex-wrap: nowrap;
 	}
 
-	.member-settings-delete-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
 	.member-profile-footer .member-profile-action-row {
 		display: grid;
 		grid-template-columns: max-content max-content;
@@ -3947,7 +4009,7 @@
 	white-space: nowrap;
 }
 
-/* Add System, Group and Place: shared anchor creation layout. */
+/* Add and Edit System, Group and Place: shared anchor dialog layout. */
 .member-add-dialog.member-add-object-dialog {
 	box-sizing: border-box;
 	width: 733px;
@@ -4024,7 +4086,8 @@
 .member-add-object-dialog .member-header-menu-note { font-size: 12px; }
 .member-add-object-dialog .member-header-menu .member-sharing-chevron { transform: none; }
 .member-add-object-dialog .member-header-menu .member-sharing-chevron.is-open { transform: rotate(90deg); }
-.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: 28px; }
+.member-add-object-dialog .member-policy-hint { margin: 0; font-size: 12px; min-height: var(--pb-anchor-policy-hint-height, 28px); }
+.member-add-object-dialog[data-anchor-edit] { --pb-anchor-policy-hint-height: 12px; }
 .member-add-object-dialog .member-object-field { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .member-add-object-dialog .member-object-label { font-weight: 600; line-height: 17px; }
 .member-add-object-dialog .member-object-field-heading { display: flex; align-items: center; gap: 6px; }
@@ -4052,11 +4115,36 @@
 .member-add-object-dialog .member-object-description .member-add-dialog-pencil { width: 22px; min-width: 22px; height: 22px; }
 .member-add-object-dialog .member-object-field input { max-width: 257px; }
 .member-add-object-dialog .member-object-field textarea { min-height: 90px; }
-.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; }
+.member-add-object-dialog .member-object-color-field { gap: 2px; }
+.member-add-object-dialog .member-object-color-field .member-header-menu-note { margin: 0; }
+.member-add-object-dialog .member-object-color-input {
+	appearance: none;
+	width: 70px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	cursor: pointer;
+}
+.member-add-object-dialog .member-object-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+.member-add-object-dialog .member-object-color-input::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.member-add-object-dialog .member-object-color-input::-moz-color-swatch { border: 0; border-radius: 5px; }
+.member-add-object-dialog .member-add-dialog-actions { margin: 14px 0 0; padding: 0; gap: 10px; justify-content: flex-start; align-items: center; }
+.member-add-object-dialog .member-add-dialog-actions > .member-card-unsaved-indicator { margin-inline-start: auto; }
 .member-add-object-dialog .member-add-dialog-save,
-.member-add-object-dialog .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
-.member-add-object-dialog .member-add-dialog-save { min-width: 88px; }
-.member-add-object-dialog .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
+.member-add-object-dialog .member-add-dialog-cancel,
+.settings-demo-profile-actions .member-add-dialog-save,
+.account-profile-actions .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-cancel,
+.account-profile-actions .member-add-dialog-cancel { height: 42px; min-height: 42px; font: inherit; font-size: 12px; }
+.member-add-object-dialog .member-add-dialog-save,
+.settings-demo-profile-actions .member-add-dialog-save,
+.account-profile-actions .member-add-dialog-save { min-width: 88px; }
+.member-add-object-dialog .member-add-dialog-cancel,
+.settings-demo-profile-actions .member-add-dialog-cancel,
+.account-profile-actions .member-add-dialog-cancel { min-width: 70px; background: var(--pb-card-control-bg); }
 .member-add-object-dialog .member-add-dialog-status { margin: 6px 0 0; }
 .member-add-object-dialog .member-add-dialog-status:empty { display: none; }
 
@@ -4065,4 +4153,3 @@
 	.member-add-object-dialog .member-add-dialog-tree { flex-basis: 215px; height: 215px; min-height: 215px; max-height: 215px; }
 	.member-add-object-dialog .member-add-dialog-policy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
