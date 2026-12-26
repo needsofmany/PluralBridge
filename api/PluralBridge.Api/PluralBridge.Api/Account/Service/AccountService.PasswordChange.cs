@@ -3,7 +3,6 @@
 
 using Microsoft.Data.SqlClient;
 using PluralBridge.Api.Logging;
-using System.Text.RegularExpressions;
 
 namespace PluralBridge.Api.Account;
 
@@ -30,11 +29,8 @@ public sealed partial class AccountService
 			cancellationToken);
 
 		// Empty actor id means the caller never resolved to an authenticated account.
-		var newPasswordAccepted = AccountText.HasText(request.NewPassword)
-			&& request.NewPassword.Length >= 12
-			&& Regex.IsMatch(request.NewPassword, "[A-Z]")
-			&& Regex.IsMatch(request.NewPassword, "[0-9]")
-			&& Regex.IsMatch(request.NewPassword, @"[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]");
+		// Registration and authenticated password changes use one password policy.
+		var newPasswordAccepted = AccountRegistrationPassword.IsAccepted(request.NewPassword);
 		if (actorAccountId == Guid.Empty
 			|| !AccountText.HasText(request.CurrentPassword)
 			|| !newPasswordAccepted)
@@ -52,7 +48,7 @@ public sealed partial class AccountService
 			return AccountServiceResult<AccountOperationResponse>.Rejected(
 				AccountReasonCodes.ValidationFailed,
 				actorAccountId != Guid.Empty && AccountText.HasText(request.CurrentPassword) && !newPasswordAccepted
-					? "Your new password must contain at least 12 characters, one uppercase letter, one number, and one special character (e.g., !, @, #, $)."
+					? $"Your new password must contain at least {AccountRegistrationPassword.MinimumLength} characters, one number, one special character, and no leading or trailing whitespace."
 					: Globals.accountPasswordChangeCouldNotBeCompleted);
 		}
 

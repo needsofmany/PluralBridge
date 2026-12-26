@@ -230,10 +230,54 @@
     outline: 2px solid var(--pb-focus, var(--pb-accent));
     outline-offset: 1px;
 }
-.account-authentication-form .account-authentication-password-hint {
-    margin: 8px 0;
-    color: var(--pb-text-muted);
+.account-authentication-form .account-authentication-password-rules {
+    margin-top: 4px;
+    font-weight: 400;
+}
+.account-authentication-form .account-authentication-password-rules-title {
+    margin: 0 0 4px;
+    color: var(--pb-text);
+    font-size: 13px;
+}
+.account-authentication-form .account-authentication-password-rules ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.account-authentication-form .account-authentication-password-rules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    color: var(--pb-text);
+    font-size: 13px;
+    line-height: 1.3;
+}
+.account-authentication-form .account-authentication-password-rules li.is-met {
+    background: var(--pb-success-bg);
+    color: var(--pb-success);
+}
+.account-authentication-form .account-authentication-password-rule-mark {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    border: 1px solid var(--pb-border);
+    border-radius: 3px;
+    display: grid;
+    place-items: center;
+}
+.account-authentication-form .account-authentication-password-rules li.is-met .account-authentication-password-rule-mark {
+    border-color: var(--pb-success);
+    color: var(--pb-success);
+}
+.account-authentication-form .account-authentication-password-rules li.is-met .account-authentication-password-rule-mark::before {
+    content: "\2713";
     font-size: 12px;
+    line-height: 1;
 }
 .account-authentication-form .account-authentication-password-actions {
     display: flex;
