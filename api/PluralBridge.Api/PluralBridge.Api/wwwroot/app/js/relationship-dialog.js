@@ -26,17 +26,11 @@ window.PluralBridge.relationshipDialog = (function () {
         return node;
     }
 
-    function present(host, opener, sourcePathKey) {
+    function present(host, opener) {
         const snapshot = host.readMapSnapshot();
         const rows = snapshot.rows || [];
         const accountId = snapshot.accountId || host.currentAccountId();
-        const initialPathKey = sourcePathKey || snapshot.selectedMemberPathKey || snapshot.selectedPathKey;
-        const selected = rows.find(row => row.pathKey === initialPathKey);
-        // A context-menu request must open for that occurrence, never silently fall back to another.
-        if (sourcePathKey && !isEndpoint(selected)) {
-            window.alert("The selected relationship source is no longer available. Reload the map.");
-            return;
-        }
+        const selected = rows.find(row => row.pathKey === snapshot.selectedPathKey);
         const initialSource = isEndpoint(selected) ? selected : host.containingAnchor(snapshot);
         const state = {
             tab: "myself", source: isEndpoint(initialSource) ? initialSource : null,

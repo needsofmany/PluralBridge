@@ -1,7 +1,6 @@
 /* Shared theme tokens. Dark is the default. Light is selected on the document root. */
 
-:root,
-.settings-demo-dialog[data-demo-theme] {
+:root {
 	color-scheme: dark;
 	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	--pb-bg: #101418;
@@ -68,8 +67,7 @@
 	);
 }
 
-:root[data-theme="light"],
-.settings-demo-dialog[data-demo-theme="light"] {
+:root[data-theme="light"] {
 	color-scheme: light;
 	--pb-bg: #f4f7fb;
 	--pb-bg-highlight: #d5e4f6;

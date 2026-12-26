@@ -75,7 +75,7 @@ public sealed class AccountRegisterRouteTests
 				configuration.AddInMemoryCollection(new Dictionary<string, string?>
 				{
 					["AccountCodeDelivery:Provider"] = "Disabled",
-					["ConnectionStrings:PluralBridgeAlpha"] =
+					["ConnectionStrings:PluralBridgeChap2SafeSpine"] =
 						"Server=203.0.113.10,1433;Database=PluralBridgeIsolatedRoute;User ID=isolated;Password=isolated;Connect Timeout=1;Encrypt=False"
 				});
 			});

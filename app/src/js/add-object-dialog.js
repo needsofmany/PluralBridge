@@ -70,7 +70,6 @@ window.PluralBridge.addObjectDialog = (function () {
 
         const dialog = element("dialog", "member-add-dialog member-add-object-dialog");
         dialog.setAttribute("data-add-mode", mode);
-        if (editing) dialog.setAttribute("data-anchor-edit", "");
         dialog.setAttribute("aria-labelledby", "member-add-overlay-title");
         host.setDialog(dialog);
         const form = element("form", "member-add-dialog-form");
@@ -105,12 +104,12 @@ window.PluralBridge.addObjectDialog = (function () {
         const visibilityMenu = host.createPolicyDropdown({
             layout: "section", heading: "Visible to:", note: "Who can see you.", label: "Visible to",
             choices: host.policyChoices("visibility", editing), getValue: () => visibilityChoice,
-            setValue(next) { visibilityChoice = editing ? next : next || "inherit"; visibilityOverridden = true; paintPolicy(); syncSave(); }
+            setValue(next) { visibilityChoice = editing ? next : next || "inherit"; visibilityOverridden = true; paintPolicy(); }
         });
         const permissionMenu = host.createPolicyDropdown({
             layout: "section", heading: "Permissions:", note: "What are you allowed to do.", label: "Permissions",
             choices: host.policyChoices("permission", editing), getValue: () => permissionChoice,
-            setValue(next) { permissionChoice = editing ? next : next || "inherit"; permissionOverridden = true; paintPolicy(); syncSave(); }
+            setValue(next) { permissionChoice = editing ? next : next || "inherit"; permissionOverridden = true; paintPolicy(); }
         });
         for (const [menu, hint] of [[visibilityMenu, visibilityHint], [permissionMenu, permissionHint]]) {
             const field = element("div", "member-add-dialog-policy-field");
@@ -221,14 +220,13 @@ window.PluralBridge.addObjectDialog = (function () {
                 input.focus();
             }
             listen(edit, "click", open);
-            listen(input, "blur", () => { read(); syncSave(); });
+            listen(input, "blur", read);
             listen(input, "keydown", event => {
                 if (event.key === "Escape" || (input === nameInput && event.key === "Enter" && !event.isComposing)) {
                     event.preventDefault();
                     event.stopPropagation();
                     if (event.key === "Escape") input.value = previous;
                     read();
-                    syncSave();
                     edit.focus();
                 }
             });
@@ -240,78 +238,22 @@ window.PluralBridge.addObjectDialog = (function () {
         listen(more, "click", () => { expandedDescription = !expandedDescription; updateMore(); });
         listen(window, "resize", updateMore);
         main.append(policyRow, nameField, descriptionField);
-        const colorField = element("div", "member-object-field member-object-color-field");
-        const colorLabel = element("label", "member-object-label", "Anchor Color:");
-        const colorNote = element("p", "member-header-menu-note", "Used to identify this anchor throughout the app.");
-        const colorInput = element("input", "member-object-color-input");
-        colorInput.id = "member-add-overlay-anchor-color";
-        colorInput.type = "color";
-        const storedColor = editing && typeof profile.color === "string" ? profile.color : null;
-        colorInput.value = storedColor && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(storedColor)
-            ? storedColor.slice(0, 7).toLowerCase() : "#397fb0";
-        colorLabel.htmlFor = colorInput.id;
-        const colorEdit = button("member-object-link", "Change color");
-        listen(colorEdit, "click", () => {
-            if (saving || accountChanged()) return;
-            if (typeof colorInput.showPicker === "function") colorInput.showPicker();
-            else colorInput.click();
-        });
-        colorField.append(colorLabel, colorNote, colorInput, colorEdit);
-        main.appendChild(colorField);
         layout.append(side, main);
 
         const actions = element("div", "member-add-dialog-actions");
         const save = button("member-add-dialog-save", "Save");
         save.type = "submit";
         const cancel = button("member-add-dialog-cancel", "Cancel");
-        const unsavedIndicator = element("span", "member-card-unsaved-indicator", "Unsaved changes");
-        unsavedIndicator.setAttribute("role", "status");
-        if (editing) actions.append(unsavedIndicator, cancel, save);
-        else actions.append(save, cancel);
-
-        // Compare every editable field against its value when the dialog opened.
-        // The color picker exposes RGB. An unchanged picker never overwrites the stored color.
-        function draftValues() {
-            return {
-                displayName: nameInput.value.trim(),
-                description: descriptionInput.value.trim(),
-                visibility: visibilityChoice,
-                permission: permissionChoice,
-                color: colorInput.value
-            };
-        }
-        const savedValues = editing ? Object.freeze(draftValues()) : null;
-        function dirtyFields() {
-            const draft = draftValues();
-            return Object.fromEntries(Object.keys(draft).map(key =>
-                [key, Boolean(savedValues && draft[key] !== savedValues[key])]));
-        }
-        function isDirty(changed = dirtyFields()) {
-            return Object.values(changed).some(Boolean);
-        }
-
+        actions.append(save, cancel);
         const status = host.createStatusMessage();
         status.classList.add("member-add-dialog-status");
         form.append(heading, layout, actions, status);
         dialog.appendChild(form);
         function syncSave() {
-            const changed = dirtyFields();
-            const dirty = isDirty(changed);
-            nameLabel.classList.toggle("is-anchor-field-dirty", changed.displayName);
-            descriptionLabel.classList.toggle("is-anchor-field-dirty", changed.description);
-            visibilityMenu.root.classList.toggle("is-anchor-field-dirty", changed.visibility);
-            permissionMenu.root.classList.toggle("is-anchor-field-dirty", changed.permission);
-            colorLabel.classList.toggle("is-anchor-field-dirty", changed.color);
-            unsavedIndicator.classList.toggle("is-visible", dirty);
-            save.disabled = saving || uncertain || !currentDestination()
-                || (editing && (!dirty || !nameInput.value.trim()));
+            save.disabled = editing || saving || uncertain || !currentDestination();
             close.disabled = cancel.disabled = saving;
             layout.inert = saving;
         }
-        listen(nameInput, "input", syncSave);
-        listen(descriptionInput, "input", syncSave);
-        listen(colorInput, "input", syncSave);
-        listen(colorInput, "change", syncSave);
         listen(expand, "click", () => {
             if (saving || accountChanged()) return;
             host.setTreeFullyOpen(expansion, !host.treeFullyOpen(expansion));
@@ -324,7 +266,7 @@ window.PluralBridge.addObjectDialog = (function () {
         signal.addEventListener("abort", () => { visibilityMenu.close(); permissionMenu.close(); }, { once: true });
         listen(form, "submit", async event => {
             event.preventDefault();
-            if (saving || uncertain || accountChanged() || (editing && !isDirty())) return;
+            if (editing || saving || uncertain || accountChanged()) return;
             const displayName = nameInput.value.trim();
             if (!displayName) {
                 status.textContent = "Name is required.";
@@ -348,20 +290,15 @@ window.PluralBridge.addObjectDialog = (function () {
             visibilityMenu.close();
             permissionMenu.close();
             try {
-                const saveRequest = {
+                const outcome = await host.createAnchor(mode, {
                     accountId: openedAccountId, rows: snapshot.rows,
                     displayName, description: descriptionInput.value.trim(),
                     visibility: visibilityChoice, permission: permissionChoice,
                     destination: { objectType: destination.objectType, objectId: destination.objectId,
                         pathKey: destination.pathKey, anchorName: destination.anchorName || "" }
-                };
-                const setColor = editing && dirtyFields().color;
-                const outcome = editing
-                    ? await host.saveAnchorEdit(mode, { ...saveRequest, anchor: selectedRow,
-                        setColor, color: setColor ? colorInput.value : null })
-                    : await host.createAnchor(mode, { ...saveRequest, color: colorInput.value });
+                });
                 if (!signal.aborted && !accountChanged()) {
-                    if (outcome?.created || outcome?.saved) {
+                    if (outcome?.created) {
                         host.closeDialog();
                         return;
                     }
@@ -382,7 +319,7 @@ window.PluralBridge.addObjectDialog = (function () {
         paintPolicy();
         syncSave();
         paintTree();
-
+        if (editing) status.textContent = "Saving anchor edits will be enabled in the next step.";
         document.body.appendChild(dialog);
         dialog.showModal();
         nameEdit.focus();

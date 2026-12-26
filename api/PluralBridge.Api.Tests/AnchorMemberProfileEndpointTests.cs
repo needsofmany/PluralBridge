@@ -170,15 +170,15 @@ public sealed class AnchorMemberProfileEndpointTests
 			ResultSet(
 				ProfileColumns(),
 				[
-					[firstId, "Ada", DBNull.Value, "Shore guide", "#336699", 1, "ONLY_YOU", "Only you", true, true],
-					[secondId, "Bea", "they/them", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false, false]
+					[firstId, "Ada", DBNull.Value, "Shore guide", "#336699", 1, "ONLY_YOU", "Only you", true],
+					[secondId, "Bea", "they/them", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false]
 				])
 		]);
 
 		Assert.NotNull(profiles);
 		Assert.Equal(
 			[
-				new AnchorMemberProfile(firstId, "Ada", null, "Shore guide", "#336699", 1, "ONLY_YOU", "Only you", true) { IsArchived = true },
+				new AnchorMemberProfile(firstId, "Ada", null, "Shore guide", "#336699", 1, "ONLY_YOU", "Only you", true),
 				new AnchorMemberProfile(secondId, "Bea", "they/them", null, null, null, null, null, false)
 			],
 			profiles);
@@ -274,7 +274,7 @@ public sealed class AnchorMemberProfileEndpointTests
 			ResultSet(
 				ProfileColumns(),
 				[
-					[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false]
+					[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value]
 				])
 		]);
 
@@ -296,7 +296,7 @@ public sealed class AnchorMemberProfileEndpointTests
 		var updatedAt = new DateTime(2026, 11, 13, 7, 1, 2, 100);
 		var bundle = AnchorMemberProfileReader.MapBundle(SixSets(
 			[
-				[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false, true]
+				[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false]
 			],
 			true,
 			[
@@ -315,10 +315,6 @@ public sealed class AnchorMemberProfileEndpointTests
 		Assert.True(bundle.BranchValid);
 		Assert.Equal("Ada", bundle.Profiles[0].DisplayName);
 		Assert.False(bundle.Profiles[0].IsFronting);
-		Assert.True(bundle.Profiles[0].IsArchived);
-		Assert.True(Assert.Single(AnchorMemberProfileMapper.Project(bundle, [memberId], includeAvatar: false)).IsArchived);
-		Assert.True(Assert.Single(AnchorMemberProfileMapper.ProjectWithOccurrenceDefaults(
-			bundle, [memberId], "inherit", null, "inherit", null)).IsArchived);
 		Assert.Null(bundle.Placements[0].VisibilityMode);
 		Assert.Null(bundle.Placements[0].PermissionMode);
 		Assert.True(bundle.Fronting[0].IsFronting);
@@ -355,7 +351,7 @@ public sealed class AnchorMemberProfileEndpointTests
 		var updatedAt = new DateTime(2026, 11, 13, 8, 0, 0, 0);
 		var bundle = AnchorMemberProfileReader.MapBundle(SixSets(
 			[
-				[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false, false]
+				[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false]
 			],
 			false,
 			[],
@@ -400,7 +396,7 @@ public sealed class AnchorMemberProfileEndpointTests
 		var exception = Assert.Throws<AnchorProfileContractException>(() =>
 			AnchorMemberProfileReader.MapBundle(SixSets(
 				[
-					[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false, false]
+					[memberId, "Ada", DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, false]
 				],
 				true,
 				[],
@@ -621,7 +617,7 @@ public sealed class AnchorMemberProfileEndpointTests
 	/// <summary>
 	/// Builds the six result sets in procedure order.
 	/// </summary>
-	/// <param name="profiles">Rows for the ten-column profile set.</param>
+	/// <param name="profiles">Rows for the nine-column profile set.</param>
 	/// <param name="branchValid">The single BranchValid bit.</param>
 	/// <param name="anchors">Branch anchor rows. An empty array is a valid empty set.</param>
 	/// <param name="placements">Placement rows. An empty array does not remove the later sets.</param>
@@ -684,7 +680,7 @@ public sealed class AnchorMemberProfileEndpointTests
 	}
 
 	/// <summary>
-	/// Returns the ten profile columns in procedure order.
+	/// Returns the nine profile columns in procedure order.
 	/// </summary>
 	/// <returns>Member identity, text, color, visibility, and the required fronting bit.</returns>
 	private static string[][] ProfileColumns()
@@ -699,8 +695,7 @@ public sealed class AnchorMemberProfileEndpointTests
 			["VisibilityTypeId", "int"],
 			["VisibilityTypeCode", "nvarchar"],
 			["VisibilityTypeName", "nvarchar"],
-			["IsFronting", "bit"],
-			["IsArchived", "bit"]
+			["IsFronting", "bit"]
 		];
 	}
 

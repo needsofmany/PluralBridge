@@ -32,19 +32,19 @@ BEGIN
     -- SystemId ownership, parent changes, relationship or member reads.
     ;WITH AnchorProfile AS
     (
-        SELECT SystemId AS AnchorId, SystemName AS DisplayName, Description, Color COLLATE DATABASE_DEFAULT AS Color
+        SELECT SystemId AS AnchorId, SystemName AS DisplayName, Description
         FROM dbo.pb_systems WHERE @AnchorType=N'system' AND SystemId=@AnchorId
         UNION ALL
-        SELECT GroupId, GroupName, GroupDesc, Color COLLATE DATABASE_DEFAULT
+        SELECT GroupId, GroupName, GroupDesc
         FROM dbo.pb_groups WHERE @AnchorType=N'group' AND GroupId=@AnchorId
         UNION ALL
-        SELECT PlaceId, PlaceName, Description, Color COLLATE DATABASE_DEFAULT
+        SELECT PlaceId, PlaceName, Description
         FROM dbo.pb_places WHERE @AnchorType=N'place' AND PlaceId=@AnchorId
     )
     SELECT @AnchorType AS AnchorType,a.AnchorId,a.DisplayName,a.Description,
            @ParentType AS ParentType,@ParentId AS ParentId,
            CONVERT(bit,CASE WHEN p.AnchorVisibilityPermissionId IS NULL THEN 0 ELSE 1 END) AS HasStoredPolicy,
-           p.VisibilityMode,p.VisibilityTypeId,p.PermissionMode,p.PermissionCode,a.Color
+           p.VisibilityMode,p.VisibilityTypeId,p.PermissionMode,p.PermissionCode
     FROM AnchorProfile a
     LEFT JOIN dbo.pb_anchor_visibility_permissions p ON p.AccountId=@AccountId AND
        ((@AnchorType=N'system' AND p.SystemId=a.AnchorId)
@@ -67,3 +67,4 @@ BEGIN
     );
 END;
 GO
+

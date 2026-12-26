@@ -36,21 +36,21 @@ internal static class MemberWriteAuditWriter
 		await using var command = connection.CreateCommand();
 
 		command.CommandText = @"
-INSERT INTO dbo.pb_account_audit_events
+INSERT INTO dbo.pb_member_write_audit
 (
-    ActorAccountId, TargetAccountId,
-    EventName, Outcome, ReasonCode,
-    CorrelationId, Source,
-    ObjectType, ObjectId,
-    AnchorObjectType, AnchorObjectId
+    AccountId,
+    AnchorObjectType, AnchorObjectId,
+    MemberId,
+    Operation,
+    RequestTraceId
 )
 VALUES
 (
-    @AccountId, @AccountId,
-    @Operation, N'succeeded', N'none',
-    COALESCE(NULLIF(@RequestTraceId, N''), CONVERT(nvarchar(36), NEWID())), N'api',
-    N'member', CONVERT(nvarchar(36), @MemberId),
-    N'system', CONVERT(nvarchar(36), @SystemId)
+    @AccountId,
+    N'system', CONVERT(nvarchar(36), @SystemId),
+    @MemberId,
+    @Operation,
+    @RequestTraceId
 );";
 
 		AddGuidParameter(command, "@SystemId", input.SystemId);

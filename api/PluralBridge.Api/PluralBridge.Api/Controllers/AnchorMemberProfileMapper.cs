@@ -42,10 +42,7 @@ internal sealed record AnchorMemberCard(
 	int? ResolvedVisibilityTypeId,
 	string ResolvedPermissionMode,
 	string? ResolvedPermissionCode,
-	string? AvatarUrl)
-{
-	public bool IsArchived { get; init; }
-}
+	string? AvatarUrl);
 
 /// <summary>
 /// Maps a profile bundle to card rows. Placement stays on the anchor. Fronting and profile text stay on the member.
@@ -200,7 +197,7 @@ internal static class AnchorMemberProfileMapper
 				visibility.ResolvedTypeId,
 				permission.ResolvedMode,
 				permission.ResolvedCode,
-				null) { IsArchived = profile.IsArchived });
+				null));
 		}
 
 		return cards;
@@ -296,6 +293,6 @@ internal static class AnchorMemberProfileMapper
 			resolved.VisibilityTypeId,
 			resolved.PermissionMode,
 			resolved.PermissionCode,
-			includeAvatar ? avatarUrl : null) { IsArchived = profile.IsArchived };
+			includeAvatar ? avatarUrl : null);
 	}
 }
