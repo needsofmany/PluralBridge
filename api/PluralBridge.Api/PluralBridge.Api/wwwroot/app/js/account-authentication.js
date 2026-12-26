@@ -140,18 +140,48 @@ window.PluralBridge.accountAuthentication = (function () {
             const current = passwordField("Current password", "currentPassword", "current-password");
             const next = passwordField("New password", "newPassword", "new-password");
             const confirm = passwordField("Confirm new password", "confirmNewPassword", "new-password");
-            next.minLength = 12;
-            confirm.minLength = 12;
-            const passwordRequirements = "Your new password must contain at least 12 characters, one uppercase letter, one number, and one special character (e.g., !, @, #, $).";
-            const hint = createElement("p", "account-authentication-password-hint",
-                passwordRequirements);
+            // Match the existing Create account password checklist and the API's shared policy.
+            const minimumPasswordLength = 8;
+            next.minLength = minimumPasswordLength;
+            confirm.minLength = minimumPasswordLength;
+            const passwordRequirements = "Your new password must contain at least " + minimumPasswordLength +
+                " characters, one number, one special character, and no leading or trailing whitespace.";
+            const rules = [
+                { label: minimumPasswordLength + " characters", test: value => value.length >= minimumPasswordLength },
+                { label: "1 number", test: value => /\d/.test(value) },
+                { label: "1 special character e.g., $, !, @, %, &", test: value => /[^A-Za-z0-9\s]/.test(value) },
+                { label: "No leading or trailing whitespace", test: value => value.length > 0 && value === value.trim() }
+            ];
+            const checklist = createElement("div", "account-authentication-password-rules");
+            checklist.id = "account-authentication-password-rules";
+            checklist.append(createElement("p", "account-authentication-password-rules-title",
+                "Try a password that contains at least:"));
+            const ruleList = createElement("ul", "");
+            rules.forEach(function (rule) {
+                const item = createElement("li", "");
+                const mark = createElement("span", "account-authentication-password-rule-mark");
+                mark.setAttribute("aria-hidden", "true");
+                item.append(mark, createElement("span", "", rule.label));
+                rule.item = item;
+                ruleList.append(item);
+            });
+            checklist.append(ruleList);
+            next.closest(".account-authentication-password-field").append(checklist);
+            next.setAttribute("aria-describedby", checklist.id);
+            function refreshPasswordRules() {
+                rules.forEach(function (rule) {
+                    const met = rule.test(next.value);
+                    rule.item.classList.toggle("is-met", met);
+                    rule.item.setAttribute("aria-label", rule.label + (met ? ": met" : ": not met"));
+                });
+            }
             const actions = createElement("div", "member-add-dialog-actions account-authentication-password-actions");
             const cancel = createElement("button", "member-add-dialog-cancel", "Cancel");
             const save = createElement("button", "member-add-dialog-save", "Change password");
             cancel.type = "button";
             save.type = "submit";
             actions.append(cancel, save);
-            form.append(fields, hint, actions);
+            form.append(fields, actions);
             login.insertBefore(form, status);
             let saving = false;
             let retryAllowed = true;
@@ -159,6 +189,7 @@ window.PluralBridge.accountAuthentication = (function () {
             function resetPasswords() {
                 form.reset();
                 passwordControls.forEach(function (control) { control.hide(); });
+                refreshPasswordRules();
             }
 
             function sync() {
@@ -182,6 +213,7 @@ window.PluralBridge.accountAuthentication = (function () {
                 close();
             });
             form.addEventListener("input", function () {
+                refreshPasswordRules();
                 if (retryAllowed) {
                     if (confirm.value && next.value !== confirm.value) {
                         showStatus("The new passwords do not match.", true);
@@ -198,8 +230,7 @@ window.PluralBridge.accountAuthentication = (function () {
                     current.focus();
                     return;
                 }
-                if (next.value.length < 12 || !/[A-Z]/.test(next.value) ||
-                    !/[0-9]/.test(next.value) || !/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/.test(next.value)) {
+                if (!rules.every(function (rule) { return rule.test(next.value); })) {
                     showStatus(passwordRequirements, true);
                     next.focus();
                     return;
@@ -264,6 +295,7 @@ window.PluralBridge.accountAuthentication = (function () {
                 event.preventDefault();
                 void submitPasswordChange();
             });
+            refreshPasswordRules();
             sync();
             current.focus();
         });
