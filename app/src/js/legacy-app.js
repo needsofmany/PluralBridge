@@ -3230,6 +3230,8 @@ document.addEventListener("click", function (event) {
         releaseCurrentMembersView();
 
         const placeholderRoute = placeholderButton.dataset.shellPlaceholder || "";
+        // The shell owns this sample-only route; release the previous Members view above.
+        if (placeholderRoute === "fronting-demo") return;
         const accountScreens =
             window.PluralBridge && window.PluralBridge.accountScreens
                 ? window.PluralBridge.accountScreens

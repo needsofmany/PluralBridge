@@ -203,6 +203,11 @@ window.PluralBridge.shell = (function () {
 
     function tryRenderExternalScreen(route) {
 
+        if (route === "fronting-demo") {
+            window.PluralBridge.frontingDemo.render();
+            return true;
+        }
+
         const accountScreens =
             window.PluralBridge && window.PluralBridge.accountScreens
                 ? window.PluralBridge.accountScreens
