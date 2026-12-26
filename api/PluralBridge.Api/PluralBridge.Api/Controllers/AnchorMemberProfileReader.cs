@@ -82,7 +82,10 @@ internal sealed record AnchorMemberProfile(
 	int? VisibilityTypeId,
 	string? VisibilityTypeCode,
 	string? VisibilityTypeName,
-	bool IsFronting);
+	bool IsFronting)
+{
+	public bool IsArchived { get; init; }
+}
 
 /// <summary>
 /// One raw procedure result set: column names and SQL type names, plus the unread cell values.
@@ -103,7 +106,7 @@ internal readonly record struct AnchorMemberProfileColumn(string Name, string Sq
 /// Reads and checks the anchor member profile procedure.
 /// </summary>
 /// <remarks>
-/// The procedure returns one set when @BranchJson is omitted. Map accepts only that nine-column set.
+/// The procedure returns one set when @BranchJson is omitted. Map accepts only that ten-column set.
 /// The API always passes @BranchJson, so MapBundle requires all six sets and does not treat a shorter result as success.
 /// </remarks>
 internal static class AnchorMemberProfileReader
@@ -173,7 +176,8 @@ internal static class AnchorMemberProfileReader
 		new("VisibilityTypeId", "int"),
 		new("VisibilityTypeCode", "nvarchar"),
 		new("VisibilityTypeName", "nvarchar"),
-		new("IsFronting", "bit")
+		new("IsFronting", "bit"),
+		new("IsArchived", "bit")
 	];
 
 	private static readonly AnchorMemberProfileColumn[] BranchValidColumns =
@@ -313,7 +317,7 @@ internal static class AnchorMemberProfileReader
 			}
 		}
 
-		// Profile rows use the strict nine-column map. A mismatch fails the whole bundle.
+		// Profile rows use the strict ten-column map. A mismatch fails the whole bundle.
 		var profiles = Time(0, () => Map([resultSets[0]]));
 		var branchColumns = Time(1, () => ColumnsMatch(resultSets[1], BranchValidColumns));
 		var anchorColumns = Time(2, () => ColumnsMatch(resultSets[2], BranchAnchorColumns));
@@ -447,7 +451,7 @@ internal static class AnchorMemberProfileReader
 	}
 
 	/// <summary>
-	/// Maps the single nine-column profile set used when the branch parameter is absent from the procedure.
+	/// Maps the single ten-column profile set used when the branch parameter is absent from the procedure.
 	/// </summary>
 	/// <param name="resultSets">Exactly one set whose columns match the profile contract, in order.</param>
 	/// <returns>The profiles in row order, including repeated member IDs. Null when the set count, columns, or any row does not match. Null is a contract failure, not an empty anchor.</returns>
@@ -503,7 +507,7 @@ internal static class AnchorMemberProfileReader
 	}
 
 	/// <summary>
-	/// Reads one nine-column profile row. A null fronting bit fails the row.
+	/// Reads one ten-column profile row. A null fronting or archive bit fails the row.
 	/// </summary>
 	/// <param name="row">Cells in profile column order. DBNull is accepted for the nullable text and visibility columns.</param>
 	/// <param name="profile">The profile when the method returns true. Unset when it returns false.</param>
@@ -521,7 +525,8 @@ internal static class AnchorMemberProfileReader
 			&& TryOptionalInt(row[5], out var visibilityTypeId)
 			&& TryOptionalText(row[6], out var visibilityTypeCode)
 			&& TryOptionalText(row[7], out var visibilityTypeName)
-			&& TryRequiredBool(row[8], out var isFronting))
+			&& TryRequiredBool(row[8], out var isFronting)
+			&& TryRequiredBool(row[9], out var isArchived))
 		{
 			profile = new AnchorMemberProfile(
 				memberId,
@@ -532,7 +537,7 @@ internal static class AnchorMemberProfileReader
 				visibilityTypeId,
 				visibilityTypeCode,
 				visibilityTypeName,
-				isFronting);
+				isFronting) { IsArchived = isArchived };
 			return true;
 		}
 

@@ -33,7 +33,7 @@ public sealed class AnchorEditReadTests
             if (Rejection is int status) throw new AnchorEditReadException(status,"Rejected");
             Assert.True(AnchorEditReadValidation.TryGetParent(request,out var parent));
             return Task.FromResult(new AnchorEditProfile(request.AnchorType!,request.AnchorId,"Saved name",
-                "Saved description",parent.ObjectType,parent.ObjectId,true,"explicit",2,"inherit",null));
+                "Saved description",parent.ObjectType,parent.ObjectId,true,"explicit",2,"inherit",null,"#12345678"));
         }
     }
 
@@ -69,7 +69,7 @@ public sealed class AnchorEditReadTests
         Assert.Equal(request,gateway.Seen);
         var profile=await response.Content.ReadFromJsonAsync<AnchorEditProfile>();
         Assert.Equal(new AnchorEditProfile(type,Anchor,"Saved name","Saved description",parent,parent=="account"?Account:Parent,
-            true,"explicit",2,"inherit",null),profile);
+            true,"explicit",2,"inherit",null,"#12345678"),profile);
     }
 
     [Fact]

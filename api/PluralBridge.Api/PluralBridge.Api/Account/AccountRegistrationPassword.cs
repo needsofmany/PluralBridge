@@ -4,16 +4,16 @@
 namespace PluralBridge.Api.Account;
 
 /// <summary>
-/// Password rules shown on the Create account page.
+/// Shared password rules for account registration and authenticated password changes.
 /// The submitted password is compared as-is. This check does not trim it.
-/// Sign-in, password reset, and password change do not use these rules.
+/// Sign-in and password reset retain their existing rules.
 /// </summary>
 internal static class AccountRegistrationPassword
 {
 	internal const int MinimumLength = 8;
 
 	/// <summary>
-	/// A registration password needs 8 characters, one ASCII digit, one special character, and no leading or trailing whitespace.
+	/// A new password needs 8 characters, one ASCII digit, one special character, and no leading or trailing whitespace.
 	/// A special character is any character that is not an ASCII letter, ASCII digit, or whitespace, matching the page checklist.
 	/// </summary>
 	internal static bool IsAccepted(string? password)

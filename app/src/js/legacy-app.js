@@ -1,4 +1,4 @@
-﻿const apiBaseUrl = "";
+const apiBaseUrl = "";
 
 /**
  * Writes one legacy URL when log-urls is enabled.
@@ -31,7 +31,7 @@ const sessionStatus = document.getElementById("sessionStatus");
 
 const endpointBuilders = {
   me: async function() {
-    return "/api/me";
+    return "/api/me/session";
   },
   sourceSystems: async function() {
     return "/api/source-systems";
@@ -536,7 +536,7 @@ function createAppPage(titleText) {
 /**
  * Shows the Session screen from the current account payload.
  * The screen module paints the page. This function stays so the contract route can call it.
- * @param {object} payload The /api/me payload.
+ * @param {object} payload The /api/me/session payload.
  * @returns {void}
  */
 function renderMe(payload) {
@@ -1838,8 +1838,22 @@ function releaseMembersTreeDismiss() {
 }
 
 /** Creates the Members toolbar gear and its GUI-only Settings dialog. */
-function createMembersSettingsButton() {
+// A browser display preference; the archive flags themselves remain server-owned.
+const showArchivedMembersKey = "pb.members.showArchivedMembers";
+let showArchivedMembers = false;
+try {
+    showArchivedMembers = window.localStorage.getItem(showArchivedMembersKey) === "true";
+} catch (error) {
+    // Keep the default when storage is unavailable.
+}
+
+function applyArchivedMemberVisibility(memberList) {
+    memberList.classList.toggle("hide-archived-members", !showArchivedMembers);
+}
+
+function createMembersSettingsButton(memberList, visibilityChanged) {
     let settingsDialog = null;
+    let checkbox = null;
     const settingsButton = document.createElement("button");
     settingsButton.type = "button";
     settingsButton.className = "member-toolbar-settings";
@@ -1887,11 +1901,19 @@ function createMembersSettingsButton() {
             setting.className = "member-tree-settings-option";
             const text = document.createElement("span");
             text.textContent = "Show archived members in members list";
-            const checkbox = document.createElement("input");
+            checkbox = document.createElement("input");
             checkbox.type = "checkbox";
-            checkbox.checked = false;
             checkbox.autofocus = true;
-            // GUI-only preference control; list filtering and persistence come later.
+            checkbox.addEventListener("change", function () {
+                showArchivedMembers = checkbox.checked;
+                try {
+                    window.localStorage.setItem(showArchivedMembersKey, String(showArchivedMembers));
+                } catch (error) {
+                    // The current display preference still applies.
+                }
+                applyArchivedMemberVisibility(memberList);
+                if (typeof visibilityChanged === "function") visibilityChanged();
+            });
             setting.appendChild(text);
             setting.appendChild(checkbox);
             settingsDialog.appendChild(dialogHeader);
@@ -1902,6 +1924,7 @@ function createMembersSettingsButton() {
             // The toolbar owns this dialog independently of tree visibility.
             settingsButton.closest(".member-toolbar").appendChild(settingsDialog);
         }
+        checkbox.checked = showArchivedMembers;
         if (!settingsDialog.open) settingsDialog.showModal();
     });
     return settingsButton;
@@ -2217,6 +2240,7 @@ function createMembersScreenFrame() {
 
     const memberScrollList = document.createElement("div");
     memberScrollList.className = "member-scroll-list";
+    applyArchivedMemberVisibility(memberScrollList);
 
     const membersWorkspace = document.createElement("div");
     membersWorkspace.className = "member-workspace";
@@ -2565,7 +2589,7 @@ function renderMembers(payload) {
         }
 
         wrapper.appendChild(window.PluralBridge.members.createMemberToolbar({
-            settingsButton: createMembersSettingsButton(),
+            settingsButton: createMembersSettingsButton(memberScrollList),
             toggleSystemPanel: toggleSystemPanel,
             isSystemPanelOpen: showSystemsPanel
         }));
@@ -2937,7 +2961,9 @@ function showMembersWorkspace() {
         }
 
         toolbar = window.PluralBridge.members.createMemberToolbar({
-            settingsButton: createMembersSettingsButton(),
+            settingsButton: createMembersSettingsButton(screen.memberScrollList, function () {
+                window.PluralBridge.navigator?.memberListVisibilityChanged();
+            }),
             toggleSystemPanel: toggleSystemPanel,
             toggleAddMember: function () {
                 openAddDialog("member");

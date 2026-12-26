@@ -56,6 +56,7 @@ window.PluralBridge.navigator = (function () {
     let heldExpansion = null;
     let heldAccountId = null;
     let selectedPathKey = null;
+    let selectedMemberPathKey = null;
     let selectedAnchor = null;
     // Opaque server context id for this view. Cleared before release on clear, path switch, and sign-out.
     let contextId = null;
@@ -223,6 +224,7 @@ window.PluralBridge.navigator = (function () {
         return {
             accountId: getAccountId(),
             selectedPathKey: selectedPathKey ? String(selectedPathKey) : "",
+            selectedMemberPathKey: selectedMemberPathKey ? String(selectedMemberPathKey) : "",
             /**
              * Copies one map row into the snapshot. Missing text becomes an empty string.
              * @param {object} row Source row. A null row still produces an object with empty fields.
@@ -525,7 +527,9 @@ window.PluralBridge.navigator = (function () {
     function detailHeadingText(row) {
         const label = row && row.nodeLabel ? String(row.nodeLabel) : "";
         const pathKey = row && row.pathKey ? row.pathKey : "";
-        return label + " (" + String(directMemberIds(pathKey).length) + ")";
+        const singleMember = selectedMemberPathKey !== null ? rowByPath(selectedMemberPathKey) : null;
+        const count = singleMember && singleMember.parentPathKey === pathKey ? 1 : directMemberIds(pathKey).length;
+        return label + " (" + String(count) + ")";
     }
 
     /**
@@ -732,6 +736,7 @@ window.PluralBridge.navigator = (function () {
             color: hasPreviewField("color")
                 ? storedMemberColor(preview.color)
                 : storedMemberColor(profile && profile.color),
+            isArchived: typeof profile?.isArchived === "boolean" ? profile.isArchived : null,
             fronting: hasPreviewField("fronting")
                 ? preview.fronting
                 : (profile && (profile.isFronting === true || profile.isFronting === false)
@@ -811,6 +816,63 @@ window.PluralBridge.navigator = (function () {
         return chain.join(",");
     }
 
+    /** Persists the member archive flag using the captured account and anchor occurrence. */
+    async function setMemberArchiveAtAnchor(accountId, memberId, anchor, branch, isArchived) {
+        if (!accountId || accountId !== getAccountId()) {
+            throw new Error("The signed-in account changed. Reload the map.");
+        }
+        if (!memberId || !isSelectable(anchor) || !branch || typeof isArchived !== "boolean") {
+            throw new Error("The member's anchor occurrence is unavailable. Reload the map.");
+        }
+        if (window.PluralBridge.developerTools?.databaseWritesDisabled !== false) {
+            throw new Error("Member archiving is unavailable while database writes are disabled.");
+        }
+        const client = window.PluralBridge.apiClient;
+        if (!client || typeof client.setMemberArchive !== "function") {
+            throw new Error("Member archiving is unavailable.");
+        }
+        return client.setMemberArchive(memberId, {
+            accountId: accountId,
+            anchorObjectType: anchor.objectType,
+            anchorObjectId: anchor.objectId,
+            branch: branch,
+            isArchived: isArchived
+        });
+    }
+
+    /** Deletes one member across its account placements using the captured anchor occurrence. */
+    async function deleteMemberAtAnchor(accountId, memberId, anchor, branch) {
+        if (!accountId || accountId !== getAccountId()) {
+            throw new Error("The signed-in account changed. Reload the map.");
+        }
+        if (!memberId || !isSelectable(anchor) || !branch) {
+            throw new Error("The member's anchor occurrence is unavailable. Reload the map.");
+        }
+        if (window.PluralBridge.developerTools?.databaseWritesDisabled !== false) {
+            throw new Error("Member deletion is unavailable while database writes are disabled.");
+        }
+        const changes = window.PluralBridge.memberChanges;
+        if (changes && typeof changes.blocks === "function" && changes.blocks(null)) {
+            throw new Error("Save or cancel unsaved member changes before deleting.");
+        }
+        const client = window.PluralBridge.apiClient;
+        if (!client || typeof client.deleteAnchorMember !== "function") {
+            throw new Error("Member deletion is unavailable.");
+        }
+        const deleted = await client.deleteAnchorMember(memberId, {
+            accountId: accountId,
+            anchorObjectType: anchor.objectType,
+            anchorObjectId: anchor.objectId,
+            branch: branch
+        });
+        if (deleted !== true) throw new Error("The deletion outcome could not be confirmed. Reload before retrying.");
+        if (getAccountId() === accountId) {
+            try { refresh(selectedPathKey || anchor.pathKey); }
+            catch (error) { console.warn("Member deleted; reload the map to refresh the tree."); }
+        }
+        return true;
+    }
+
     /**
      * Appends one member card. The card keeps its own Save and Fronting callbacks for the anchor selected now.
      * @param {HTMLElement} list Card list.
@@ -830,9 +892,23 @@ window.PluralBridge.navigator = (function () {
         }
 
         const renderedAccountId = getAccountId();
+        const deleteBranch = selectedBranch(row);
         const card = createCard(profileForCard(profile, id, renderedAccountId, includeAvatar), {
             allowProfileEditing: true,
             previewHeader: true,
+            deleteMember: function () {
+                return deleteMemberAtAnchor(renderedAccountId, id, row, deleteBranch);
+            },
+            setMemberArchive: async function (isArchived) {
+                const stored = await setMemberArchiveAtAnchor(renderedAccountId, id, row, deleteBranch, isArchived);
+                // The card paints its confirmed archive state before the next frame.
+                window.requestAnimationFrame(function () {
+                    if (getAccountId() === renderedAccountId && selectedPathKey === row.pathKey) {
+                        memberListVisibilityChanged();
+                    }
+                });
+                return stored;
+            },
             loadNotes: async function (signal) {
                 if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
                 return window.PluralBridge.apiClient.readMemberNotes(id, {
@@ -842,6 +918,12 @@ window.PluralBridge.navigator = (function () {
             saveNote: async function (note) {
                 if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
                 return window.PluralBridge.apiClient.saveMemberNote(id, {
+                    objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
+                }, note);
+            },
+            deleteNote: async function (note) {
+                if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");
+                return window.PluralBridge.apiClient.deleteMemberNote(id, {
                     objectType: row.objectType, objectId: row.objectId, anchorName: row.anchorName, branch: selectedBranch(row)
                 }, note);
             },
@@ -1765,6 +1847,10 @@ window.PluralBridge.navigator = (function () {
      * A short pane does not emit scroll, so the wheel is the retry after a failed window.
      * @returns {void}
      */
+    function memberListVisibilityChanged() {
+        onMemberPaneNeedsMore();
+    }
+
     function onMemberPaneNeedsMore() {
         if (!workspaceTreeEnabled() || !memberPaneNeedsAnotherBatch()) {
             return;
@@ -1828,6 +1914,64 @@ window.PluralBridge.navigator = (function () {
 
         const progress = renderDetailStatus(row, "Loading member profiles.", false, true);
         startMemberDetailRequest(row, 0, request, openMemberDetailSignal(), progress);
+    }
+
+    /** Reads the window containing the selected occurrence and renders exactly its member card. */
+    async function loadSelectedMember(anchor, member) {
+        const request = beginRequest();
+        const anchorPath = anchor.pathKey;
+        const memberPath = member.pathKey;
+        const id = normalizeGuid(member.objectId);
+        const workspaceMode = workspaceTreeEnabled();
+        const capturedContext = contextId;
+        const serial = memberDetailSerial;
+        // An explicit member selection never participates in the anchor's infinite-scroll paging.
+        memberDetailExhausted = true;
+        memberDetailPath = anchorPath;
+        memberDetailContext = capturedContext || "";
+        shownMemberIds = {};
+        const current = function () {
+            return profileResponseIsCurrent(request, anchorPath) &&
+                selectedMemberPathKey === memberPath && contextId === capturedContext;
+        };
+
+        renderDetailStatus(anchor, "Loading member profile.", false, true);
+        try {
+            const api = window.PluralBridge.apiClient;
+            const index = directMemberIds(anchorPath).indexOf(id);
+            if (index < 0) throw new Error("The selected member is unavailable in this anchor.");
+            const skip = Math.floor(index / memberDetailBatchSize) * memberDetailBatchSize;
+            let profiles;
+            if (workspaceMode) {
+                if (!capturedContext || !api || typeof api.readWorkspaceMemberDetails !== "function") {
+                    throw new Error("The workspace member profile API is unavailable.");
+                }
+                profiles = await api.readWorkspaceMemberDetails(capturedContext, anchorPath, request.signal, skip, null, null);
+            } else {
+                const name = typeof anchor.anchorName === "string" ? anchor.anchorName : "";
+                if (!name.trim() || !api || typeof api.readAnchorMemberProfiles !== "function") {
+                    throw new Error("The anchor member profile API is unavailable.");
+                }
+                profiles = await api.readAnchorMemberProfiles(anchor.objectType, name, request.signal, anchor.objectId, selectedBranch(anchor));
+            }
+            if (!current()) return;
+            if (!Array.isArray(profiles)) throw new Error("The member profile response was not an array.");
+            const profile = profiles.find(item => normalizeGuid(item && item.memberId) === id);
+            if (!profile) throw new Error("The selected member profile was not returned.");
+
+            const section = createDetailSection(anchor);
+            const list = document.createElement("div");
+            list.className = "member-map-children";
+            memberCardScroller(section).appendChild(list);
+            const card = appendMemberCard(list, anchor, profile, id, !workspaceMode);
+            card.classList.add("is-selected-member-card");
+            detail.replaceChildren(section);
+            if (workspaceMode) requestFirstBatchAvatars(anchor, request, serial, skip, [card]);
+        } catch (error) {
+            if (!current() || (error && error.name === "AbortError")) return;
+            reportProfileFailure("Selected member profile loading failed.", error);
+            renderDetailStatus(anchor, "The member profile could not be loaded.", true);
+        }
     }
 
     /**
@@ -2304,6 +2448,10 @@ window.PluralBridge.navigator = (function () {
 
     /** Closes the member menu and removes its temporary document listeners. */
     function closeMemberContextMenu() {
+        const toolbar = window.PluralBridge.memberToolbar;
+        if (toolbar && typeof toolbar.closeAnchorAddMenu === "function") {
+            toolbar.closeAnchorAddMenu();
+        }
         if (memberContextMenuController) {
             memberContextMenuController.abort();
             memberContextMenuController = null;
@@ -2314,7 +2462,55 @@ window.PluralBridge.navigator = (function () {
         }
     }
 
-    /** Shows GUI-only actions for the member occurrence that opened the menu. */
+    /** Tracks the selected member occurrence separately from its containing anchor. */
+    function setSelectedMemberPath(pathKey) {
+        selectedMemberPathKey = pathKey;
+        const toolbar = window.PluralBridge.memberToolbar;
+        if (toolbar && typeof toolbar.setAddMenuEnabled === "function") {
+            toolbar.setAddMenuEnabled(selectedMemberPathKey === null);
+        }
+    }
+
+    function selectMember(row) {
+        if (!row || row.header === true || row.objectType !== "member" || selectedMemberPathKey === row.pathKey) return;
+        const generationAtRequest = selectionGeneration;
+        const proceed = function () {
+            if (selectionGeneration !== generationAtRequest || rowByPath(row.pathKey) !== row) return;
+            const anchor = rowByPath(row.parentPathKey);
+            if (!isSelectable(anchor)) return;
+            selectionGeneration += 1;
+            selectedPathKey = anchor.pathKey;
+            selectedAnchor = {
+                objectType: String(anchor.objectType),
+                objectId: anchor.objectId ? String(anchor.objectId) : "",
+                name: anchor.anchorName ? String(anchor.anchorName) : String(anchor.nodeLabel || "")
+            };
+            setSelectedMemberPath(row.pathKey);
+            renderTree();
+            const active = tree && tree.querySelector(".member-system-node-button.is-active");
+            if (active) active.focus({ preventScroll: true });
+            loadSelectedMember(anchor, row);
+        };
+        const changes = window.PluralBridge.memberChanges;
+        if (changes && typeof changes.requestLeave === "function") {
+            changes.requestLeave(proceed);
+            return;
+        }
+        proceed();
+    }
+
+    /** Opens the toolbar Add menu for the anchor that is currently selected. */
+    function showAnchorAddMenu(row, opener, x, y) {
+        if (selectedMemberPathKey !== null || selectedPathKey !== row.pathKey || !isSelectable(row)) return false;
+        const toolbar = window.PluralBridge.memberToolbar;
+        if (!toolbar || typeof toolbar.openAnchorAddMenu !== "function") return false;
+
+        closeMemberContextMenu();
+        hideRowTooltip();
+        return toolbar.openAnchorAddMenu(opener, x, y, row.pathKey);
+    }
+
+    /** Shows actions for the member occurrence that opened the menu. */
     function showMemberContextMenu(row, opener, x, y) {
         closeMemberContextMenu();
         hideRowTooltip();
@@ -2322,17 +2518,47 @@ window.PluralBridge.navigator = (function () {
         menu.className = "member-tree-context-menu";
         menu.setAttribute("role", "menu");
         menu.setAttribute("aria-label", "Member actions: " + (row.nodeLabel || row.anchorName || "Member"));
+        const relationshipItem = document.createElement("button");
+        relationshipItem.type = "button";
+        relationshipItem.className = "member-toolbar-add-option";
+        relationshipItem.setAttribute("role", "menuitem");
+        relationshipItem.appendChild(window.PluralBridge.dialogTree.dialogOutlineIcon("relationship"));
+        const relationshipLabel = document.createElement("span");
+        relationshipLabel.textContent = "Edit relationships";
+        relationshipItem.appendChild(relationshipLabel);
+        relationshipItem.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMemberContextMenu();
+            window.PluralBridge.members.openAddMemberDialog({
+                opener: opener,
+                mode: "relationship",
+                sourcePathKey: row.pathKey
+            });
+        });
+        menu.appendChild(relationshipItem);
+        const separator = document.createElement("div");
+        separator.className = "member-toolbar-add-separator";
+        separator.setAttribute("role", "separator");
+        menu.appendChild(separator);
         const deleteItem = document.createElement("button");
         deleteItem.type = "button";
         deleteItem.className = "member-tree-context-menu-item";
         deleteItem.setAttribute("role", "menuitem");
-        deleteItem.textContent = "Delete member";
-        // Opens the shared confirmation UI; Apply has no persistence action.
+        deleteItem.appendChild(window.PluralBridge.dialogTree.dialogOutlineIcon("delete"));
+        const deleteLabel = document.createElement("span");
+        deleteLabel.textContent = "Delete member";
+        deleteItem.appendChild(deleteLabel);
+        const deleteAccountId = getAccountId();
+        const deleteAnchor = rowByPath(row.parentPathKey);
+        const deleteBranch = isSelectable(deleteAnchor) ? selectedBranch(deleteAnchor) : "";
         deleteItem.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
             closeMemberContextMenu();
-            window.PluralBridge.memberDelete.openDialog(row, opener);
+            window.PluralBridge.memberDelete.openDialog(row, opener, function () {
+                return deleteMemberAtAnchor(deleteAccountId, row.objectId, deleteAnchor, deleteBranch);
+            });
         });
         menu.appendChild(deleteItem);
         document.body.appendChild(menu);
@@ -2355,13 +2581,19 @@ window.PluralBridge.navigator = (function () {
                 if (opener.isConnected) opener.focus();
             } else if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key) >= 0) {
                 event.preventDefault();
-                deleteItem.focus();
+                const items = [relationshipItem, deleteItem];
+                const current = items.indexOf(document.activeElement);
+                const next = event.key === "Home" ? 0 :
+                    event.key === "End" ? items.length - 1 :
+                    event.key === "ArrowDown" ? (current + 1) % items.length :
+                    current < 0 ? items.length - 1 : (current + items.length - 1) % items.length;
+                items[next].focus();
             }
         }, { capture: true, signal: signal });
         window.addEventListener("resize", closeMemberContextMenu, { signal: signal });
         window.addEventListener("scroll", closeMemberContextMenu, { capture: true, signal: signal });
         window.addEventListener("blur", closeMemberContextMenu, { signal: signal });
-        deleteItem.focus({ preventScroll: true });
+        relationshipItem.focus({ preventScroll: true });
     }
 
     /**
@@ -2369,9 +2601,10 @@ window.PluralBridge.navigator = (function () {
      * A selectable row selects that anchor. Expanding or collapsing updates the held expansion and redraws the tree.
      * @param {object} row Map row.
      * @param {number} level Nesting level stored as a CSS variable.
+     * @param {string} selectedMemberId Normalized id of the selected member, or an empty string.
      * @returns {void}
      */
-    function appendNode(row, level) {
+    function appendNode(row, level, selectedMemberId) {
         const children = immediateChildren(rows, row.pathKey);
         const hasChildren = children.length > 0;
         const isExpanded = expandedPathKeys[row.pathKey] === true;
@@ -2421,9 +2654,24 @@ window.PluralBridge.navigator = (function () {
             selectButton.className = "member-system-node-button";
             selectButton.appendChild(createNodeLabel(iconFor(row), labelText));
 
-            if (selectedPathKey === row.pathKey) {
+            if (selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
                 selectButton.classList.add("is-active");
                 selectButton.setAttribute("aria-current", "true");
+                selectButton.setAttribute("aria-haspopup", "menu");
+                nodeRow.addEventListener("contextmenu", function (event) {
+                    if (showAnchorAddMenu(row, selectButton, event.clientX, event.clientY)) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                });
+                selectButton.addEventListener("keydown", function (event) {
+                    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+                    const rect = selectButton.getBoundingClientRect();
+                    if (showAnchorAddMenu(row, selectButton, rect.left, rect.bottom)) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                });
             }
 
             /**
@@ -2456,7 +2704,7 @@ window.PluralBridge.navigator = (function () {
             });
             nodeRow.appendChild(selectButton);
 
-            if (selectedPathKey === row.pathKey) {
+            if (selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
                 const editLink = document.createElement("button");
                 editLink.type = "button";
                 editLink.className = "navigator-anchor-edit-link";
@@ -2472,11 +2720,21 @@ window.PluralBridge.navigator = (function () {
                 nodeRow.appendChild(editLink);
             }
         } else {
-            const label = document.createElement("span");
-            label.className = "member-system-node-label";
+            const isMember = row.objectType === "member" && row.header !== true;
+            const label = document.createElement(isMember ? "button" : "span");
+            label.className = isMember ? "member-system-node-button" : "member-system-node-label";
             label.appendChild(createNodeLabel(iconFor(row), labelText));
-            if (row.objectType === "member") {
-                label.tabIndex = 0;
+            if (isMember) {
+                label.type = "button";
+                if (selectedMemberPathKey === row.pathKey) {
+                    label.classList.add("is-active");
+                    label.setAttribute("aria-current", "true");
+                } else if (selectedMemberId && normalizeGuid(row.objectId) === selectedMemberId) {
+                    label.classList.add("is-same-member");
+                }
+                label.addEventListener("click", function () {
+                    selectMember(row);
+                });
                 label.setAttribute("aria-haspopup", "menu");
                 nodeRow.addEventListener("contextmenu", function (event) {
                     event.preventDefault();
@@ -2515,7 +2773,7 @@ window.PluralBridge.navigator = (function () {
              * @returns {void}
              */
             children.forEach(function (child) {
-                appendNode(child, level + 1);
+                appendNode(child, level + 1, selectedMemberId);
             });
         }
     }
@@ -2573,6 +2831,18 @@ window.PluralBridge.navigator = (function () {
 
         hideRowTooltip();
         closeMemberContextMenu();
+        let selectedMemberId = "";
+        if (selectedMemberPathKey !== null) {
+            const member = rowByPath(selectedMemberPathKey);
+            if (!member || member.header === true || member.objectType !== "member") {
+                setSelectedMemberPath(null);
+            } else {
+                selectedMemberId = normalizeGuid(member.objectId);
+                setSelectedMemberPath(selectedMemberPathKey);
+            }
+        } else {
+            setSelectedMemberPath(null);
+        }
         tree.replaceChildren();
         /**
          * Draws a top-level row. Nested rows are drawn by their parent.
@@ -2581,7 +2851,7 @@ window.PluralBridge.navigator = (function () {
          */
         rows.forEach(function (row) {
             if (row.parentPathKey == null) {
-                appendNode(row, 0);
+                appendNode(row, 0, selectedMemberId);
             }
         });
         syncExpandAllButton();
@@ -2598,7 +2868,11 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function selectAnchor(row, profileId, profileRequest, reapplyCurrent) {
-        if (!isSelectable(row) || (selectedPathKey === row.pathKey && reapplyCurrent !== true)) {
+        if (!isSelectable(row)) {
+            finishTreeProfile(profileRequest, "complete");
+            return;
+        }
+        if (selectedPathKey === row.pathKey && selectedMemberPathKey === null && reapplyCurrent !== true) {
             finishTreeProfile(profileRequest, "complete");
             return;
         }
@@ -2616,6 +2890,7 @@ window.PluralBridge.navigator = (function () {
 
             selectionGeneration += 1;
             selectedPathKey = row.pathKey;
+            setSelectedMemberPath(null);
             selectedAnchor = {
                 objectType: String(row.objectType),
                 objectId: row.objectId ? String(row.objectId) : "",
@@ -2694,6 +2969,7 @@ window.PluralBridge.navigator = (function () {
         contextId = null;
         rows = [];
         selectedPathKey = null;
+        setSelectedMemberPath(null);
         clearDetail();
 
         closeMemberContextMenu();
@@ -2723,6 +2999,7 @@ window.PluralBridge.navigator = (function () {
         const previousContextId = contextId;
         rows = [];
         selectedPathKey = null;
+        setSelectedMemberPath(null);
         contextId = null;
         clearDetail();
         if (previousContextId) {
@@ -2754,6 +3031,7 @@ window.PluralBridge.navigator = (function () {
         contextId = null;
         rows = [];
         selectedPathKey = null;
+        setSelectedMemberPath(null);
         clearDetail();
         if (previousContextId) {
             releaseContext(previousContextId);
@@ -3600,6 +3878,7 @@ window.PluralBridge.navigator = (function () {
                 initializeExpansionForAccount(mapAccountId(payload), rows);
                 if (rows.length === 0) {
                     selectedPathKey = null;
+                    setSelectedMemberPath(null);
                     selectedAnchor = null;
                     clearDetail();
                     renderStatus("No plural map rows were returned.");
@@ -3646,6 +3925,7 @@ window.PluralBridge.navigator = (function () {
 
                 rows = [];
                 selectedPathKey = null;
+                setSelectedMemberPath(null);
                 selectedAnchor = null;
                 contextId = null;
                 clearDetail();
@@ -3664,6 +3944,7 @@ window.PluralBridge.navigator = (function () {
 
     return {
         mount: mount,
+        memberListVisibilityChanged: memberListVisibilityChanged,
         clear: clear,
         refresh: refresh,
         applyWorkspacePath: applyWorkspacePath,

@@ -20,12 +20,17 @@ public sealed class MemberNotesTests
     private static MemberNote Saved => new(Note, "Title", "**Body**", true, null, new DateTime(2026, 12, 14), null);
     private static MemberNoteSaveRequest Request => new(Context.AnchorObjectType, Context.AnchorObjectId,
         Context.AnchorName, Context.Branch, "Title", "**Body**", Saved.Revision);
+    private static MemberNoteDeleteRequest DeleteRequest => new(Context.AnchorObjectType, Context.AnchorObjectId,
+        Context.AnchorName, Context.Branch, Saved.Revision);
     private sealed class Gateway : IMemberNotesGateway
     {
         public int Calls;
         public Exception? Failure;
         public Guid? SeenId;
         public string? SeenTitle;
+        public Guid SeenMember;
+        public MemberNotesAnchor? SeenAnchor;
+        public string? SeenRevision;
         public Task<IReadOnlyList<MemberNote>> ReadAsync(ClaimsPrincipal user, Guid memberId, MemberNotesAnchor anchor, CancellationToken cancellationToken)
         {
             Calls++;
@@ -38,6 +43,13 @@ public sealed class MemberNotesTests
             Calls++; SeenId = noteId; SeenTitle = title;
             if (Failure is not null) throw Failure;
             return Task.FromResult(Saved);
+        }
+        public Task DeleteAsync(ClaimsPrincipal user, Guid memberId, Guid noteId, MemberNotesAnchor anchor,
+            string expectedRevision, CancellationToken cancellationToken)
+        {
+            Calls++; SeenId = noteId; SeenMember = memberId; SeenAnchor = anchor; SeenRevision = expectedRevision;
+            if (Failure is not null) throw Failure;
+            return Task.CompletedTask;
         }
     }
     private static MemberNotesController Controller(Gateway gateway) => new(gateway, NullLogger<MemberNotesController>.Instance)
@@ -112,6 +124,41 @@ public sealed class MemberNotesTests
         Assert.False(SqlMemberNotesGateway.CanRead(bundle with { Profiles = [] }, Member, Context));
         Assert.False(SqlMemberNotesGateway.CanRead(bundle with { BranchAnchors = [] }, Member, Context));
         Assert.False(SqlMemberNotesGateway.CanRead(bundle, Guid.NewGuid(), Context));
+    }
+    [Fact] public async Task DeleteUsesMemberNoteAnchorAndLoadedRevision()
+    {
+        var gateway = new Gateway();
+        Assert.IsType<NoContentResult>(await Controller(gateway).Delete(Member, Note, DeleteRequest, default));
+        Assert.Equal(1, gateway.Calls);
+        Assert.Equal(Member, gateway.SeenMember);
+        Assert.Equal(Note, gateway.SeenId);
+        Assert.Equal(Context, gateway.SeenAnchor);
+        Assert.Equal(Saved.Revision, gateway.SeenRevision);
+    }
+    [Theory] [InlineData(null)] [InlineData("")] [InlineData("invalid")]
+    public async Task DeleteRequiresLoadedRevision(string? revision)
+    {
+        var gateway = new Gateway();
+        Assert.IsType<BadRequestObjectResult>(await Controller(gateway).Delete(Member, Note,
+            DeleteRequest with { ExpectedRevision = revision }, default));
+        Assert.Equal(0, gateway.Calls);
+    }
+    [Fact] public async Task DeleteRejectsInvalidIdentityAndBranchBeforeGateway()
+    {
+        var gateway = new Gateway(); var controller = Controller(gateway);
+        Assert.IsType<BadRequestObjectResult>(await controller.Delete(Guid.Empty, Note, DeleteRequest, default));
+        Assert.IsType<BadRequestObjectResult>(await controller.Delete(Member, Guid.Empty, DeleteRequest, default));
+        Assert.IsType<BadRequestObjectResult>(await controller.Delete(Member, Note, null, default));
+        Assert.IsType<BadRequestObjectResult>(await controller.Delete(Member, Note,
+            DeleteRequest with { Branch = "system:" + Guid.NewGuid() }, default));
+        Assert.Equal(0, gateway.Calls);
+    }
+    [Theory] [InlineData(401)] [InlineData(403)] [InlineData(404)] [InlineData(409)]
+    public async Task DeletePreservesGatewayRejections(int status)
+    {
+        var gateway = new Gateway { Failure = new MemberNotesException(status, "Denied") };
+        var result = Assert.IsType<ObjectResult>(await Controller(gateway).Delete(Member, Note, DeleteRequest, default));
+        Assert.Equal(status, result.StatusCode);
     }
     [Fact] public async Task CancellationIsPreserved()
     {

@@ -239,6 +239,7 @@ window.PluralBridge.shell = (function () {
         renderSelectionMessage(selectedLabel);
     }
 
+
     function handleNavigationClick(event) {
 
         const targetElement = getEventTargetElement(event);
@@ -252,6 +253,16 @@ window.PluralBridge.shell = (function () {
         }
 
         if (button.dataset.sessionAction === "logout") {
+            return;
+        }
+
+        if (button.hasAttribute("data-shell-settings-demo") || button.hasAttribute("data-shell-account-demo") ||
+            button.hasAttribute("data-shell-session-demo")) {
+            event.preventDefault();
+            closePhoneMenu();
+            if (button.hasAttribute("data-shell-account-demo")) window.PluralBridge.accountSettingsDemo.open();
+            else if (button.hasAttribute("data-shell-session-demo")) window.PluralBridge.sessionScreen.openDemo(button);
+            else window.PluralBridge.userSettingsDemo.open();
             return;
         }
 
@@ -389,6 +400,21 @@ window.PluralBridge.shell = (function () {
             shape("ellipse", { cx: "12", cy: "5", rx: "9", ry: "3" });
             shape("path", { d: "M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" });
             shape("path", { d: "M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" });
+        } else if (kind === "settings") {
+            shape("circle", { cx: "12", cy: "12", r: "3" });
+            shape("path", { d: "M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2" });
+            shape("circle", { cx: "12", cy: "12", r: "8" });
+        } else if (kind === "appearance") {
+            shape("path", { d: "M20 15a8 8 0 0 1-11-11 8 8 0 1 0 11 11zM17 3v4m-2-2h4" });
+        } else if (kind === "language") {
+            shape("circle", { cx: "12", cy: "12", r: "9" });
+            shape("ellipse", { cx: "12", cy: "12", rx: "4", ry: "9" });
+            shape("path", { d: "M3 12h18" });
+        } else if (kind === "timezone") {
+            shape("circle", { cx: "12", cy: "12", r: "9" });
+            shape("path", { d: "M12 7v5l3 2" });
+        } else if (kind === "signout") {
+            shape("path", { d: "M10 4H4v16h6m5-13 5 5-5 5m5-5H9" });
         } else if (kind === "account") {
             shape("path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" });
             shape("circle", { cx: "12", cy: "7", r: "4" });
@@ -640,37 +666,68 @@ window.PluralBridge.shell = (function () {
     }
 
     /**
-     * Reads the signed-in account display name. A missing payload leaves the label empty.
-     * @param {HTMLElement} name The account name element.
-     * @returns {void}
+     * Creates a shell-owned avatar URL from the authenticated profile response.
+     * Missing or unreadable image data falls back to the existing initials.
      */
-    function loadAccountDisplayName(name) {
+    function createAccountAvatarUrl(account) {
+        if (!account?.hasAvatar ||
+            !["image/png", "image/jpeg", "image/webp"].includes(account.avatarContentType) ||
+            typeof account.avatarImageBase64 !== "string") return null;
+
+        try {
+            const decoded = atob(account.avatarImageBase64);
+            if (!decoded.length || decoded.length > 2 * 1024 * 1024) return null;
+            const bytes = Uint8Array.from(decoded, value => value.charCodeAt(0));
+            return URL.createObjectURL(new Blob([bytes], { type: account.avatarContentType }));
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * Paints the header and account menu from the same persisted account profile.
+     * The shell owns its avatar URL independently of the Profile form.
+     */
+    function updateAccountProfile(account) {
+        accountProfileVersion += 1;
+        const previousAvatarUrl = accountAvatarUrl;
+        accountAvatarUrl = createAccountAvatarUrl(account);
+        const displayName = account && typeof account.displayName === "string"
+            ? account.displayName.trim()
+            : "";
+        if (accountNameLabel) {
+            accountNameLabel.textContent = displayName;
+            if (displayName) accountNameLabel.title = displayName;
+            else accountNameLabel.removeAttribute("title");
+        }
+        accountControls.forEach(function (control) {
+            control.setAccount(account, accountAvatarUrl);
+        });
+        if (previousAvatarUrl) URL.revokeObjectURL(previousAvatarUrl);
+    }
+
+    /**
+     * Reads the signed-in account profile once on shell startup.
+     * A newer Profile load or Save takes precedence over this request.
+     */
+    function loadAccountProfile(name) {
+        accountNameLabel = name;
         const apiClient = window.PluralBridge && window.PluralBridge.apiClient
             ? window.PluralBridge.apiClient
             : null;
         if (!apiClient || typeof apiClient.fetchJson !== "function") {
-            name.textContent = "";
-            name.removeAttribute("title");
+            updateAccountProfile(null);
             return;
         }
 
+        const version = accountProfileVersion;
         name.setAttribute("aria-busy", "true");
-        apiClient.fetchJson("/api/me")
-            .then(function (payload) {
-                const account = payload && payload.currentAccount ? payload.currentAccount : null;
-                const displayName = account && typeof account.displayName === "string"
-                    ? account.displayName.trim()
-                    : "";
-                name.textContent = displayName;
-                if (displayName) {
-                    name.title = displayName;
-                } else {
-                    name.removeAttribute("title");
-                }
+        apiClient.fetchJson("/api/me/profile")
+            .then(function (account) {
+                if (version === accountProfileVersion) updateAccountProfile(account);
             })
             .catch(function () {
-                name.textContent = "";
-                name.removeAttribute("title");
+                if (version === accountProfileVersion) updateAccountProfile(null);
             })
             .finally(function () {
                 name.removeAttribute("aria-busy");
@@ -821,6 +878,249 @@ window.PluralBridge.shell = (function () {
     }
 
     /**
+     * Account toolbar identity and preference menu. Settings routes reuse the demo dialogs;
+     * language and timezone are preview choices until account preferences are implemented.
+     */
+    const accountControls = [];
+    let accountNameLabel = null;
+    let accountAvatarUrl = null;
+    let accountProfileVersion = 0;
+    let toolbarPreferences = null;
+    let toolbarDeviceTheme = null;
+
+    function getToolbarPreferences() {
+        if (!toolbarPreferences) {
+            toolbarPreferences = {
+                appearance: window.PluralBridge.theme.get(),
+                language: "en",
+                timezone: "local"
+            };
+            toolbarDeviceTheme = window.matchMedia("(prefers-color-scheme: dark)");
+            toolbarDeviceTheme.addEventListener("change", function () {
+                if (toolbarPreferences.appearance === "system") {
+                    window.PluralBridge.theme.set(toolbarDeviceTheme.matches ? "dark" : "light");
+                }
+            });
+        }
+        return toolbarPreferences;
+    }
+
+    function createHeaderAccountControl() {
+        const prefs = getToolbarPreferences();
+
+        function element(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text != null) node.textContent = text;
+            return node;
+        }
+
+        function button(className, text) {
+            const node = element("button", className, text);
+            node.type = "button";
+            return node;
+        }
+
+        const wrap = element("div", "application-account-control");
+        const trigger = button("application-header-action-button application-account-trigger");
+        trigger.setAttribute("aria-label", "Account menu");
+        trigger.setAttribute("aria-expanded", "false");
+        const text = element("span", "application-account-trigger-text");
+        const email = element("span", "application-account-trigger-email", "Account");
+        const display = element("span", "application-account-trigger-name");
+        const avatar = element("span", "application-account-avatar");
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.appendChild(createControlIcon("account"));
+        text.append(email, display);
+        trigger.append(text, avatar);
+
+        const panel = element("div", "application-account-menu");
+        panel.hidden = true;
+        panel.setAttribute("aria-label", "Account actions");
+        const identity = element("div", "application-account-menu-identity");
+        const largeAvatar = element("span", "application-account-avatar application-account-avatar-large");
+        largeAvatar.setAttribute("aria-hidden", "true");
+        largeAvatar.appendChild(createControlIcon("account"));
+        const summary = element("div", "application-account-menu-summary");
+        const summaryName = element("strong", "", "Account");
+        const summaryEmail = element("span", "application-account-menu-email");
+        summary.append(summaryName, summaryEmail);
+        identity.append(largeAvatar, summary);
+        panel.append(identity);
+
+        const submenuRows = [];
+        let openSubmenu = null;
+        function closeSubmenu() {
+            if (!openSubmenu) return;
+            openSubmenu.submenu.hidden = true;
+            openSubmenu.control.setAttribute("aria-expanded", "false");
+            openSubmenu = null;
+        }
+        function close(restoreFocus) {
+            closeSubmenu();
+            panel.hidden = true;
+            trigger.setAttribute("aria-expanded", "false");
+            if (restoreFocus) trigger.focus();
+        }
+        function paintChoices() {
+            submenuRows.forEach(function (row) {
+                row.options.forEach(function (option) {
+                    const selected = prefs[row.key] === option.value;
+                    option.control.setAttribute("aria-pressed", String(selected));
+                    option.mark.textContent = selected ? "✓" : "";
+                });
+            });
+        }
+        function open() {
+            if (prefs.appearance !== "system") prefs.appearance = window.PluralBridge.theme.get();
+            paintChoices();
+            panel.hidden = false;
+            trigger.setAttribute("aria-expanded", "true");
+        }
+        trigger.addEventListener("click", function () {
+            if (panel.hidden) open();
+            else close(false);
+        });
+
+        function group() {
+            const node = element("div", "application-account-menu-group");
+            panel.appendChild(node);
+            return node;
+        }
+        function labelWithIcon(kind, label) {
+            const node = element("span", "application-account-menu-label");
+            node.append(createControlIcon(kind), element("span", "", label));
+            return node;
+        }
+        function action(parent, kind, label, handler) {
+            const control = button("application-account-menu-item");
+            control.appendChild(labelWithIcon(kind, label));
+            control.addEventListener("click", function () {
+                close(true);
+                handler();
+            });
+            parent.appendChild(control);
+            return control;
+        }
+        const settings = group();
+        action(settings, "settings", "User settings", function () { window.PluralBridge.userSettingsDemo.open(); });
+        action(settings, "account", "Account settings", function () { window.PluralBridge.accountSettingsDemo.open(); });
+
+        const preferences = group();
+        function preference(key, label, choices, previewOnly) {
+            const row = element("div", "application-account-submenu-row");
+            const control = button("application-account-menu-item application-account-submenu-toggle");
+            control.append(labelWithIcon(key, label), element("span", "application-account-chevron", "›"));
+            control.setAttribute("aria-expanded", "false");
+            const submenu = element("div", "application-account-submenu");
+            submenu.hidden = true;
+            submenu.setAttribute("aria-label", label);
+            if (previewOnly) control.title = "Preview only; account preferences are not connected yet.";
+            const entry = { key, control, submenu, options: [] };
+            choices.forEach(function ([value, text]) {
+                const option = button("application-account-menu-item application-account-option");
+                const mark = element("span", "application-account-check");
+                mark.setAttribute("aria-hidden", "true");
+                option.append(element("span", "", text), mark);
+                option.addEventListener("click", function () {
+                    prefs[key] = value;
+                    if (key === "appearance") {
+                        window.PluralBridge.theme.set(value === "system"
+                            ? (toolbarDeviceTheme.matches ? "dark" : "light") : value);
+                    }
+                    paintChoices();
+                    closeSubmenu();
+                    control.focus();
+                });
+                entry.options.push({ value, control: option, mark });
+                submenu.appendChild(option);
+            });
+            control.addEventListener("click", function () {
+                if (openSubmenu === entry) { closeSubmenu(); return; }
+                closeSubmenu();
+                openSubmenu = entry;
+                submenu.hidden = false;
+                control.setAttribute("aria-expanded", "true");
+                paintChoices();
+            });
+            row.append(control, submenu);
+            preferences.appendChild(row);
+            submenuRows.push(entry);
+        }
+        preference("appearance", "Appearance", [["light", "Light"], ["dark", "Dark"], ["system", "System"]], false);
+        preference("language", "Language", [["de", "Deutsch"], ["en", "English"], ["es", "Español"],
+            ["fr", "Français"], ["it", "Italiano"], ["pt", "Português"], ["ko", "한국어"],
+            ["ja", "日本語"], ["zh-Hans", "简体中文"], ["zh-Hant", "繁體中文"]], true);
+        let localZone = "Local";
+        try {
+            const parts = new Intl.DateTimeFormat("en", { timeZoneName: "short" }).formatToParts(new Date());
+            const zone = parts.find(function (part) { return part.type === "timeZoneName"; });
+            if (zone) localZone += " (" + zone.value + ")";
+        } catch (error) { /* Local remains available if the abbreviation cannot be resolved. */ }
+        preference("timezone", "Timezone", [["utc", "Standard (UTC)"], ["local", localZone]], true);
+
+        const signout = button("application-account-menu-item application-account-signout");
+        signout.appendChild(labelWithIcon("signout", "Sign out"));
+        signout.setAttribute("data-session-action", "logout");
+        signout.addEventListener("click", function () { close(false); });
+        group().appendChild(signout);
+        wrap.append(trigger, panel);
+
+        document.addEventListener("click", function (event) {
+            if (!panel.hidden && !wrap.contains(event.target)) close(false);
+        });
+        wrap.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape" || panel.hidden) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (openSubmenu) {
+                const control = openSubmenu.control;
+                closeSubmenu();
+                control.focus();
+            } else close(true);
+        });
+        wrap.addEventListener("focusout", function (event) {
+            if (event.relatedTarget && !wrap.contains(event.relatedTarget)) close(false);
+        });
+
+        function setAccount(account, avatarUrl) {
+            const address = account && typeof account.email === "string" ? account.email.trim() : "";
+            const name = account && typeof account.displayName === "string" ? account.displayName.trim() : "";
+            email.textContent = address || "Account";
+            display.textContent = name;
+            summaryName.textContent = name || "Account";
+            summaryEmail.textContent = address;
+            trigger.title = [address, name].filter(Boolean).join("\n");
+            const initials = name ? name.split(/\s+/).slice(0, 2).map(function (part) {
+                return Array.from(part)[0];
+            }).join("").toUpperCase() : "";
+            [avatar, largeAvatar].forEach(function (node) {
+                function paintFallback() {
+                    node.replaceChildren();
+                    if (initials) node.textContent = initials;
+                    else node.appendChild(createControlIcon("account"));
+                }
+
+                if (!avatarUrl) {
+                    paintFallback();
+                    return;
+                }
+
+                const image = element("img", "application-account-avatar-image");
+                image.alt = "";
+                image.addEventListener("error", function () {
+                    // Ignore a stale image from a previous profile update.
+                    if (image.parentElement === node) paintFallback();
+                });
+                node.replaceChildren(image);
+                image.src = avatarUrl;
+            });
+        }
+        accountControls.push({ setAccount });
+        return wrap;
+    }
+
+    /**
      * Builds one header action that has no destination yet.
      * The control is disabled. Its wrapper carries the tooltip because a disabled button does not.
      * @param {string} kind support, notifications, or account.
@@ -856,7 +1156,7 @@ window.PluralBridge.shell = (function () {
 
     /**
      * Places the account row and the existing girder and bridge artwork in one band.
-     * Support, notifications, and the header account action have no destination, so they stay disabled.
+     * Support and notifications remain disabled; the account action opens its menu.
      * The band uses the shell's sidebar column, so its right edge matches the navigation.
      * @param {HTMLElement} account The signed-in account row.
      * @param {HTMLElement} restore The control that returns the sidebar after it collapses.
@@ -894,13 +1194,15 @@ window.PluralBridge.shell = (function () {
         actions.className = "application-header-actions";
         actions.appendChild(createHeaderPlaceholder("support", "Support", "Support is not available", false));
         actions.appendChild(createHeaderPlaceholder("notifications", "Notifications", "Notifications are not available", true));
-        actions.appendChild(createHeaderPlaceholder("account", "Account", "Account is not available", true));
+        actions.appendChild(createHeaderAccountControl());
         brand.appendChild(artwork);
         brand.appendChild(actions);
 
         header.appendChild(accountSlot);
         header.appendChild(brand);
         shell.insertBefore(header, shell.firstChild);
+        const mobileHeader = query(".mobile-application-header");
+        if (mobileHeader) mobileHeader.appendChild(createHeaderAccountControl());
     }
 
     /**
@@ -978,7 +1280,7 @@ window.PluralBridge.shell = (function () {
         navigation.appendChild(body);
         mountApplicationHeader(account, restore);
         updateSectionToggle();
-        loadAccountDisplayName(accountName);
+        loadAccountProfile(accountName);
     }
 
     function initializeNavigation() {
@@ -1036,7 +1338,9 @@ window.PluralBridge.shell = (function () {
             return currentRoute;
         },
 
-        showMain: showMain
+        showMain: showMain,
+
+        updateAccountProfile: updateAccountProfile
     };
 
 })();
