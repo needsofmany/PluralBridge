@@ -29,10 +29,11 @@ public sealed partial class AccountService
 			cancellationToken);
 
 		// Empty actor id means the caller never resolved to an authenticated account.
+		// Registration and authenticated password changes use one password policy.
+		var newPasswordAccepted = AccountRegistrationPassword.IsAccepted(request.NewPassword);
 		if (actorAccountId == Guid.Empty
 			|| !AccountText.HasText(request.CurrentPassword)
-			|| !AccountText.HasText(request.NewPassword)
-			|| request.NewPassword.Length < 12)
+			|| !newPasswordAccepted)
 		{
 			await AccountInfrastructure.WriteAuditAsync(_auditWriter,
 				AccountAuditEvents.PasswordChangeRejected,
@@ -46,7 +47,9 @@ public sealed partial class AccountService
 
 			return AccountServiceResult<AccountOperationResponse>.Rejected(
 				AccountReasonCodes.ValidationFailed,
-				Globals.accountPasswordChangeCouldNotBeCompleted);
+				actorAccountId != Guid.Empty && AccountText.HasText(request.CurrentPassword) && !newPasswordAccepted
+					? $"Your new password must contain at least {AccountRegistrationPassword.MinimumLength} characters, one number, one special character, and no leading or trailing whitespace."
+					: Globals.accountPasswordChangeCouldNotBeCompleted);
 		}
 
 		await using var connection = new SqlConnection(_connectionString);
