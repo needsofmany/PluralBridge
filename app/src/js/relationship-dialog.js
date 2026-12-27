@@ -26,6 +26,48 @@ window.PluralBridge.relationshipDialog = (function () {
         return node;
     }
 
+    // The scoped definition API exposes FieldName, not RelationshipTypeCode.
+    // Map the agreed global names to the existing wire codes. Unknown, private
+    // or incomplete catalogs cannot be used to open an editable dialog.
+    const expectedRelationshipCodes = {
+        1: ["evolving", "unknown", "archived"],
+        2: ["none", "friend", "sibling", "associated", "related"]
+    };
+    function decodeRelationshipDefinitions(response, type) {
+        const expected = expectedRelationshipCodes[type];
+        const unavailable = () => new Error("Global relationship definitions are unavailable or invalid.");
+        if (!response || !Array.isArray(response.customFields) ||
+            response.count !== response.customFields.length ||
+            response.customFields.length !== expected.length) throw unavailable();
+        const seen = new Set(), identities = new Set();
+        const choices = response.customFields.map(field => {
+            if (!field || field.customFieldTypeCode !== type ||
+                field.accountId !== null || field.objectId !== null || field.objectType !== null ||
+                typeof field.fieldName !== "string" || !Number.isSafeInteger(field.rank) ||
+                typeof field.customFieldId !== "string" ||
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(field.customFieldId) ||
+                field.customFieldId === "00000000-0000-0000-0000-000000000000") throw unavailable();
+            const code = field.fieldName.trim().toLowerCase();
+            const id = field.customFieldId.toLowerCase();
+            if (!expected.includes(code) || seen.has(code) || identities.has(id)) throw unavailable();
+            seen.add(code);
+            identities.add(id);
+            return { code, label: field.fieldName, rank: field.rank, id };
+        });
+        return choices.sort((a, b) => a.rank - b.rank || a.code.localeCompare(b.code));
+    }
+    async function loadRelationshipDefinitions(api, signal) {
+        const [myselfResponse, otherResponse] = await Promise.all([
+            api.fetchJson("/api/me/custom-fields?customFieldTypeCode=1", { signal }),
+            api.fetchJson("/api/me/custom-fields?customFieldTypeCode=2", { signal })
+        ]);
+        const myself = decodeRelationshipDefinitions(myselfResponse, 1);
+        const other = decodeRelationshipDefinitions(otherResponse, 2);
+        if (new Set([...myself, ...other].map(choice => choice.id)).size !== myself.length + other.length)
+            throw new Error("Global relationship definitions contain duplicate identities.");
+        return { myself, other };
+    }
+
     function present(host, opener, sourcePathKey) {
         const snapshot = host.readMapSnapshot();
         const rows = snapshot.rows || [];
@@ -58,6 +100,8 @@ window.PluralBridge.relationshipDialog = (function () {
         const policyRoots = { myself: [], another: [] };
         const flags = {};
         const radios = {};
+        let relationshipTypes = [];
+        let relationshipNames = new Map();
 
         const dialog = element("dialog", "member-add-dialog member-relationship-dialog");
         dialog.dataset.relationshipTab = state.tab;
@@ -145,36 +189,41 @@ window.PluralBridge.relationshipDialog = (function () {
             return box;
         }
         const myselfChoices = choiceBox("About this object");
-        for (const item of [["evolving", "Evolving"], ["unknown", "Unknown"], ["archived", "Archived"]]) {
-            const label = element("label", "member-relationship-choice");
-            const input = element("input");
-            input.type = "checkbox";
-            input.name = item[0];
-            flags[item[0]] = input;
-            input.addEventListener("change", function () {
-                dispatch({ type: "flag", key: item[0], value: input.checked });
-            }, { signal });
-            label.append(input, element("span", "", item[1]));
-            myselfChoices.appendChild(label);
-        }
         panels.myself.appendChild(myselfChoices);
         const anotherChoices = choiceBox("What kind of relationship?");
-        let friendChoice;
-        for (const item of [["none", "None"], ["friend", "Friend"], ["sibling", "Sibling"], ["associated", "Associated"], ["related", "Related"]]) {
-            const label = element("label", "member-relationship-choice");
-            const input = element("input");
-            input.type = "radio";
-            input.name = "relationshipType";
-            input.value = item[0];
-            input.addEventListener("change", function () {
-                if (input.checked) dispatch({ type: "relationship", value: input.value });
-            }, { signal });
-            radios[item[0]] = input;
-            label.append(input, element("span", "", item[1]));
-            if (item[0] === "friend") friendChoice = label;
-            anotherChoices.appendChild(label);
-        }
         panels.another.appendChild(anotherChoices);
+        let friendChoice;
+        function populateRelationshipChoices(definitions) {
+            relationshipTypes = definitions.other.map(choice => choice.code);
+            relationshipNames = new Map([...definitions.myself, ...definitions.other]
+                .map(choice => [choice.code, choice.label]));
+            for (const choice of definitions.myself) {
+                const label = element("label", "member-relationship-choice");
+                const input = element("input");
+                input.type = "checkbox";
+                input.name = choice.code;
+                flags[choice.code] = input;
+                input.addEventListener("change", function () {
+                    dispatch({ type: "flag", key: choice.code, value: input.checked });
+                }, { signal });
+                label.append(input, element("span", "", choice.label));
+                myselfChoices.appendChild(label);
+            }
+            for (const choice of definitions.other) {
+                const label = element("label", "member-relationship-choice");
+                const input = element("input");
+                input.type = "radio";
+                input.name = "relationshipType";
+                input.value = choice.code;
+                input.addEventListener("change", function () {
+                    if (input.checked) dispatch({ type: "relationship", value: input.value });
+                }, { signal });
+                radios[choice.code] = input;
+                label.append(input, element("span", "", choice.label));
+                if (choice.code === "friend") friendChoice = label;
+                anotherChoices.appendChild(label);
+            }
+        }
 
         for (const tab of ["myself", "another"]) {
             const policies = element("div", "member-relationship-policies");
@@ -311,7 +360,6 @@ window.PluralBridge.relationshipDialog = (function () {
         // identifies each directional relationship by its source and target objects, and
         // returns the first readable target occurrence for that relationship.
         const rowByPath = new Map(rows.map(row => [row.pathKey, row]));
-        const relationshipTypes = ["none", "friend", "sibling", "associated", "related"];
         function compatible(source, target) {
             return isEndpoint(source) && isEndpoint(target) && objectKey(source) !== objectKey(target) &&
                 (source.objectType === "member") === (target.objectType === "member");
@@ -365,7 +413,7 @@ window.PluralBridge.relationshipDialog = (function () {
                     const matches = item && item.target && rowsByOccurrence.get(occurrenceKey(item.target));
                     const row = matches && matches.find(candidate => entries.has(candidate.pathKey));
                     if (!row || !compatible(entry.row, row) || !item.anchorRelationshipId ||
-                        !relationshipTypes.slice(1).includes(item.relationshipTypeCode) ||
+                        (item.relationshipTypeCode === "none" || !relationshipTypes.includes(item.relationshipTypeCode)) ||
                         (item.relationshipTypeCode === "friend" && entry.row.objectType !== "member")) {
                         throw new Error("The API returned an invalid outgoing relationship.");
                     }
@@ -385,6 +433,8 @@ window.PluralBridge.relationshipDialog = (function () {
                 const otherKey = row && row.otherObjectId != null
                     ? objectKey({ objectType: row.otherObjectType, objectId: row.otherObjectId }) : "";
                 if (!readableObjects.has(key) || (row.otherObjectId != null && !readableObjects.has(otherKey)) ||
+                    (row.otherObjectId == null ? !Object.hasOwn(flags, row.relationshipTypeCode)
+                        : row.relationshipTypeCode === "none" || !relationshipTypes.includes(row.relationshipTypeCode)) ||
                     typeof row.labelText !== "string" || !Number.isSafeInteger(row.relationshipRowRank) || row.relationshipRowRank < 1) {
                     throw new Error("The API returned an invalid relationship tree row.");
                 }
@@ -482,7 +532,7 @@ window.PluralBridge.relationshipDialog = (function () {
         function collectChanges() {
             const catalog = state.catalog;
             const result = [];
-            const label = value => value[0].toUpperCase() + value.slice(1);
+            const label = value => relationshipNames.get(value);
             const policyLabel = (field, value) => host.policyChoices(field, true).find(choice => choice.id === value)?.label || value;
             function addPolicies(entry, original, proposed) {
                 for (const [field, name] of [["visibility", "Visible to"], ["permission", "Permissions"]]) {
@@ -855,9 +905,14 @@ window.PluralBridge.relationshipDialog = (function () {
         async function openWhenReady() {
             try {
                 const api = window.PluralBridge.apiClient;
-                if (!api || typeof api.readRelationshipDialog !== "function") throw new Error("The API client is unavailable.");
-                const payload = await api.readRelationshipDialog({ occurrences: dialogOccurrences() }, signal);
+                if (!api || typeof api.readRelationshipDialog !== "function" || typeof api.fetchJson !== "function")
+                    throw new Error("The API client is unavailable.");
+                const [payload, definitions] = await Promise.all([
+                    api.readRelationshipDialog({ occurrences: dialogOccurrences() }, signal),
+                    loadRelationshipDefinitions(api, signal)
+                ]);
                 if (!current()) { if (!signal.aborted) host.closeDialog(); return; }
+                populateRelationshipChoices(definitions);
                 state.catalog = buildCatalog(payload && payload.selection);
                 if (state.source && !readable(state.source)) throw new Error("The selected source is unavailable.");
                 view = deriveView();

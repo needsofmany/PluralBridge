@@ -66,11 +66,28 @@ function fixture() {
     return {selection:{newRelationshipPolicy:inherit,sources:[source(a,[outgoing(b,'related')]),source(b,[outgoing(c,'sibling'),outgoing(a,'associated')]),source(c),source(group),source(m,[outgoing(n,'friend')]),source(mAlias,[outgoing(n,'friend')]),source(n),source(nAlias)],
         relationshipRows:[detail(a,b,'related->B',2),detail(a,b,'associated<-B',1,true),detail(b,a,'related<-A',1,true),detail(b,c,'sibling->C',2),detail(b,a,'associated->A',3),detail(c,b,'sibling<-B',1,true),detail(m,n,'friend->N',1),detail(n,m,'friend<-M',1,true)]}};
 }
-function setup(initial = a) {
+function definitionFixture(type) {
+    const names = type === 1 ? ['Evolving','Unknown','Archived'] : ['None','Friend','Sibling','Associated','Related'];
+    const customFields = names.map((fieldName,index)=>({
+        customFieldId:'11111111-1111-4111-8111-'+String(type*100+index+1).padStart(12,'0'),
+        customFieldTypeCode:type,fieldName,description:null,rank:index+1,
+        accountId:null,objectId:null,objectType:null
+    }));
+    return {count:customFields.length,customFields};
+}
+function setup(initial = a, definitionOptions = {}) {
     const body = new Node('body'), alerts = [], menus = [], renders = {};
     let saveResolve, saveReject, saves = [], refreshes = [];
     let resolve, reject, requestSignal, requestBody, count = 0, account = 'acct', dialog, controller;
-    const window = {alert: msg => alerts.push(msg), PluralBridge:{apiClient:{readRelationshipDialog: (request, signal) => {
+    const definitionRequests = [], definitionPending = new Map();
+    const window = {alert: msg => alerts.push(msg), PluralBridge:{apiClient:{
+        fetchJson: (url, options) => {
+            definitionRequests.push({url,signal:options.signal});
+            const type = Number(url.split('=').at(-1));
+            if (![1,2].includes(type)) return Promise.reject(new Error('Unexpected definition request'));
+            if (definitionOptions.defer) return new Promise((resolve,reject)=>definitionPending.set(type,{resolve,reject}));
+            return Promise.resolve(definitionOptions[type] ?? definitionFixture(type));
+        }, readRelationshipDialog: (request, signal) => {
         count++; requestBody=request; requestSignal=signal; return new Promise((res,rej)=>{resolve=res;reject=rej;});
     }, saveRelationshipDialog: request => { saves.push(JSON.parse(JSON.stringify(request))); return new Promise((res,rej)=>{saveResolve=res;saveReject=rej;}); }}}};
     const context = vm.createContext({window, document:{body,createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t)}, AbortController});
@@ -93,6 +110,8 @@ function setup(initial = a) {
     const tree=side=>dialog.querySelectorAll('.member-relationship-tree')[side==='source'?0:1];
     const treeButton=(side,key)=>tree(side).querySelectorAll('.member-system-node-button').find(n=>n.dataset.pathKey===key);
     return {body,alerts,menus,dialog,host,resolve,reject,saves,refreshes,
+        definitionRequests,resolveDefinitions:(type,payload=definitionFixture(type))=>definitionPending.get(type).resolve(payload),
+        rejectDefinitions:(type,error)=>definitionPending.get(type).reject(error),
         submit:()=>dialog.querySelectorAll("form")[0].listeners.submit({preventDefault(){}}),
         saveResolve:value=>saveResolve(value),saveReject:error=>saveReject(error),requestSignal,requestBody,renders,changeAccount:()=>account='new',count:()=>count,
         tab:t=>buttons().find(n=>n.textContent===t).listeners.click(),select:(side,key)=>treeButton(side,key).listeners.click(),tree,treeButton,input,
@@ -302,9 +321,13 @@ test('duplicate member occurrences share the same dirty state',async()=>{
     assert.equal(hasUnsaved(s),true);s.edit('friend',true);assert.equal(hasUnsaved(s),false);
 });
 
-test('initial read finishes before modal visibility; only one API call; Save disabled', async()=>{
+test('initial read finishes before modal visibility; one relationship read and two global definition reads; Save disabled', async()=>{
     const s=setup();assert.equal(s.dialog.open,false);assert.equal(s.body.children.length,0);assert.equal(s.count(),1);
-    assert.equal(s.requestBody.occurrences.length,allRows.length);s.resolve(fixture());await flush();
+    assert.equal(s.requestBody.occurrences.length,allRows.length);
+    assert.deepEqual(s.definitionRequests.map(r=>r.url),[
+        '/api/me/custom-fields?customFieldTypeCode=1','/api/me/custom-fields?customFieldTypeCode=2']);
+    assert.ok(s.definitionRequests.every(r=>r.signal===s.requestSignal));
+    s.resolve(fixture());await flush();
     assert.equal(s.dialog.open,true);assert.equal(s.dialog.initialFlags.find(([name])=>name==='evolving')[1],true);
     assert.equal(s.value('myself','permission'),'editor');assert.equal(s.tree('target').inert,true);assert.equal(s.save().disabled,true);
     assert.equal(selected(s,'target','b'),false);s.tab('Another');assert.equal(selected(s,'target','b'),true);assert.equal(s.input('related').checked,true);assert.equal(s.count(),1);
@@ -513,4 +536,127 @@ test('Close button uses a symmetric centered icon and retains its accessible clo
     assert.equal(icon.querySelector('path').getAttribute('d'),'M3 3l10 10M13 3L3 13');
     button.listeners.click();
     assert.equal(s.dialog.open,false);
+});
+
+// Step 35: global relationship catalog integration. Exercise the same dialog and
+// API boundary as the existing relationship editor regression suite.
+const choiceLabels = (s,tab) => s.dialog.querySelectorAll('.member-relationship-tab-panel')
+    [tab==='myself'?0:1].querySelectorAll('.member-relationship-choice').map(label=>label.querySelector('span').textContent);
+const choiceCodes = (s,tab) => s.dialog.querySelectorAll('.member-relationship-tab-panel')
+    [tab==='myself'?0:1].querySelectorAll('input').map(input=>tab==='myself'?input.name:input.value);
+test('global catalog renders all three Myself flags and all five Other choices',async()=>{
+    const s=await opened();
+    assert.deepEqual(choiceLabels(s,'myself'),['Evolving','Unknown','Archived']);
+    assert.deepEqual(choiceLabels(s,'another'),['None','Friend','Sibling','Associated','Related']);
+    assert.equal(s.input('evolving').checked,true);
+    s.tab('Another');assert.equal(s.input('related').checked,true);
+    assert.equal(s.input('friend').parentElement.hidden,true);
+    assert.equal(s.input('friend').disabled,true);
+});
+test('rank and display text are supplied by the definitions, independent of response order',async()=>{
+    const one=definitionFixture(1), two=definitionFixture(2);
+    one.customFields[0].rank=30;one.customFields[2].rank=0;one.customFields[1].fieldName='UNKNOWN';
+    two.customFields[0].rank=50;two.customFields[4].rank=0;two.customFields[2].fieldName='SIBLING';
+    one.customFields.reverse();two.customFields.reverse();
+    const s=setup(a,{1:one,2:two});s.resolve(fixture());await flush();
+    assert.equal(s.dialog.open,true,s.alerts.join(';'));
+    assert.deepEqual(choiceCodes(s,'myself'),['archived','unknown','evolving']);
+    assert.deepEqual(choiceLabels(s,'myself'),['Archived','UNKNOWN','Evolving']);
+    assert.deepEqual(choiceCodes(s,'another'),['related','friend','sibling','associated','none']);
+    assert.deepEqual(choiceLabels(s,'another'),['Related','Friend','SIBLING','Associated','None']);
+    s.edit('unknown',true);assert.ok(changesEntries(s)[0].proposed.includes('UNKNOWN: Yes'));
+    s.tab('Another');s.edit('sibling',true);
+    assert.ok(changesEntries(s)[1].proposed.includes('Relationship: SIBLING'));
+    s.submit();
+    assert.equal(s.saves[0].myself[0].state.isUnknown,true);
+    assert.equal(s.saves[0].other[0].state.relationshipTypeCode,'sibling');
+    s.saveResolve({selection:{myselfCount:1,otherCount:1}});await flush();
+});
+test('all reads must complete before any editable modal or relationship control appears',async()=>{
+    const s=setup(a,{defer:true});
+    s.resolve(fixture());await flush();assert.equal(s.dialog.open,false);
+    assert.equal(choiceCodes(s,'myself').length,0);
+    s.resolveDefinitions(2);await flush();assert.equal(s.dialog.open,false);
+    s.resolveDefinitions(1);await flush();assert.equal(s.dialog.open,true);
+    assert.equal(s.input('evolving').checked,true);assert.equal(s.save().disabled,true);
+});
+test('definitions are global only and loaded once per dialog despite source and tab changes',async()=>{
+    const s=await opened();
+    s.select('source','m');s.tab('Another');assert.equal(s.input('friend').parentElement.hidden,false);
+    assert.equal(s.input('friend').disabled,false);s.select('target','ng');
+    s.select('source','a');assert.equal(s.input('friend').parentElement.hidden,true);
+    s.tab('Myself');s.select('source','b');s.tab('Another');s.select('target','c');
+    assert.equal(s.count(),1);assert.equal(s.definitionRequests.length,2);
+    assert.ok(s.definitionRequests.every(r=>!r.url.includes('objectId')&&!r.url.includes('objectType')));
+});
+test('None remains the non-stored removal sentinel even when ranked last',async()=>{
+    const two=definitionFixture(2);two.customFields[0].rank=99;
+    const s=setup(a,{2:two});s.resolve(fixture());await flush();assert.equal(s.dialog.open,true);
+    s.tab('Another');s.edit('none',true);assert.equal(s.policyDisabled('another','visibility'),true);
+    assert.equal(s.policyDisabled('another','permission'),true);s.submit();
+    assert.deepEqual(s.saves[0].other[0].state,{relationshipTypeCode:'none',policy:null});
+    assert.equal(s.saves[0].other[0].expected.relationshipTypeCode,'related');
+    s.saveResolve({selection:{myselfCount:0,otherCount:1}});await flush();
+});
+test('catalog request failure aborts all reads and never exposes a partial editor',async()=>{
+    for(const type of [1,2]) {
+        const s=setup(a,{defer:true});s.resolve(fixture());
+        s.rejectDefinitions(type,new Error('definition request failed'));await flush();
+        assert.equal(s.dialog.open,false);assert.equal(s.body.children.length,0);
+        assert.equal(s.requestSignal.aborted,true);assert.match(s.alerts[0],/definition request failed/);
+        assert.equal(s.saves.length,0);
+    }
+});
+test('cancellation and account switch while definitions are pending suppress the modal',async()=>{
+    for(const switchAccount of [false,true]) {
+        const s=setup(a,{defer:true});s.resolve(fixture());s.resolveDefinitions(1);
+        if(switchAccount)s.changeAccount();else s.host.closeDialog();
+        s.resolveDefinitions(2);await flush();
+        assert.equal(s.dialog.open,false);assert.equal(s.body.children.length,0);
+        assert.equal(s.alerts.length,0);assert.equal(s.saves.length,0);assert.equal(s.requestSignal.aborted,true);
+    }
+});
+
+const invalidCatalogs = [
+    ['missing Myself definition',1,data=>{data.customFields.pop();data.count--;}],
+    ['missing Other definition',2,data=>{data.customFields.pop();data.count--;}],
+    ['empty catalog',1,data=>{data.customFields=[];data.count=0;}],
+    ['incorrect returned count',2,data=>{data.count++;}],
+    ['wrong field type',1,data=>{data.customFields[0].customFieldTypeCode=2;}],
+    ['account-scoped definition',2,data=>{data.customFields[0].accountId='private-account';}],
+    ['object-scoped definition',1,data=>{data.customFields[0].objectId='private-object';data.customFields[0].objectType='member';}],
+    ['missing scope metadata',2,data=>{delete data.customFields[0].accountId;}],
+    ['duplicate code',2,data=>{data.customFields[1].fieldName=data.customFields[0].fieldName;}],
+    ['duplicate identity',1,data=>{data.customFields[1].customFieldId=data.customFields[0].customFieldId;}],
+    ['unrecognized code',2,data=>{data.customFields[1].fieldName='Viewer';}],
+    ['invalid identity',1,data=>{data.customFields[0].customFieldId='invalid';}],
+    ['zero identity',2,data=>{data.customFields[0].customFieldId='00000000-0000-0000-0000-000000000000';}],
+    ['missing global rank',1,data=>{data.customFields[0].rank=null;}],
+    ['invalid rank',2,data=>{data.customFields[0].rank=1.5;}]
+];
+for(const [name,type,mutate] of invalidCatalogs) {
+    test('fails closed on '+name,async()=>{
+        const data=definitionFixture(type);mutate(data);
+        const s=setup(a,{[type]:data});s.resolve(fixture());await flush();
+        assert.equal(s.dialog.open,false);assert.equal(s.body.children.length,0);
+        assert.equal(s.alerts.length,1);assert.match(s.alerts[0],/Global relationship definitions/);
+        assert.equal(s.saves.length,0);assert.equal(s.requestSignal.aborted,true);
+    });
+}
+test('duplicate global identities across Myself and Other fail closed',async()=>{
+    const one=definitionFixture(1),two=definitionFixture(2);
+    two.customFields[0].customFieldId=one.customFields[0].customFieldId;
+    const s=setup(a,{1:one,2:two});s.resolve(fixture());await flush();
+    assert.equal(s.dialog.open,false);assert.match(s.alerts[0],/duplicate identities/);
+});
+test('stored outgoing None is rejected independently of its rank',async()=>{
+    const data=fixture();data.selection.sources[0].outgoing[0].relationshipTypeCode='none';
+    const two=definitionFixture(2);two.customFields[0].rank=99;
+    const s=setup(a,{2:two});s.resolve(data);await flush();
+    assert.equal(s.dialog.open,false);assert.match(s.alerts[0],/invalid outgoing relationship/);
+});
+test('a stored directional row with an unsupported definition fails closed',async()=>{
+    const data=fixture();data.selection.relationshipRows[0].relationshipTypeCode='viewer';
+    const s=setup();s.resolve(data);await flush();
+    assert.equal(s.dialog.open,false);assert.match(s.alerts[0],/invalid relationship tree row/);
 });
