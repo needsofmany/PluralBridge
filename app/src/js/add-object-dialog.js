@@ -105,11 +105,14 @@ window.PluralBridge.addObjectDialog = (function () {
         const visibilityMenu = host.createPolicyDropdown({
             layout: "section", heading: "Visible to:", note: "Who can see you.", label: "Visible to",
             choices: host.policyChoices("visibility", editing), getValue: () => visibilityChoice,
+            loadChoices: () => window.PluralBridge.policyDropdown.loadVisibilityChoices(selectedRow, editing, null, signal),
             setValue(next) { visibilityChoice = editing ? next : next || "inherit"; visibilityOverridden = true; paintPolicy(); syncSave(); }
         });
         const permissionMenu = host.createPolicyDropdown({
             layout: "section", heading: "Permissions:", note: "What are you allowed to do.", label: "Permissions",
             choices: host.policyChoices("permission", editing), getValue: () => permissionChoice,
+            definitionName: "permissions",
+            loadChoices: () => window.PluralBridge.policyDropdown.loadPermissionChoices(selectedRow, editing, signal),
             setValue(next) { permissionChoice = editing ? next : next || "inherit"; permissionOverridden = true; paintPolicy(); syncSave(); }
         });
         for (const [menu, hint] of [[visibilityMenu, visibilityHint], [permissionMenu, permissionHint]]) {
@@ -140,6 +143,8 @@ window.PluralBridge.addObjectDialog = (function () {
                 onSelect(row) {
                     if (editing || saving || accountChanged() || !host.isModeDestination(row, mode)) return;
                     if (selectedRow?.pathKey === row.pathKey) return;
+                    visibilityMenu.close();
+                    permissionMenu.close();
                     selectedRow = row;
                     applyDestinationDefaults();
                     paintPolicy();

@@ -110,6 +110,10 @@ internal sealed class SqlAnchorEditSaveGateway(IConfiguration configuration)
             connection, transaction, account.AccountId,
             request.AnchorType!, request.AnchorId, request.Branch, token);
 
+        var policyError = await PolicyDefinitionCatalog.ForTransaction(connection, transaction, account.AccountId)
+            .ValidateAsync(request.VisibilityMode, request.VisibilityTypeId, request.PermissionMode, request.PermissionCode, token);
+        if (policyError is not null) throw new AnchorEditSaveException(400, policyError);
+
         await using var command = new SqlCommand(
             "dbo.pb_save_anchor_edit", connection, transaction)
         {

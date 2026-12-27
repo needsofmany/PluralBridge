@@ -92,6 +92,10 @@ internal sealed class SqlAnchorCreationGateway(IConfiguration configuration, ILo
                 await AnchorWriteAuthorization.RequireCanonicalAsync(connection, transaction, account.AccountId,
                     request.DestinationType!, request.DestinationId, request.Branch, token);
 
+            var policyError = await PolicyDefinitionCatalog.ForTransaction(connection, transaction, account.AccountId)
+                .ValidateAsync(request.VisibilityMode, request.VisibilityTypeId, request.PermissionMode, request.PermissionCode, token);
+            if (policyError is not null) throw new AnchorCreationException(400, policyError);
+
             await using var command = new SqlCommand("dbo.pb_create_anchor_with_destination", connection, transaction)
                 { CommandType = CommandType.StoredProcedure };
             command.Parameters.Add("@AccountId", SqlDbType.UniqueIdentifier).Value = account.AccountId;

@@ -1939,6 +1939,9 @@ function createMemberAccordion(member, options) {
             heading: "Permissions:",
             note: "What are you allowed to do.",
             choices: window.PluralBridge.members.policyChoices("permission", true),
+            definitionName: "permissions",
+            loadChoices: () => window.PluralBridge.policyDropdown.loadPermissionChoices(
+                { objectType: "member", objectId: getMemberIdForSave() }, true),
             /**
              * Reads the permission draft for the permissions menu.
              *
@@ -2769,7 +2772,7 @@ function createMemberAccordion(member, options) {
      *
      * @returns {Array<object>} Visibility policies followed by the applicable archive or restore command.
      */
-    function visibilityChoices() {
+    function legacyVisibilityChoices() {
         const choices = [];
         if (!draftValues.visibilityKnown) {
             choices.push({ id: null, known: false, label: "Not loaded", icon: "unset", disabled: false });
@@ -2801,12 +2804,35 @@ function createMemberAccordion(member, options) {
      *
      * @returns {object} The matching choice, or the first choice.
      */
-    function currentSharingChoice() {
-        const choices = visibilityChoices();
-        if (!draftValues.visibilityKnown) {
-            return choices[0];
-        }
+    let liveVisibilityChoices = null;
+    let visibilityRequestVersion = 0;
 
+    function visibilityChoices() {
+        if (liveVisibilityChoices === null) return [];
+        const legacy = legacyVisibilityChoices();
+        const iconMap = { "only-you": "only-me", trusted: "selected-people", "all-friends": "all-connections" };
+        return liveVisibilityChoices.map(item => {
+            if (item.action) {
+                const command = legacy.find(choice => choice.action === item.action);
+                return command ? { ...command, label: item.label } : { id: null, known: false, label: item.label, icon: "unset", disabled: true };
+            }
+            if (item.custom || item.id.startsWith("__")) {
+                return { id: null, known: false, label: item.label, icon: "unset", disabled: true };
+            }
+            const inherit = item.id === "inherit";
+            const id = inherit || item.id === "" ? null : Number(item.id);
+            const notLoaded = item.id === "" && !draftValues.visibilityKnown;
+            return { id, inherit, known: !notLoaded, label: notLoaded ? "Not loaded" : item.label,
+                icon: iconMap[item.icon] || item.icon || "unset",
+                disabled: item.disabled || !memberEditingAllowed() || isSaving || notLoaded };
+        });
+    }
+
+    function currentSharingChoice(choices) {
+        const initial = legacyVisibilityChoices();
+        if (!draftValues.visibilityKnown) return choices.find(choice => choice.label === "Not loaded") || initial[0];
+        const applicable = choices.filter(choice => choice.known && !choice.action);
+        choices = applicable.length ? applicable : initial;
         if (draftValues.visibilityInherit === true) {
             /**
              * Selects the Inherit choice.
@@ -2816,7 +2842,7 @@ function createMemberAccordion(member, options) {
              */
             return choices.find(function (choice) {
                 return choice.inherit === true;
-            }) || choices[0];
+            }) || initial.find(choice => choice.inherit === true) || initial[0];
         }
 
         /**
@@ -2828,7 +2854,7 @@ function createMemberAccordion(member, options) {
         const selected = choices.find(function (choice) {
             return choice.known && choice.inherit !== true && choice.id === draftValues.visibilityTypeId;
         });
-        return selected || choices[0];
+        return selected || initial.find(choice => choice.known && !choice.inherit && choice.id === draftValues.visibilityTypeId) || initial[0];
     }
 
     /**
@@ -2838,7 +2864,7 @@ function createMemberAccordion(member, options) {
      */
     function paintSharing() {
         const choices = visibilityChoices();
-        const choice = currentSharingChoice();
+        const choice = currentSharingChoice(choices);
         const selectedIndex = choices.indexOf(choice);
         sharingList.replaceChildren();
         /**
@@ -2942,6 +2968,8 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function setSharingOpen(open) {
+        const version = ++visibilityRequestVersion;
+        if (open) liveVisibilityChoices = [{ id: "__loading", label: "Loading visibility…", disabled: true }];
         sharingList.hidden = !open;
         sharingButton.setAttribute("aria-expanded", open ? "true" : "false");
         cardDetails.classList.toggle("is-sharing-open", open);
@@ -2950,7 +2978,23 @@ function createMemberAccordion(member, options) {
             sharingList.removeAttribute("aria-activedescendant");
             return;
         }
+        placeSharingList();
+        const scope = { objectType: "member", objectId: getMemberIdForSave() };
+        const action = isArchived === true ? "restore" : "archive";
+        window.PluralBridge.policyDropdown.loadVisibilityChoices(scope, true, action).then(items => {
+            if (version !== visibilityRequestVersion || sharingList.hidden || !cardDetails.isConnected) return;
+            liveVisibilityChoices = items.length ? items : [{ id: "__empty", label: "No visibility definitions", disabled: true }];
+            paintSharing();
+            focusSharingSelection();
+        }).catch(() => {
+            if (version !== visibilityRequestVersion || sharingList.hidden || !cardDetails.isConnected) return;
+            liveVisibilityChoices = [{ id: "__error", label: "Could not load visibility. Reopen to retry.", disabled: true }];
+            paintSharing();
+            placeSharingList();
+        });
+    }
 
+    function focusSharingSelection() {
         /**
          * Finds the option that should receive focus when the list opens.
          *

@@ -185,6 +185,10 @@ window.PluralBridge.relationshipDialog = (function () {
                 const menu = host.createPolicyDropdown({
                     label: label,
                     choices: host.policyChoices(kind, tab === "myself"),
+                    definitionName: kind === "visibility" ? "visibility" : "permissions",
+                    loadChoices: kind === "visibility"
+                        ? () => window.PluralBridge.policyDropdown.loadVisibilityChoices(state.source, tab === "myself", null, signal)
+                        : () => window.PluralBridge.policyDropdown.loadPermissionChoices(state.source, tab === "myself", signal),
                     getValue: function () { return view[tab] ? view[tab][kind] : ""; },
                     setValue: function (value) { dispatch({ type: "policy", tab, key: kind, value }); }
                 });

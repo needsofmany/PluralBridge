@@ -438,10 +438,11 @@ test("Known rejection preserves drafts and allows retry",async()=>{
     s.saveResolve({selection:{myselfCount:1,otherCount:0}});await flush();assert.equal(s.dialog.open,false);
 });
 
-test('Relationship Editor is a dedicated toolbar command; Add item contains only creation actions', () => {
+test('Relationships dropdown opens the editor; Add item contains only creation actions', () => {
     const toolbarScript = fs.readFileSync(path.join(__dirname, '../src/js/member-toolbar.js'), 'utf8');
-    const document = {createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),addEventListener(){}};
-    const window = {PluralBridge:{}};
+    const document = {createElement:t=>{const n=new Node(t);n.style.removeProperty=k=>delete n.style[k];return n;},
+        createElementNS:(_,t)=>new Node(t),addEventListener(){}};
+    const window = {PluralBridge:{},addEventListener(){}};
     const context = vm.createContext({window,document,AbortController});
     vm.runInContext(treeScript,context);vm.runInContext(toolbarScript,context);
     let calls=0, adds=0;
@@ -457,17 +458,29 @@ test('Relationship Editor is a dedicated toolbar command; Add item contains only
     assert.ok(trigger.children[2].classList.contains('member-toolbar-add-chevron'));
     const options=menu.querySelectorAll('.member-toolbar-add-option');
     assert.deepEqual(options.map(n=>n.querySelector('span').textContent),['Member','System','Group','Place']);
-    const button=toolbar.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
-    assert.ok(button);assert.equal(menu.contains(button),false);assert.equal(button.disabled,false);
-    assert.equal(menu.parentElement.children.indexOf(button),menu.parentElement.children.indexOf(menu)+1);
-    assert.ok(button.querySelector('.member-toolbar-icon'));
-    menu.open=true;button.listeners.click();assert.equal(calls,1);assert.equal(menu.open,false);assert.equal(button.focused,true);
-    options[0].listeners.click();assert.equal(adds,1);assert.equal(calls,1);
+    const relationships=toolbar.querySelector('.member-toolbar-relationships-menu');
+    assert.ok(relationships);assert.equal(menu.contains(relationships),false);
+    assert.equal(menu.parentElement.children.indexOf(relationships),menu.parentElement.children.indexOf(menu)+1);
+    const relationshipTrigger=relationships.querySelector('summary');
+    assert.equal(relationshipTrigger.querySelector('.member-toolbar-label').textContent,'Relationships');
+    assert.ok(relationshipTrigger.classList.contains('member-toolbar-button'));
+    assert.ok(relationshipTrigger.querySelector('.member-toolbar-add-chevron'));
+    const filters=relationships.querySelectorAll('.member-toolbar-relationship-filter');
+    assert.deepEqual(filters.map(n=>n.querySelector('span').textContent),['My relationships (me -> ?)','Relationships to me (me <- ?)']);
+    for(const filter of filters){assert.equal(filter.querySelector('input').checked,true);assert.equal(filter.querySelector('input').disabled,true);}
+    const editor=relationships.querySelector('button');
+    assert.equal(editor.querySelector('span').textContent,'Editor');
+    assert.equal(editor.disabled,false);assert.ok(editor.querySelector('svg'));
+    menu.open=true;relationships.open=true;relationships.listeners.toggle();
+    assert.equal(menu.open,false);assert.equal(relationshipTrigger.getAttribute('aria-expanded'),'true');
+    editor.listeners.click();assert.equal(calls,1);assert.equal(relationships.open,false);
+    assert.equal(relationshipTrigger.getAttribute('aria-expanded'),'false');assert.equal(relationshipTrigger.focused,true);
+    menu.open=true;options[0].listeners.click();assert.equal(adds,1);assert.equal(calls,1);assert.equal(menu.open,false);
     const inactive=window.PluralBridge.memberToolbar.createMemberToolbar({});
-    const disabled=inactive.querySelectorAll('button').find(n=>n.querySelector('.member-toolbar-label')?.textContent==='Relationship Editor');
+    const disabled=inactive.querySelector('.member-toolbar-relationships-menu').querySelector('button');
     assert.equal(disabled.disabled,true);disabled.listeners.click();assert.equal(calls,1);
 });
-test('Add item shares the filled toolbar command style and dropdown direction', () => {
+test('Add item and Relationships share the filled toolbar command style and dropdown direction', () => {
     const css=fs.readFileSync(path.join(__dirname,'../src/css/members.css'),'utf8');
     const command=css.match(/\.member-toolbar-button\s*\{([^}]+)\}/)[1];
     assert.match(command,/background:\s*var\(--pb-button-bg\)/);
@@ -475,8 +488,10 @@ test('Add item shares the filled toolbar command style and dropdown direction', 
     assert.match(command,/box-sizing:\s*border-box/);
     assert.match(command,/min-height:\s*1\.6rem/);
     assert.doesNotMatch(css,/\.member-toolbar-button\.member-toolbar-add-trigger/);
-    assert.match(css,/\.member-toolbar-add-chevron\s*\{[^}]*transform:\s*rotate\(90deg\)/);
-    assert.match(css,/\.member-toolbar-add-menu\[open\][^{]+\{\s*transform:\s*rotate\(270deg\)/);
+    const closed=css.match(/^\.member-toolbar-add-chevron\s*\{([^}]+)\}/m);
+    assert.ok(closed);assert.match(closed[1],/transform:\s*rotate\(0deg\)/);
+    const open=css.match(/^\.member-toolbar-add-menu\[open\] > \.member-toolbar-add-trigger \.member-toolbar-add-chevron,\s*\.member-toolbar-relationships-menu\[open\] > \.member-toolbar-add-trigger \.member-toolbar-add-chevron\s*\{([^}]+)\}/m);
+    assert.ok(open);assert.match(open[1],/transform:\s*rotate\(90deg\)/);
 });
 test('Relationship Editor title follows Myself and Another without implying creation', async()=>{
     const s=await opened(); const title=()=>s.dialog.querySelector('.member-add-dialog-title').textContent;

@@ -48,6 +48,14 @@ window.PluralBridge.addMemberDialog = (function () {
                 followTheme: true,
                 destinations,
                 choices,
+                async loadVisibilityChoices(destinationId) {
+                    const items = await window.PluralBridge.policyDropdown.loadVisibilityChoices(byPath.get(destinationId), false, null, controller.signal);
+                    return items.map(choice => ({ value: choice.id, label: choice.label, disabled: choice.disabled === true }));
+                },
+                async loadPermissionChoices(destinationId) {
+                    const items = await window.PluralBridge.policyDropdown.loadPermissionChoices(byPath.get(destinationId), false, controller.signal);
+                    return items.map(choice => ({ value: choice.id, label: choice.label, disabled: choice.disabled === true }));
+                },
                 expandedIds,
                 value: {
                     destinationId: host.isModeDestination(selected, "member") ? selected.pathKey : null,

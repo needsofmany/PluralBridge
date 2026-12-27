@@ -87,6 +87,18 @@ internal sealed class SqlRelationshipSessionFactory(IConfiguration configuration
 
 internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransaction transaction, Guid accountId) : IRelationshipSession
 {
+    private PolicyDefinitionCatalog? policyCatalog;
+
+    private async Task ValidateNewPolicyAsync(RelationshipPolicy? policy, CancellationToken token)
+    {
+        // Flag-only Myself updates and Other removal do not write a new policy.
+        if (policy is null) return;
+        var catalog = policyCatalog ??= PolicyDefinitionCatalog.ForTransaction(connection, transaction, accountId);
+        var error = await catalog.ValidateAsync(policy.VisibilityMode, policy.VisibilityTypeId,
+            policy.PermissionMode, policy.PermissionCode, token);
+        if (error is not null) throw new RelationshipException(400, error);
+    }
+
     public async Task RequireAsync(RelationshipEndpoint endpoint, bool write, CancellationToken token)
     {
         if (endpoint.ObjectType=="member")
@@ -166,6 +178,7 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
     }
     public async Task<RelationshipMyselfSelection> SaveMyselfAsync(RelationshipMyselfSaveRequest request,CancellationToken token)
     {
+        await ValidateNewPolicyAsync(request.Policy, token);
         await using var command=Command("dbo.pb_save_relationship_myself");
         Text(command,"@ObjectType",request.Source!.ObjectType); Id(command,"@ObjectId",request.Source.ObjectId);
         command.Parameters.Add("@IsEvolving",SqlDbType.Bit).Value=request.State!.IsEvolving!.Value;
@@ -260,6 +273,7 @@ internal sealed class SqlRelationshipSession(SqlConnection connection, SqlTransa
     }
     public async Task<RelationshipOtherSelection> SaveOtherAsync(RelationshipOtherSaveRequest request,CancellationToken token)
     {
+        await ValidateNewPolicyAsync(request.State?.Policy, token);
         await using var command=Command("dbo.pb_save_relationship_other");
         Pair(command,request.Source!,request.Target!);
         Text(command,"@RelationshipTypeCode",request.State!.RelationshipTypeCode); Policy(command,request.State.Policy);

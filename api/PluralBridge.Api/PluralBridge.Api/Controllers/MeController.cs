@@ -535,6 +535,10 @@ public sealed class MeController(
 				null,
 				"The member could not be created.");
 		}
+		catch (PolicyDefinitionException exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			return AnchorProfileSaveError(StatusCodes.Status400BadRequest, endpoint, exception.Message);
+		}
 		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			requestTrace.LogStage(
@@ -574,6 +578,13 @@ public sealed class MeController(
 		CancellationToken cancellationToken,
 		Guid? sessionId)
 	{
+		var policyError = await PolicyDefinitionCatalog.ForTransaction(connection, transaction, accountId)
+			.ValidateAsync(placement is { SetVisibility: true } ? placement.VisibilityMode : "inherit",
+				placement is { SetVisibility: true } ? placement.VisibilityTypeId : null,
+				placement is { SetPermission: true } ? placement.PermissionMode : "inherit",
+				placement is { SetPermission: true } ? placement.PermissionCode : null, cancellationToken);
+		if (policyError is not null) throw new PolicyDefinitionException(policyError);
+
 		const string procedure = "dbo.pb_create_member_with_destination";
 		await using var command = new SqlCommand(procedure, connection, transaction)
 		{
@@ -754,6 +765,13 @@ public sealed class MeController(
 				AnchorMemberProfileSave.StoredPlacement? storedPlacement = null;
 				if (placement is not null)
 				{
+					var policyError = await PolicyDefinitionCatalog.ForTransaction(connection, transaction, account.AccountId)
+						.ValidateAsync(placement.SetVisibility ? placement.VisibilityMode : null,
+							placement.SetVisibility ? placement.VisibilityTypeId : null,
+							placement.SetPermission ? placement.PermissionMode : null,
+							placement.SetPermission ? placement.PermissionCode : null, cancellationToken);
+					if (policyError is not null) throw new PolicyDefinitionException(policyError);
+
 					storedPlacement = await AnchorMemberProfileSave.ApplyPlacementAsync(
 						connection,
 						transaction,
@@ -874,6 +892,10 @@ public sealed class MeController(
 				nameof(LogStageParts.reached));
 
 			return MapAnchorProfileSaveSqlError(exception, endpoint, memberId);
+		}
+		catch (PolicyDefinitionException exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			return AnchorProfileSaveError(StatusCodes.Status400BadRequest, endpoint, exception.Message, memberId);
 		}
 		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{

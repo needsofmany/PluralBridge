@@ -134,7 +134,9 @@
         hint.setAttribute("aria-hidden", String(draft[kind] !== "inherit"));
       }
     }
+    let visibilityRequestVersion = 0;
     function closePopup(returnFocus = false) {
+      visibilityRequestVersion++;
       popup.hidden = true;
       popup.replaceChildren();
       const owner = popupOwner;
@@ -213,6 +215,7 @@
           button.querySelector("span").textContent = row.label || type + row.name;
           button.title = row.label || type + row.name;
           listen(button, "click", () => {
+            closePopup();
             draft.destinationId = row.id;
             paintTree(); paintPolicies();
             const replacement = Array.from(tree.querySelectorAll(".anchor")).find(item => item.dataset.id === row.id);
@@ -369,9 +372,41 @@
     createField("description", "Description", "Enter description", find(".description"), true);
     for (const kind of ["visibility", "permission"]) {
       const button = find(`[data-policy="${kind}"]`);
-      listen(button, "click", () => openPopup(button, choices[kind].map(choice => ({
+      const entries = items => items.map(choice => ({
         ...choice, select() { draft[kind] = choice.value; paintPolicies(); }
-      })), "listbox", draft[kind]));
+      }));
+      listen(button, "click", () => {
+        const live = kind === "visibility"
+          ? typeof options.loadVisibilityChoices === "function"
+          : typeof options.loadPermissionChoices === "function";
+        const definitionName = kind === "visibility" ? "visibility" : "permissions";
+        if (!live) {
+          openPopup(button, entries(choices[kind]), "listbox", draft[kind]);
+          return;
+        }
+        if (popupOwner === button) { closePopup(); return; }
+        openPopup(button, [{ label: "Loading " + definitionName + "…", disabled: true }], "listbox", draft[kind]);
+        const version = visibilityRequestVersion;
+        const destinationId = draft.destinationId;
+        function stillCurrent() {
+          return version === visibilityRequestVersion && popupOwner === button
+            && draft.destinationId === destinationId && ensureCurrent();
+        }
+        function replaceEntries(items) {
+          closePopup();
+          openPopup(button, items, "listbox", draft[kind]);
+        }
+        Promise.resolve().then(() => kind === "visibility"
+          ? options.loadVisibilityChoices(destinationId)
+          : options.loadPermissionChoices(destinationId)).then(items => {
+          if (!stillCurrent()) return;
+          choices[kind] = items;
+          paintPolicies();
+          replaceEntries(items.length ? entries(items) : [{ label: "No " + definitionName + " definitions", disabled: true }]);
+        }).catch(() => {
+          if (stillCurrent()) replaceEntries([{ label: "Could not load " + definitionName + ". Reopen to retry.", disabled: true }]);
+        });
+      });
     }
     listen(popup, "keydown", event => {
       const buttons = Array.from(popup.querySelectorAll("button:enabled"));

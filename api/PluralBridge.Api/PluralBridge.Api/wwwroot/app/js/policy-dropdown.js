@@ -60,6 +60,84 @@ window.PluralBridge.policyDropdown = (function () {
         return choices;
     }
 
+    // The existing numeric policy contract remains until the validation migration.
+    function visibilityChoicesFromDefinitions(definitions, includeUnset, archiveAction) {
+        const legacy = {
+            "not set": { id: "", icon: "unset" },
+            "inherit": { id: "inherit", icon: "inherit" },
+            "only you": { id: "1", icon: "only-you" },
+            "trusted friends": { id: "2", icon: "trusted" },
+            "all friends": { id: "3", icon: "all-friends" },
+            "selected people": { id: "4", icon: "trusted", disabled: true }
+        };
+        const choices = [];
+        for (const field of definitions) {
+            if (field.customFieldTypeCode !== 3 || typeof field.fieldName !== "string") continue;
+            const key = field.fieldName.trim().toLowerCase();
+            const global = field.accountId == null && field.objectId == null && field.objectType == null;
+            if (global && key === "explicit") continue;
+            if (global && (key === "archive" || key === "restore")) {
+                if (key === archiveAction) choices.push({ id: key, action: key, label: field.fieldName, icon: key, disabled: false });
+                continue;
+            }
+            if (global && Object.hasOwn(legacy, key)) {
+                if (key === "not set" && !includeUnset) continue;
+                choices.push({ ...legacy[key], label: field.fieldName, disabled: legacy[key].disabled === true });
+            } else if (field.customFieldId) {
+                choices.push({ id: "custom:" + field.customFieldId, label: field.fieldName, icon: "unset", custom: true, disabled: true });
+            }
+        }
+        return choices;
+    }
+
+    async function loadVisibilityChoices(scope, includeUnset, archiveAction, signal) {
+        const query = new URLSearchParams({ customFieldTypeCode: "3" });
+        if (scope && scope.objectId && ["member", "system", "group", "place"].includes(scope.objectType)) {
+            query.set("objectId", String(scope.objectId));
+            query.set("objectType", scope.objectType);
+        }
+        const response = await window.PluralBridge.apiClient.fetchJson("/api/me/custom-fields?" + query.toString(), { signal });
+        if (!response || !Array.isArray(response.customFields)) throw new Error("Visibility definitions are unavailable.");
+        return visibilityChoicesFromDefinitions(response.customFields, includeUnset, archiveAction);
+    }
+
+    // Permission codes remain the existing save contract during the additive migration.
+    function permissionChoicesFromDefinitions(definitions, includeUnset) {
+        const legacy = {
+            "not set": { id: "", icon: "unset" },
+            "inherit": { id: "inherit", icon: "inherit" },
+            "viewer": { id: "viewer", icon: "viewer" },
+            "editor": { id: "editor", icon: "editor" },
+            "manager": { id: "manager", icon: "manager" },
+            "owner": { id: "owner", icon: "owner" }
+        };
+        const choices = [];
+        for (const field of definitions) {
+            if (field.customFieldTypeCode !== 4 || typeof field.fieldName !== "string") continue;
+            const key = field.fieldName.trim().toLowerCase();
+            const global = field.accountId == null && field.objectId == null && field.objectType == null;
+            if (global && key === "explicit") continue;
+            if (global && Object.hasOwn(legacy, key)) {
+                if (key === "not set" && !includeUnset) continue;
+                choices.push({ ...legacy[key], label: field.fieldName, disabled: false });
+            } else if (field.customFieldId) {
+                choices.push({ id: "custom:" + field.customFieldId, label: field.fieldName, icon: "unset", custom: true, disabled: true });
+            }
+        }
+        return choices;
+    }
+
+    async function loadPermissionChoices(scope, includeUnset, signal) {
+        const query = new URLSearchParams({ customFieldTypeCode: "4" });
+        if (scope && scope.objectId && ["member", "system", "group", "place"].includes(scope.objectType)) {
+            query.set("objectId", String(scope.objectId));
+            query.set("objectType", scope.objectType);
+        }
+        const response = await window.PluralBridge.apiClient.fetchJson("/api/me/custom-fields?" + query.toString(), { signal });
+        if (!response || !Array.isArray(response.customFields)) throw new Error("Permission definitions are unavailable.");
+        return permissionChoicesFromDefinitions(response.customFields, includeUnset);
+    }
+
     /**
      * Draws a policy or relationship icon.
      *
@@ -214,7 +292,10 @@ window.PluralBridge.policyDropdown = (function () {
      * @returns {object} root and refresh. refresh repaints the button from getValue.
      */
     function createPolicyDropdown(options) {
-        const choices = options && options.choices ? options.choices : [];
+        const initialChoices = options && options.choices ? options.choices : [];
+        const definitionName = options.definitionName || "visibility";
+        let choices = initialChoices;
+        let requestVersion = 0;
         const root = document.createElement("div");
         root.className = "member-policy-control";
         const button = document.createElement("button");
@@ -245,6 +326,7 @@ window.PluralBridge.policyDropdown = (function () {
                     return choices[index];
                 }
             }
+            if (typeof options.loadChoices === "function") return initialChoices.find(item => item.id === current) || { id: current, label: "Not set", disabled: true };
             return choices[0] || { id: "", label: "Not set", disabled: false };
         }
 
@@ -343,12 +425,32 @@ window.PluralBridge.policyDropdown = (function () {
          * @returns {void} Nothing is returned.
          */
         function setOpen(open) {
+            const version = ++requestVersion;
             list.hidden = !open;
             button.setAttribute("aria-expanded", open ? "true" : "false");
-            paint();
-            if (!open) {
+            if (open && typeof options.loadChoices === "function") {
+                choices = [{ id: "__loading", label: "Loading " + definitionName + "…", disabled: true }];
+                paint();
+                place();
+                Promise.resolve().then(() => options.loadChoices()).then(items => {
+                    if (version !== requestVersion || list.hidden || !root.isConnected) return;
+                    choices = items.length ? items : [{ id: "__empty", label: "No " + definitionName + " definitions", disabled: true }];
+                    paint();
+                    focusSelection();
+                }).catch(() => {
+                    if (version !== requestVersion || list.hidden || !root.isConnected) return;
+                    choices = [{ id: "__error", label: "Could not load " + definitionName + ". Reopen to retry.", disabled: true }];
+                    paint();
+                    focusSelection();
+                });
                 return;
             }
+            paint();
+            if (!open) return;
+            focusSelection();
+        }
+
+        function focusSelection() {
             /**
              * Finds the option that should receive focus.
              *
@@ -359,7 +461,7 @@ window.PluralBridge.policyDropdown = (function () {
                 return option.getAttribute("aria-selected") === "true";
             });
             const index = selected < 0 ? 0 : selected;
-            optionsEls[index].focus();
+            if (optionsEls[index]) optionsEls[index].focus();
             place();
         }
 
@@ -427,6 +529,12 @@ window.PluralBridge.policyDropdown = (function () {
          * @returns {void} Nothing is returned.
          */
         button.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !list.hidden) {
+                event.preventDefault();
+                event.stopPropagation();
+                setOpen(false);
+                return;
+            }
             if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 event.stopPropagation();
@@ -476,7 +584,7 @@ window.PluralBridge.policyDropdown = (function () {
                 const step = event.key === "ArrowDown" ? 1 : -1;
                 let index = current < 0 ? 0 : current + step;
                 index = Math.max(0, Math.min(optionsEls.length - 1, index));
-                optionsEls[index].focus();
+                if (optionsEls[index]) optionsEls[index].focus();
             }
         });
         /**
@@ -526,6 +634,10 @@ window.PluralBridge.policyDropdown = (function () {
     return {
         createPolicyDropdown: createPolicyDropdown,
         policyChoices: policyChoices,
+        loadVisibilityChoices: loadVisibilityChoices,
+        loadPermissionChoices: loadPermissionChoices,
+        permissionChoicesFromDefinitions: permissionChoicesFromDefinitions,
+        visibilityChoicesFromDefinitions: visibilityChoicesFromDefinitions,
         paintInheritanceHint: paintInheritanceHint
     };
 })();
