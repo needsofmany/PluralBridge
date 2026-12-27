@@ -35,7 +35,7 @@ test('Unconfirmed and rejected writes cannot report success', async () => {
 });
 function card(archived, write) {
     const sourceCode = source('member-card.js');
-    const choices = sourceCode.slice(sourceCode.indexOf('    function visibilityChoices()'), sourceCode.indexOf('    function currentSharingChoice()'));
+    const choices = sourceCode.slice(sourceCode.indexOf('    function legacyVisibilityChoices()'), sourceCode.indexOf('    function currentSharingChoice('));
     const state = sourceCode.slice(sourceCode.indexOf('    function updateCardEditability()'), sourceCode.indexOf('    function paintPreviewControls()'));
     const editAllowed = sourceCode.slice(sourceCode.indexOf('    function memberEditingAllowed()'), sourceCode.indexOf('    const draftValues ='));
     const control = () => ({disabled:false, setAttribute(){}});
@@ -49,13 +49,23 @@ function card(archived, write) {
         avatarUpload:control(),avatarFile:control(),avatarMenu:{hidden:true},frontingButton:control(),
         sharingButton:control(),permissionLabel:{},permissionControl:control(),closePermissionMenu(){},
         settingsPane:{querySelector(){return ctx.deleteButton;}},deleteButton:control(),
+        customInfoView:null,
         notesView:{setEditable(v){ctx.notesEditable=v;},isSaving(){return false;},isComposing(){return false;}},
         updateSaveButtonState(){}, syncAvatarMenu(){}, cardIsDirty(){return ctx.dirty===true;},
-        paintSharing(){}, changeTracking(){return null;},
+        paintSharing(){ctx.refreshVisibilityFixture();}, changeTracking(){return null;},
         setProfileStatus(message,type){ctx.error=message;}
     };
     vm.createContext(ctx);
     vm.runInContext(editAllowed+choices+state,ctx);
+    vm.runInContext(`function refreshVisibilityFixture() {
+        liveVisibilityChoices = [
+            { id: "", label: "Not set" }, { id: "inherit", label: "Inherit" },
+            { id: "1", label: "Only you" }, { id: "2", label: "Trusted friends" },
+            { id: "3", label: "All friends" }, { id: "4", label: "Selected people", disabled: true },
+            { id: "__action", action: isArchived === true ? "restore" : "archive", label: isArchived === true ? "Restore" : "Archive" }
+        ];
+    }`,ctx);
+    ctx.refreshVisibilityFixture();
     ctx.actions=()=>Array.from(ctx.visibilityChoices().filter(x=>x.action),x=>x.label);
     return ctx;
 }

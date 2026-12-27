@@ -840,6 +840,22 @@ window.PluralBridge.navigator = (function () {
         });
     }
 
+    /** Routes Custom Info through the exact account and branch captured by the card. */
+    async function memberCustomInfoRequest(operation, accountId, memberId, anchor, branch, field, signal) {
+        if (!accountId || getAccountId() !== accountId) throw new Error("The signed-in account changed. Reload the map.");
+        if (!memberId || !isSelectable(anchor) || !branch || !anchor.anchorName) {
+            throw new Error("The member's anchor occurrence is unavailable. Reload the map.");
+        }
+        const client = window.PluralBridge.apiClient;
+        const context = { objectType: anchor.objectType, objectId: anchor.objectId, anchorName: anchor.anchorName, branch };
+        if (operation === "read") return client.readMemberCustomFields(memberId, context, signal);
+        if (window.PluralBridge.developerTools?.databaseWritesDisabled !== false)
+            throw new Error("Custom information editing is unavailable while database writes are disabled.");
+        if (operation === "save") return client.saveMemberCustomField(memberId, context, field, signal);
+        if (operation === "delete") return client.deleteMemberCustomField(memberId, context, field, signal);
+        throw new Error("Unknown custom information operation.");
+    }
+
     /** Deletes one member across its account placements using the captured anchor occurrence. */
     async function deleteMemberAtAnchor(accountId, memberId, anchor, branch) {
         if (!accountId || accountId !== getAccountId()) {
@@ -908,6 +924,18 @@ window.PluralBridge.navigator = (function () {
                     }
                 });
                 return stored;
+            },
+            loadCustomFields: async function (signal) {
+                return memberCustomInfoRequest("read", renderedAccountId, id, row, deleteBranch, null, signal);
+            },
+            saveCustomField: async function (field, signal) {
+                return memberCustomInfoRequest("save", renderedAccountId, id, row, deleteBranch, field, signal);
+            },
+            deleteCustomField: async function (field, signal) {
+                return memberCustomInfoRequest("delete", renderedAccountId, id, row, deleteBranch, field, signal);
+            },
+            customInfoWritesEnabled: function () {
+                return window.PluralBridge.developerTools?.databaseWritesDisabled === false;
             },
             loadNotes: async function (signal) {
                 if (getAccountId() !== renderedAccountId) throw new Error("The signed-in account changed.");

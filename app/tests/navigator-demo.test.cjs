@@ -324,9 +324,9 @@ test('Developer route opens demo locally and bypasses API',async()=>{
     for(const fn of ['clearOutput','releaseCurrentMembersView','discardMembersSurfaces']) assert.match(legacy,new RegExp(`function ${fn}\\(\\) \\{\\s*window\\.PluralBridge\\.navigatorDemo\\?\\.unmount\\(\\)`));
 });
 
-test('Developer entry, loader, authenticated static allowlists and served mirrors are synchronized',()=>{
+test('Demo entry, loader, authenticated static allowlists and served mirrors are synchronized',()=>{
     const html=read('app/src/index.html'), shell=read('app/src/js/shell.js'), loader=read('app/src/js/app.js');
-    assert.match(html,/id="nav-developer-heading"[\s\S]*?data-contract="navigatorDemo"/);
+    assert.match(html,/id="nav-demo-heading"[\s\S]*?data-contract="navigatorDemo"/);
     assert.match(html,/href="\.\/css\/navigator-demo\.css"/);
     assert.match(shell,/const developerContracts = new Set\(\[[\s\S]*?"navigatorDemo"[\s\S]*?\]\)/);
     assert.ok(loader.indexOf('"js/navigator-demo.js"')<loader.indexOf('"js/legacy-app.js"'));

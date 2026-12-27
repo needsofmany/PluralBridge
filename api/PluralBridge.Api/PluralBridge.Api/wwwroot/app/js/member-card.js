@@ -355,6 +355,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function updateSaveButtonState() {
+        if (customInfoView) customInfoView.refresh();
         if (notesView && notesView.isComposing() && notesTab.getAttribute("aria-selected") === "true") {
             notesView.refresh();
         }
@@ -367,7 +368,7 @@ function createMemberAccordion(member, options) {
             cancelButton.disabled = busy || locked;
         }
         if (!saveButton) return;
-        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl && control !== customInfoControl; });
         const nameMissing = profileDirty && !String(draftValues.displayName || "").trim();
         saveButton.disabled = locked || busy || !dirty || nameMissing;
         saveButton.title = locked ? "Member editing is unavailable." : busy ? "Saving card changes" : nameMissing ? "Name is required."
@@ -962,6 +963,7 @@ function createMemberAccordion(member, options) {
     function setProfileBusy(isBusy) {
         isSaving = isBusy;
         if (notesView) notesView.setBusy(isBusy);
+        if (customInfoView) customInfoView.refresh();
         updateCardEditability();
         const changes = changeTracking();
         if (changes) {
@@ -1242,13 +1244,19 @@ function createMemberAccordion(member, options) {
         if (!memberEditingAllowed()) return { saved: false, message: "Restore the member before editing." };
         closeActiveEditor(true);
         if (isSaving) return { saved: false, message: "A save is already in progress." };
+        const customDirty = !!(customInfoView && customInfoView.isDirty());
+        if (customDirty && !customInfoView.validate(false)) {
+            selectCardTab(customInfoTab);
+            customInfoView.validate(true);
+            return { saved: false, message: customInfoView.validationMessage() };
+        }
         const noteDirty = !!(notesView && notesView.isDirty());
         if (noteDirty && !notesView.validate(false)) {
             selectCardTab(notesTab);
             notesView.validate(true);
             return { saved: false, message: notesView.validationMessage() };
         }
-        const profileDirty = markedControls().some(function (control) { return control !== notesControl; });
+        const profileDirty = markedControls().some(function (control) { return control !== notesControl && control !== customInfoControl; });
         if (profileDirty) {
             const result = await saveProfileChanges();
             if (!result || result.saved !== true) return result || { saved: false };
@@ -1258,6 +1266,16 @@ function createMemberAccordion(member, options) {
             try {
                 const result = await notesView.save();
                 if (!result || result.saved !== true) return result || { saved: false };
+            } finally { setProfileBusy(false); }
+        }
+        if (customDirty) {
+            setProfileBusy(true);
+            try {
+                const result = await customInfoView.save();
+                if (!result || result.saved !== true) {
+                    selectCardTab(customInfoTab);
+                    return result || { saved: false };
+                }
             } finally { setProfileBusy(false); }
         }
         renderChangeState();
@@ -1311,7 +1329,7 @@ function createMemberAccordion(member, options) {
             }
         }
 
-        const before = markedControls().filter(function (control) { return control !== notesControl; });
+        const before = markedControls().filter(function (control) { return control !== notesControl && control !== customInfoControl; });
         const changes = changeTracking();
         const includeColor = before.indexOf(colorSwatch) >= 0;
         if (before.indexOf(avatarWrap) >= 0 && !pendingAvatar) {
@@ -1765,6 +1783,8 @@ function createMemberAccordion(member, options) {
     let activeEdit = null;
     let descriptionExpanded = false;
     let isSaving = false;
+    let customInfoView = null;
+    let customInfoControl = null;
     let notesView = null;
     let noteSession = null;
     let notesLoaded = false;
@@ -2032,9 +2052,11 @@ function createMemberAccordion(member, options) {
     const tabSequence = window.PluralBridge.memberSharingSequence;
     const profileTabId = "member-profile-tab-" + tabSequence;
     const notesTabId = "member-notes-tab-" + tabSequence;
+    const customInfoTabId = "member-custom-info-tab-" + tabSequence;
     const settingsTabId = "member-settings-tab-" + tabSequence;
     const profilePaneId = "member-profile-panel-" + tabSequence;
     const notesPaneId = "member-notes-panel-" + tabSequence;
+    const customInfoPaneId = "member-custom-info-panel-" + tabSequence;
     const settingsPaneId = "member-settings-panel-" + tabSequence;
     const tabList = document.createElement("div");
     tabList.className = "member-card-tabs";
@@ -2058,6 +2080,15 @@ function createMemberAccordion(member, options) {
     notesTab.setAttribute("aria-controls", notesPaneId);
     notesTab.tabIndex = -1;
     notesTab.textContent = "Notes";
+    const customInfoTab = document.createElement("button");
+    customInfoTab.type = "button";
+    customInfoTab.className = "member-card-tab";
+    customInfoTab.id = customInfoTabId;
+    customInfoTab.setAttribute("role", "tab");
+    customInfoTab.setAttribute("aria-selected", "false");
+    customInfoTab.setAttribute("aria-controls", customInfoPaneId);
+    customInfoTab.tabIndex = -1;
+    customInfoTab.textContent = "Custom Info";
     const settingsTab = document.createElement("button");
     settingsTab.type = "button";
     settingsTab.className = "member-card-tab";
@@ -2067,11 +2098,11 @@ function createMemberAccordion(member, options) {
     settingsTab.setAttribute("aria-controls", settingsPaneId);
     settingsTab.tabIndex = -1;
     settingsTab.textContent = "Settings";
-    const cardTabs = [profileTab, notesTab, settingsTab];
+    const cardTabs = [profileTab, notesTab, customInfoTab, settingsTab];
     /**
      * Shows one card tab and keeps the profile draft in place.
      *
-     * @param {HTMLButtonElement} tab Profile, Notes, or Settings.
+     * @param {HTMLButtonElement} tab Profile, Notes, Custom Info, or Settings.
      * @returns {void} Nothing is returned.
      */
     function selectCardTab(tab) {
@@ -2079,6 +2110,7 @@ function createMemberAccordion(member, options) {
             notesView.replaceSaved(noteSession.read());
         }
         if (tab === notesTab && notesView) ensureNotesLoaded();
+        if (tab === customInfoTab && customInfoView) void customInfoView.load(true);
         cardTabs.forEach(function (item) {
             const selected = item === tab;
             item.classList.toggle("is-active", selected);
@@ -2124,6 +2156,7 @@ function createMemberAccordion(member, options) {
     });
     tabList.appendChild(profileTab);
     tabList.appendChild(notesTab);
+    tabList.appendChild(customInfoTab);
     tabList.appendChild(settingsTab);
 
     const profileFields = document.createElement("div");
@@ -2217,6 +2250,47 @@ function createMemberAccordion(member, options) {
     notesPane.setAttribute("aria-labelledby", notesTabId);
     notesPane.inert = true;
     notesPane.setAttribute("aria-hidden", "true");
+    const customInfoPane = document.createElement("div");
+    customInfoPane.className = "member-card-custom-info-pane";
+    customInfoPane.id = customInfoPaneId;
+    customInfoPane.setAttribute("role", "tabpanel");
+    customInfoPane.setAttribute("aria-labelledby", customInfoTabId);
+    customInfoPane.inert = true;
+    customInfoPane.setAttribute("aria-hidden", "true");
+
+    function customInfoChanged() {
+        const changes = changeTracking();
+        if (changes && customInfoView) {
+            if (customInfoView.isDirty()) {
+                if (!controlIsMarked(customInfoControl)) changes.notify(customInfoControl);
+            } else if (controlIsMarked(customInfoControl)) {
+                changes.clear(cardDetails, [customInfoControl]);
+                changes.capture(cardDetails, [customInfoControl]);
+            }
+        }
+        renderChangeState();
+    }
+    customInfoView = createMemberCustomInfoView({
+        load: options?.loadCustomFields,
+        save: options?.saveCustomField,
+        remove: options?.deleteCustomField,
+        editable: function () { return memberEditingAllowed() && (!options?.customInfoWritesEnabled || options.customInfoWritesEnabled()); },
+        busy: function () { return isSaving; },
+        canStart: function () { return memberEditingAllowed() && !isSaving && !frontingRequest && !changeTracking()?.blocks(cardDetails); },
+        canDelete: function () { return !cardIsDirty() && !activeEdit && !notesView?.isComposing(); },
+        isActive: function () { return customInfoTab.getAttribute("aria-selected") === "true"; },
+        setBusy: setProfileBusy,
+        onChange: customInfoChanged,
+        onCommitted: function () {
+            const changes = changeTracking();
+            if (changes) changes.publishShared(getMemberIdForSave(), { customInfoChanged: true }, cardDetails);
+        }
+    });
+    customInfoControl = customInfoView.changeControl;
+    customInfoControl.setAttribute("data-change-control", "");
+    customInfoControl.setAttribute("data-change-name", "Custom Info");
+    customInfoPane.appendChild(customInfoView.element);
+
     const settingsPane = document.createElement("div");
     settingsPane.className = "member-card-settings-pane";
     settingsPane.id = settingsPaneId;
@@ -2306,6 +2380,7 @@ function createMemberAccordion(member, options) {
     notesPane.appendChild(notesView.element);
     tabContent.appendChild(profilePane);
     tabContent.appendChild(notesPane);
+    tabContent.appendChild(customInfoPane);
     tabContent.appendChild(settingsPane);
     tabContent.appendChild(profileFooter);
     profilePanel.appendChild(tabList);
@@ -2362,6 +2437,7 @@ function createMemberAccordion(member, options) {
             chevron.classList.toggle("is-expanded", cardDetails.open);
         }
         if (cardDetails.open) {
+            if (customInfoTab.getAttribute("aria-selected") === "true") void customInfoView.load(true);
             scheduleDescriptionMeasure();
         }
     });
@@ -3145,6 +3221,7 @@ function createMemberAccordion(member, options) {
         }
         syncAvatarMenu();
         if (notesView) notesView.setEditable(memberEditingAllowed());
+        if (customInfoView) customInfoView.refresh();
         updateSaveButtonState();
     }
 
@@ -3749,6 +3826,7 @@ function createMemberAccordion(member, options) {
                 if (!cardDetails.isConnected) {
                     notesLoadAbort.abort();
                     notesView.destroy();
+                    customInfoView.destroy();
                     releaseUnsavedAvatar();
                     // A loaded image is a blob URL stored as the persisted value. The unsaved-preview release leaves that URL in place.
                     if (
@@ -3786,6 +3864,7 @@ function createMemberAccordion(member, options) {
                 if (!cardDetails.isConnected) {
                     notesLoadAbort.abort();
                     notesView.destroy();
+                    customInfoView.destroy();
                     window.removeEventListener("resize", measureDescriptionOnResize);
                     document.removeEventListener("pointerdown", completeDescriptionOnPointerDown, true);
                     removalObserver.disconnect();
@@ -3856,6 +3935,7 @@ function createMemberAccordion(member, options) {
      * @returns {void}
      */
     function applyExternal(fields) {
+        if (fields?.customInfoChanged && customInfoView) customInfoView.invalidate();
         if (notesView && Array.isArray(fields.notes) && !notesView.isComposing()) {
             notesView.replaceSaved(fields.notes);
         }
@@ -4121,6 +4201,7 @@ function createMemberAccordion(member, options) {
      */
     function readTracked(control) {
         if (control === notesControl) return notesView.isDirty();
+        if (control === customInfoControl) return customInfoView.isDirty();
         const fieldName = profileFieldName(control);
         if (fieldName) {
             return draftValues[fieldName];
@@ -4159,6 +4240,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function writeTracked(control, value) {
+        if (control === customInfoControl) { customInfoView.cancel({ notify: false }); return; }
         if (control === notesControl) {
             notesView.cancel({ notify: false });
             return;
@@ -4244,7 +4326,7 @@ function createMemberAccordion(member, options) {
              * @returns {boolean} True when the control is one this card can persist.
              */
             persists: function (control) {
-                if (control === notesControl) return true;
+                if (control === notesControl || control === customInfoControl) return true;
                 if (profileControls.indexOf(control) >= 0 || profileFieldName(control)) {
                     return true;
                 }
@@ -4284,6 +4366,244 @@ function createMemberAccordion(member, options) {
 
 window.PluralBridge = window.PluralBridge || {};
 window.PluralBridge.createMemberAccordion = createMemberAccordion;
+
+/** One member card's live Custom Info list and single-field draft. */
+function createMemberCustomInfoView(options) {
+    const root = document.createElement("div");
+    root.className = "member-custom-info-view";
+    const live = typeof options.load === "function";
+    const canMutate = live && typeof options.save === "function" && typeof options.remove === "function";
+    const table = document.createElement("table");
+    table.className = "member-custom-info-table";
+    table.setAttribute("aria-label", "Member custom information");
+    const head = document.createElement("thead"), header = document.createElement("tr");
+    (canMutate ? ["Field name", "Value", "Actions"] : ["Field name", "Value"]).forEach(function (label) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.appendChild(th);
+    });
+    head.appendChild(header);
+    const tbody = document.createElement("tbody");
+    table.appendChild(head);
+    table.appendChild(tbody);
+    root.appendChild(table);
+
+    let fields = [], draft = null, loaded = false, loading = false, pending = null;
+    let destroyed = false, deleting = false, uncertain = false, message = "", error = false;
+    const abort = new AbortController();
+    let actions = [], add, retry, editor, nameInput, valueInput, status;
+    function button(text, className, action) {
+        const node = document.createElement("button");
+        node.type = "button";
+        node.className = className;
+        node.textContent = text;
+        node.addEventListener("click", function (event) {
+            event.preventDefault(); event.stopPropagation();
+            if (!node.disabled) action();
+        });
+        return node;
+    }
+    function writable() {
+        return canMutate && options.editable() && !destroyed;
+    }
+    function available() {
+        return writable() && loaded && !loading && !pending && !deleting && !uncertain && !draft && options.canStart();
+    }
+    function setStatus(text, failed) {
+        message = text || ""; error = !!failed;
+        if (status) {
+            status.textContent = message;
+            status.classList.toggle("is-error", error);
+        }
+    }
+    function sameId(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
+    function renderRows() {
+        tbody.replaceChildren();
+        actions = [];
+        if (!fields.length) {
+            const row = document.createElement("tr"), cell = document.createElement("td");
+            cell.colSpan = canMutate ? 3 : 2;
+            cell.className = "member-custom-info-empty";
+            cell.textContent = loading ? "Loading custom information…" : !live ? "No custom information loaded."
+                : loaded ? "No custom information." : "Custom information is unavailable.";
+            row.appendChild(cell); tbody.appendChild(row);
+        }
+        fields.forEach(function (field) {
+            const row = document.createElement("tr");
+            [field.fieldName, field.description ?? ""].forEach(function (value) {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                cell.title = value;
+                row.appendChild(cell);
+            });
+            if (canMutate) {
+                const cell = document.createElement("td");
+                cell.className = "member-custom-info-actions";
+                const edit = button("Edit", "member-custom-info-edit", function () { begin(field); });
+                const remove = button("Remove", "member-custom-info-remove", function () { void removeField(field); });
+                edit.setAttribute("aria-label", "Edit " + field.fieldName);
+                remove.setAttribute("aria-label", "Remove " + field.fieldName);
+                cell.appendChild(edit); cell.appendChild(remove); row.appendChild(cell);
+                actions.push({ edit, remove });
+            }
+            tbody.appendChild(row);
+        });
+        refresh();
+    }
+    function refresh() {
+        if (!live) return;
+        const editable = writable();
+        const start = available();
+        add.hidden = !editable;
+        add.disabled = !start;
+        actions.forEach(function (item) {
+            item.edit.hidden = !editable; item.remove.hidden = !editable;
+            item.edit.disabled = !start; item.remove.disabled = !start || !options.canDelete();
+        });
+        retry.hidden = loading || (loaded && !uncertain) || !!draft;
+        retry.disabled = deleting || !!pending;
+        editor.hidden = !draft;
+        const lock = !editable || options.busy() || deleting || uncertain;
+        nameInput.disabled = lock; valueInput.disabled = lock;
+        table.setAttribute("aria-busy", loading ? "true" : "false");
+    }
+    function begin(field) {
+        if (!available()) return;
+        draft = { customFieldId: field?.customFieldId || null, fieldName: field?.fieldName || "",
+            description: field?.description ?? "" };
+        nameInput.value = draft.fieldName;
+        valueInput.value = draft.description;
+        setStatus(""); refresh(); options.onChange(); nameInput.focus();
+    }
+    function validationMessage() {
+        if (!draft) return "No custom field is selected.";
+        if (uncertain) return "Cancel and reload the fields before retrying.";
+        const name = nameInput.value.trim();
+        if (!name || name.length > 510 || /[\t\r\n\u0085\u2028\u2029]/.test(nameInput.value))
+            return "Enter a field name of 1–510 characters on one line.";
+        if (/[\r\n\u0085\u2028\u2029]/.test(valueInput.value)) return "The value must be a single line.";
+        if (!writable()) return "Custom information editing is unavailable.";
+        return "";
+    }
+    function validate(show) {
+        const failure = validationMessage();
+        if (failure && show) setStatus(failure, true);
+        return !failure;
+    }
+    function load(force) {
+        if (!live || destroyed || draft || deleting || (loaded && !force && !uncertain)) return Promise.resolve();
+        if (pending) return pending;
+        loaded = false; loading = true; uncertain = false; fields = [];
+        setStatus(""); renderRows();
+        pending = Promise.resolve().then(function () { return options.load(abort.signal); })
+            .then(function (rows) {
+                if (destroyed) return;
+                if (!Array.isArray(rows)) throw new Error("The server did not return the custom fields list.");
+                fields = rows.slice(); loaded = true;
+            }).catch(function (failure) {
+                if (!destroyed) { fields = []; setStatus(failure?.message || "Custom information could not be loaded.", true); }
+            }).finally(function () {
+                pending = null; loading = false;
+                if (!destroyed) renderRows();
+            });
+        return pending;
+    }
+    function cancel(settings) {
+        if (!draft) return;
+        draft = null; nameInput.value = ""; valueInput.value = "";
+        if (!uncertain) setStatus("");
+        refresh();
+        if (settings?.notify !== false) options.onChange();
+        if (uncertain && options.isActive()) void load(true);
+    }
+    function orderFields() {
+        fields.sort(function (a,b) {
+            if (a.rank === null && b.rank !== null) return 1;
+            if (b.rank === null && a.rank !== null) return -1;
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            if (a.fieldName !== b.fieldName) return a.fieldName < b.fieldName ? -1 : 1;
+            return a.customFieldId < b.customFieldId ? -1 : 1;
+        });
+    }
+    async function save() {
+        if (!validate(true)) return { saved: false, message: validationMessage() };
+        const submitted = { customFieldId: draft.customFieldId, fieldName: nameInput.value.trim(),
+            description: valueInput.value === "" ? null : valueInput.value };
+        setStatus("Saving custom information…");
+        try {
+            const saved = await options.save(submitted, abort.signal);
+            if (destroyed) return { saved: false, message: "The member card was closed." };
+            if (!saved?.customFieldId || (submitted.customFieldId && !sameId(saved.customFieldId, submitted.customFieldId))) {
+                const failure = new Error("The server did not confirm this custom field. Cancel and reload before retrying.");
+                failure.uncertain = true; throw failure;
+            }
+            const index = fields.findIndex(function (field) { return sameId(field.customFieldId, saved.customFieldId); });
+            if (index < 0) fields.push(saved); else fields[index] = saved;
+            orderFields();
+            draft = null; nameInput.value = ""; valueInput.value = "";
+            setStatus("Custom information saved."); renderRows(); options.onChange(); options.onCommitted();
+            return { saved: true };
+        } catch (failure) {
+            if (!destroyed) {
+                uncertain = !!failure?.uncertain;
+                setStatus(failure?.message || "Custom information could not be saved.", true); refresh();
+            }
+            return { saved: false, message: failure?.message || "Custom information could not be saved." };
+        }
+    }
+    async function removeField(field) {
+        if (!available() || !options.canDelete()) return;
+        if (!window.confirm('Remove "' + field.fieldName + '" from this member?')) return;
+        deleting = true; options.setBusy(true); setStatus("Removing custom information…"); refresh();
+        try {
+            if (await options.remove(field, abort.signal) !== true) {
+                const failure = new Error("Removal could not be confirmed. Reload before retrying.");
+                failure.uncertain = true; throw failure;
+            }
+            if (destroyed) return;
+            fields = fields.filter(function (item) { return !sameId(item.customFieldId, field.customFieldId); });
+            setStatus("Custom information removed."); renderRows(); options.onCommitted();
+        } catch (failure) {
+            if (!destroyed) {
+                uncertain = !!failure?.uncertain;
+                setStatus(failure?.message || "Custom information could not be removed.", true);
+            }
+        } finally {
+            deleting = false;
+            if (!destroyed) { options.setBusy(false); refresh(); }
+        }
+    }
+    if (live) {
+        const toolbar = document.createElement("div");
+        toolbar.className = "member-custom-info-toolbar";
+        add = button("Add field", "member-custom-info-add", function () { begin(null); });
+        retry = button("Reload fields", "member-custom-info-retry", function () { void load(true); });
+        toolbar.appendChild(add); toolbar.appendChild(retry); root.appendChild(toolbar);
+        editor = document.createElement("div");
+        editor.className = "member-custom-info-editor"; editor.hidden = true;
+        function input(label, maxLength) {
+            const wrap = document.createElement("label"), text = document.createElement("span"), control = document.createElement("input");
+            text.textContent = label; control.type = "text"; control.autocomplete = "off";
+            if (maxLength) control.maxLength = maxLength;
+            wrap.appendChild(text); wrap.appendChild(control); editor.appendChild(wrap);
+            return control;
+        }
+        nameInput = input("Field name", 510); valueInput = input("Value");
+        root.appendChild(editor);
+        status = document.createElement("p");
+        status.className = "member-form-status member-custom-info-status";
+        status.setAttribute("aria-live", "polite");
+        root.appendChild(status);
+    }
+    renderRows();
+    return { element: root, changeControl: root, load, refresh, cancel, validate, validationMessage, save,
+        isDirty: function () { return !!draft; },
+        invalidate: function () { if (!draft && loaded) { loaded = false; fields = []; renderRows(); if (options.isActive()) void load(true); } },
+        destroy: function () { destroyed = true; abort.abort(); fields = []; draft = null; if (live) { nameInput.value = ""; valueInput.value = ""; tbody.replaceChildren(); setStatus(""); } } };
+}
+
+
 
 
 /** Shared GUI for the Member Settings tab and the tree's Delete member dialog. */

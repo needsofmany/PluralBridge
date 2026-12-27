@@ -48,7 +48,7 @@ test('Saved checked preference is applied before cards arrive',()=>{
     assert.equal(ui.checkbox.checked,true);
     assert.equal(ui.list.classes.has('hide-archived-members'),false);
     assert.match(legacy,/memberScrollList.className = "member-scroll-list";\s*applyArchivedMemberVisibility\(memberScrollList\)/);
-    assert.match(css,/\.member-scroll-list\.hide-archived-members \.member-card\.is-archived\s*\{\s*display: none;\s*\}/);
+    assert.match(css,/\.member-scroll-list\.hide-archived-members \.member-card\.is-archived:not\(\.is-selected-member-card\)\s*\{\s*display: none;\s*\}/);
 });
 test('Navigator checks pagination after a filter change and after a confirmed archive write',async()=>{
     const handler=navigator.slice(navigator.indexOf('    function memberListVisibilityChanged()'),navigator.indexOf('    function bindMemberPaneScroll()'));

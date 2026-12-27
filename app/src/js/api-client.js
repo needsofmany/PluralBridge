@@ -413,6 +413,76 @@ window.PluralBridge.apiClient = (function () {
         });
     }
 
+    /** Member-owned custom information; the server derives account identity from the session. */
+    function memberCustomFieldContext(memberId, anchor) {
+        if (!memberId || !anchor?.objectId || !anchor.anchorName || !anchor.branch ||
+            !["system", "group", "place"].includes(anchor.objectType)) {
+            throw new Error("A member and its selected anchor branch are required.");
+        }
+        return { anchorObjectType: anchor.objectType, anchorObjectId: anchor.objectId,
+            anchorName: anchor.anchorName, branch: anchor.branch };
+    }
+
+    function customFieldReceipt(field) {
+        if (!field || typeof field.customFieldId !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(field.customFieldId) ||
+            field.customFieldId === "00000000-0000-0000-0000-000000000000" ||
+            typeof field.fieldName !== "string" || !(field.description === null || typeof field.description === "string") ||
+            !(field.rank === null || Number.isInteger(field.rank))) {
+            throw new Error("The server did not return a valid custom field.");
+        }
+        return field;
+    }
+
+    async function customFieldRequest(memberId, anchor, method, field, signal) {
+        const context = memberCustomFieldContext(memberId, anchor);
+        const base = "/api/me/members/" + encodeURIComponent(memberId) + "/custom-fields";
+        const fieldId = field?.customFieldId;
+        if (["PUT", "DELETE"].includes(method) && !fieldId) throw new Error("A saved custom field ID is required.");
+        const path = method === "GET" ? base + "?" + new URLSearchParams(context).toString()
+            : base + (fieldId ? "/" + encodeURIComponent(fieldId) : "");
+        const write = method !== "GET";
+        function uncertain() {
+            const error = new Error("The custom field change could not be confirmed. Cancel and reload the fields before retrying.");
+            error.uncertain = true;
+            return error;
+        }
+        let response;
+        try {
+            response = await fetch(apiUrl(path), { method, credentials: "same-origin", signal,
+                headers: { Accept: "application/json", ...(write ? { "Content-Type": "application/json" } : {}) },
+                ...(write ? { body: JSON.stringify(method === "DELETE" ? context :
+                    { ...context, fieldName: field.fieldName, description: field.description }) } : {}) });
+        } catch (error) { if (write) throw uncertain(); throw error; }
+        if (method === "DELETE" && response.status === 204) return true;
+        let payload;
+        try { payload = await response.json(); }
+        catch { if (write) throw uncertain(); throw new Error("The custom fields response could not be read."); }
+        if (!response.ok) {
+            if (write && response.status >= 500) throw uncertain();
+            const error = new Error(payload?.error || "Custom information could not be loaded or saved.");
+            error.status = response.status;
+            throw error;
+        }
+        if (method === "GET") {
+            if (!Array.isArray(payload?.customFields)) throw new Error("The server did not return the custom fields list.");
+            const rows = payload.customFields.map(customFieldReceipt);
+            if (new Set(rows.map(row => row.customFieldId.toLowerCase())).size !== rows.length)
+                throw new Error("The server returned duplicate custom fields.");
+            return rows;
+        }
+        if (response.status !== (method === "POST" ? 201 : 200) || method === "DELETE") throw uncertain();
+        let saved;
+        try { saved = customFieldReceipt(payload?.customField); } catch { throw uncertain(); }
+        if (method === "PUT" && saved.customFieldId.toLowerCase() !== String(fieldId).toLowerCase()) throw uncertain();
+        return saved;
+    }
+    client.readMemberCustomFields = (memberId, anchor, signal) => customFieldRequest(memberId, anchor, "GET", null, signal);
+    client.saveMemberCustomField = (memberId, anchor, field, signal) =>
+        customFieldRequest(memberId, anchor, field.customFieldId ? "PUT" : "POST", field, signal);
+    client.deleteMemberCustomField = (memberId, anchor, field, signal) =>
+        customFieldRequest(memberId, anchor, "DELETE", field, signal);
+
     /** Member Notes transport. Validation/authorization errors stay readable to the card. */
     async function memberNotesRequest(memberId, anchor, note, signal) {
         if (!memberId) throw new Error("Member ID is required for Notes.");

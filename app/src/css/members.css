@@ -1229,6 +1229,15 @@
 	gap: 1rem;
 }
 
+.member-profile-panel > .member-card-tabs {
+	flex-wrap: wrap;
+	row-gap: 0.4rem;
+}
+
+.member-profile-panel > .member-card-tabs > .member-card-tab {
+	white-space: nowrap;
+}
+
 .member-card-tab {
 	padding: 0 0 0.15rem;
 	border: 0;
@@ -1289,6 +1298,142 @@
 .member-card-tab-content > [aria-hidden="true"] {
 	opacity: 0;
 	pointer-events: none;
+}
+
+.member-card-custom-info-pane {
+	align-self: start;
+}
+
+.member-custom-info-table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+	color: var(--pb-text-strong);
+}
+
+.member-custom-info-table th,
+.member-custom-info-table td {
+	padding: 0.45rem 0.55rem;
+	text-align: left;
+	vertical-align: top;
+	border-bottom: 1px solid var(--pb-border);
+}
+
+.member-custom-info-table th:first-child {
+	width: 36%;
+}
+
+.member-custom-info-table td {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.member-custom-info-table .member-custom-info-empty {
+	color: var(--pb-text-muted);
+	white-space: normal;
+}
+
+
+.member-card-custom-info-pane[aria-hidden="true"] {
+	display: none;
+}
+
+.member-custom-info-view {
+	min-width: 0;
+}
+
+.member-custom-info-table th:nth-child(3) {
+	width: 8.5rem;
+}
+
+.member-custom-info-table .member-custom-info-actions {
+	white-space: normal;
+	overflow: visible;
+	padding-inline: 0.25rem;
+}
+
+.member-custom-info-actions button,
+.member-custom-info-toolbar button {
+	font: inherit;
+	color: var(--pb-text-strong);
+	background: transparent;
+	border: 1px solid var(--pb-border);
+	border-radius: 0.35rem;
+	padding: 0.3rem 0.45rem;
+	cursor: pointer;
+}
+
+.member-custom-info-actions button + button {
+	margin-inline-start: 0.25rem;
+}
+
+.member-custom-info-actions button:disabled,
+.member-custom-info-toolbar button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.member-custom-info-toolbar {
+	display: flex;
+	gap: 0.4rem;
+	margin-top: 0.55rem;
+}
+
+.member-custom-info-editor {
+	display: grid;
+	grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+	gap: 0.55rem;
+	margin-top: 0.65rem;
+}
+
+.member-custom-info-editor[hidden] {
+	display: none;
+}
+
+.member-custom-info-editor label {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 0.25rem;
+	font-size: 0.8125rem;
+	color: var(--pb-text-strong);
+}
+
+.member-custom-info-editor input {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 0.45rem;
+	font: inherit;
+	color: var(--pb-text-strong);
+	background: var(--pb-surface, transparent);
+	border: 1px solid var(--pb-border);
+	border-radius: 0.35rem;
+}
+
+.member-custom-info-status:empty {
+	display: none;
+}
+
+@media (max-width: 520px) {
+	.member-custom-info-table th:nth-child(3) {
+		width: 5rem;
+	}
+	.member-custom-info-actions button {
+		display: block;
+		margin: 0 0 0.2rem;
+	}
+	.member-custom-info-actions button + button {
+		margin-inline-start: 0;
+	}
+	.member-custom-info-actions button[hidden] {
+		display: none;
+	}
+	.member-custom-info-editor {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .member-card-profile-pane {
