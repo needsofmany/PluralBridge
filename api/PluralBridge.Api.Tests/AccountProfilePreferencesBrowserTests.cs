@@ -28,20 +28,26 @@ public sealed class AccountProfilePreferencesBrowserTests
     }
 
     [Fact]
-    public void ProfileReadsAllLivePreferencesAndPresentsEditableRows()
+    public void SettingsReadsAllLivePreferencesAndPresentsEditableRows()
     {
-        var source = ReadSource("js/account-profile.js");
-        Assert.Contains("verification.textContent = profile.isEmailVerified ?", source, StringComparison.Ordinal);
-        foreach (var name in new[] { "languageCode", "appearance", "timeZoneId", "showArchivedMembers" })
-            Assert.Contains(name + ": account." + name, source, StringComparison.Ordinal);
-        Assert.Contains("makePreferenceRow(preferences, \"languageCode\", \"Language\"", source, StringComparison.Ordinal);
-        Assert.Contains("makePreferenceRow(preferences, \"appearance\", \"Appearance\"", source, StringComparison.Ordinal);
-        Assert.Contains("makePreferenceRow(preferences, \"timeZoneId\", \"Timezone\"", source, StringComparison.Ordinal);
-        Assert.Contains("makePreferenceRow(application, \"showArchivedMembers\", \"Archived members\"", source, StringComparison.Ordinal);
-        Assert.Contains("makeGroup(\"Preferences\", preferences)", source, StringComparison.Ordinal);
-        Assert.Contains("makeGroup(\"Application\", application)", source, StringComparison.Ordinal);
-        Assert.Contains("makeGroup(\"Danger Zone\", deleteCard)", source, StringComparison.Ordinal);
-        Assert.Contains("makeGroup(\"Application\", application), dangerZone, actions, saveStatus", source, StringComparison.Ordinal);
+        var profile = ReadSource("js/account-profile.js");
+        var settings = ReadSource("js/account-settings.js");
+        Assert.Contains("verification.textContent = profile.isEmailVerified ?", profile, StringComparison.Ordinal);
+        Assert.Contains("const preferenceKeys = [\"languageCode\", \"appearance\", \"timeZoneId\", \"showArchivedMembers\"]", settings, StringComparison.Ordinal);
+        Assert.Contains("preferenceKeys.forEach(key => {", settings, StringComparison.Ordinal);
+        Assert.Contains("savedProfile[key] = account[key];", settings, StringComparison.Ordinal);
+        Assert.Contains("draftProfile[key] = account[key];", settings, StringComparison.Ordinal);
+        Assert.Contains("preferences.acceptProfile(account);", settings, StringComparison.Ordinal);
+        Assert.Contains("row(preferences, \"languageCode\", \"Language\"", settings, StringComparison.Ordinal);
+        Assert.Contains("row(preferences, \"appearance\", \"Appearance\"", settings, StringComparison.Ordinal);
+        Assert.Contains("row(preferences, \"timeZoneId\", \"Timezone\"", settings, StringComparison.Ordinal);
+        Assert.Contains("row(application, \"showArchivedMembers\", \"Archived members\"", settings, StringComparison.Ordinal);
+        Assert.Contains("makeGroup(\"Preferences\", preferences)", settings, StringComparison.Ordinal);
+        Assert.Contains("makeGroup(\"Application\", application)", settings, StringComparison.Ordinal);
+        Assert.Contains("makeGroup(\"Application\", application), actions, saveStatus", settings, StringComparison.Ordinal);
+        Assert.Contains("makeGroup(\"Danger Zone\", deleteCard)", profile, StringComparison.Ordinal);
+        Assert.Contains("makeGroup(\"Profile details\", fields), dangerZone, actions, saveStatus", profile, StringComparison.Ordinal);
+        Assert.DoesNotContain("makeGroup(\"Preferences\"", profile, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -57,16 +63,26 @@ public sealed class AccountProfilePreferencesBrowserTests
     }
 
     [Fact]
-    public void ProfileSavePreservesOmittedFieldsAndCancelsDraft()
+    public void ProfileAndSettingsSavesPreserveOmittedFieldsAndCancelDraft()
     {
-        var source = ReadSource("js/account-profile.js");
-        Assert.Contains("[\"displayName\", \"pronouns\", \"description\", ...preferenceKeys]", source, StringComparison.Ordinal);
-        Assert.Contains("if (savedProfile[key] !== draftProfile[key]) payload[key] = draftProfile[key];", source, StringComparison.Ordinal);
-        Assert.Contains("value => value === \"true\"", source, StringComparison.Ordinal);
-        Assert.Contains("const nextSaved = profileFromResponse(response);", source, StringComparison.Ordinal);
-        Assert.Contains("draftProfile = { ...savedProfile };", source, StringComparison.Ordinal);
-        Assert.Contains("paintPreferences();", source, StringComparison.Ordinal);
-        Assert.Contains("method: \"PUT\"", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("payload.isEmailVerified", source, StringComparison.Ordinal);
+        var profile = ReadSource("js/account-profile.js");
+        var settings = ReadSource("js/account-settings.js");
+
+        Assert.Contains("[\"displayName\", \"pronouns\", \"description\"].forEach", profile, StringComparison.Ordinal);
+        Assert.Contains("if (savedProfile[key] !== draftProfile[key]) payload[key] = draftProfile[key];", profile, StringComparison.Ordinal);
+        Assert.Contains("const nextSaved = profileFromResponse(response);", profile, StringComparison.Ordinal);
+        Assert.Contains("draftProfile = { ...savedProfile };", profile, StringComparison.Ordinal);
+        Assert.Contains("paintProfile();", profile, StringComparison.Ordinal);
+        Assert.Contains("method: \"PUT\"", profile, StringComparison.Ordinal);
+        Assert.DoesNotContain("payload.isEmailVerified", profile, StringComparison.Ordinal);
+
+        Assert.Contains("function dirty(key) { return draftProfile[key] !== savedProfile[key]; }", settings, StringComparison.Ordinal);
+        Assert.Contains("preferenceKeys.forEach(key => { if (dirty(key)) payload[key] = draftProfile[key]; });", settings, StringComparison.Ordinal);
+        Assert.Contains("value => value === \"true\"", settings, StringComparison.Ordinal);
+        Assert.Contains("preferenceKeys.forEach(key => { draftProfile[key] = savedProfile[key]; });", settings, StringComparison.Ordinal);
+        Assert.Contains("acceptProfile(result);", settings, StringComparison.Ordinal);
+        Assert.Contains("paint();", settings, StringComparison.Ordinal);
+        Assert.Contains("method: \"PUT\"", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain("payload.isEmailVerified", settings, StringComparison.Ordinal);
     }
 }

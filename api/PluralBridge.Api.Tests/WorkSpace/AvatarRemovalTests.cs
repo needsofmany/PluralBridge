@@ -153,7 +153,7 @@ public sealed class AvatarRemovalTests
 		var deleteAvatar = FunctionBody(save, "internal static async Task RemoveAvatarAsync(");
 		var acceptedAt = choose.IndexOf("pendingAvatar = {", StringComparison.Ordinal);
 		var rejectedAt = choose.IndexOf("function (error)", StringComparison.Ordinal);
-		var cancelledAt = choose.IndexOf("if (!file)", StringComparison.Ordinal);
+		var cancelledAt = choose.IndexOf("if (!file || !memberEditingAllowed() || isSaving)", StringComparison.Ordinal);
 
 		var menu = FunctionBody(card, "function setAvatarMenuOpen(open)");
 		var dismiss = FunctionBody(card, "function dismissAvatarMenu(event)");
