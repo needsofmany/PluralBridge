@@ -1,11 +1,11 @@
-/****** Object:  StoredProcedure [dbo].[pb_read_relationship_other]    Script Date: 12/26/2026 9:05:43 PM ******/
-SET ANSI_NULLS ON
+-- Current canonical SQL module: dbo.pb_read_relationship_other.
+-- Source: verified Step 37i SSMS export.
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE   PROCEDURE [dbo].[pb_read_relationship_other]
+CREATE OR ALTER PROCEDURE dbo.pb_read_relationship_other
     @AccountId uniqueidentifier,
     @SourceObjectType nvarchar(max),
     @SourceObjectId uniqueidentifier,
@@ -24,14 +24,16 @@ BEGIN
     DECLARE @VisibilityMode nvarchar(16) = NULL, @VisibilityTypeId int = NULL,
             @PermissionMode nvarchar(16) = NULL, @PermissionCode nvarchar(16) = NULL;
     DECLARE @Created datetime2(3) = NULL, @Updated datetime2(3) = NULL;
-    SELECT @Id = r.AnchorRelationshipId, @Type = r.RelationshipTypeCode, @Label = cf.FieldName,
+    SELECT @Id = r.AnchorRelationshipId, @Type = definition.RelationshipTypeCode, @Label = definition.GlobalFieldName,
            @VisibilityMode = r.VisibilityMode, @VisibilityTypeId = r.VisibilityTypeId,
            @PermissionMode = r.PermissionMode, @PermissionCode = r.PermissionCode,
            @Created = r.CreatedAtUtc, @Updated = r.UpdatedAtUtc
     FROM dbo.pb_anchor_relationships AS r
-    INNER JOIN dbo.pb_custom_fields AS cf
-      ON cf.CustomFieldId = r.CustomFieldId AND cf.AccountId = r.AccountId
-     AND cf.RelationshipTypeCode = r.RelationshipTypeCode
+    INNER JOIN dbo.pb_relationship_definition_map AS definition
+      ON definition.SourceCustomFieldId = r.CustomFieldId
+     AND (definition.SourceAccountId = r.AccountId OR definition.SourceAccountId IS NULL)
+     AND definition.RelationshipTypeCode = r.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+     AND definition.CustomFieldTypeCode = 2
     WHERE r.AccountId = @AccountId
       AND r.SourceObjectType = @SourceType AND r.SourceObjectId = @SourceId
       AND r.TargetObjectType = @TargetType AND r.TargetObjectId = @TargetId
@@ -47,5 +49,3 @@ BEGIN
            @Created AS CreatedAtUtc, @Updated AS UpdatedAtUtc;
 END;
 GO
-
-

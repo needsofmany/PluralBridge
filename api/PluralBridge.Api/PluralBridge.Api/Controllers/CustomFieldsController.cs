@@ -1,10 +1,11 @@
-﻿// Copyright (c) 2026 Needs of the Many
+// Copyright (c) 2026 Needs of the Many
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System.Diagnostics;
+using System.Data.Common;
 
 namespace PluralBridge.Api.Controllers;
 
@@ -155,62 +156,77 @@ public sealed class CustomFieldsController(
 	}
 
 	/// <summary>
-	/// Reads custom field rows for one account from the validated proof database.
-	/// The selected fields expose imported custom-field metadata without exposing raw source payloads.
+	/// Reads the authorized account's custom fields using the current storage model.
 	/// </summary>
-	/// <param name="connection">An open SQL Server connection to the PluralBridge proof database.</param>
-	/// <param name="accountId">The authorized account. This is not the route system id.</param>
-	/// <returns>The custom field rows ordered by display order, field name, and custom field identifier.</returns>
 	private static async Task<List<CustomField>> ReadCustomFieldsAsync(SqlConnection connection, Guid accountId)
+	{
+		await using var command = CreateCommand(connection, accountId);
+		await using var reader = await command.ExecuteReaderAsync();
+		return await ReadRowsAsync(reader);
+	}
+
+	internal static SqlCommand CreateCommand(SqlConnection connection, Guid accountId)
 	{
 		const string sql = """
 		                   SELECT
 		                       CustomFieldId,
 		                       FieldName,
 		                       Description,
-		                       FieldTypeCode,
-		                       DisplayOrderText,
-		                       SupportsMarkdown,
-		                       ImportedAtUtc,
+		                       CustomFieldTypeCode,
+		                       [Rank],
+		                       ObjectId,
+		                       ObjectType,
 		                       CreatedAtUtc,
 		                       UpdatedAtUtc
 		                   FROM dbo.pb_custom_fields
 		                   WHERE AccountId = @AccountId
-		                   ORDER BY DisplayOrderText, FieldName, CustomFieldId;
+		                   ORDER BY CASE WHEN [Rank] IS NULL THEN 1 ELSE 0 END,
+		                       [Rank], FieldName COLLATE Latin1_General_100_BIN2, CustomFieldId;
 		                   """;
 
-		var customFields = new List<CustomField>();
-
-		await using var command = new SqlCommand(sql, connection);
+		var command = new SqlCommand(sql, connection);
 		command.Parameters.Add("@AccountId", System.Data.SqlDbType.UniqueIdentifier).Value = accountId;
+		return command;
+	}
 
-		await using var reader = await command.ExecuteReaderAsync();
+	internal static async Task<List<CustomField>> ReadRowsAsync(DbDataReader reader)
+	{
+		var customFields = new List<CustomField>();
+		var id = reader.GetOrdinal("CustomFieldId");
+		var name = reader.GetOrdinal("FieldName");
+		var description = reader.GetOrdinal("Description");
+		var type = reader.GetOrdinal("CustomFieldTypeCode");
+		var rank = reader.GetOrdinal("Rank");
+		var objectId = reader.GetOrdinal("ObjectId");
+		var objectType = reader.GetOrdinal("ObjectType");
+		var createdAt = reader.GetOrdinal("CreatedAtUtc");
+		var updatedAt = reader.GetOrdinal("UpdatedAtUtc");
 
 		while (await reader.ReadAsync())
 		{
 			customFields.Add(new CustomField(
-				reader.GetGuid(0),
-				reader.GetString(1),
-				reader.IsDBNull(2) ? null : reader.GetString(2),
-				reader.IsDBNull(3) ? null : reader.GetInt32(3),
-				reader.IsDBNull(4) ? null : reader.GetString(4),
-				reader.IsDBNull(5) ? null : reader.GetBoolean(5),
-				reader.GetDateTime(6),
-				reader.GetDateTime(7),
-				reader.IsDBNull(8) ? null : reader.GetDateTime(8)));
+				reader.GetGuid(id),
+				reader.GetString(name),
+				reader.IsDBNull(description) ? null : reader.GetString(description),
+				reader.IsDBNull(type) ? null : reader.GetByte(type),
+				reader.IsDBNull(rank) ? null : reader.GetInt32(rank),
+				reader.IsDBNull(objectId) ? null : reader.GetGuid(objectId),
+				reader.IsDBNull(objectType) ? null : reader.GetString(objectType),
+				reader.GetDateTime(createdAt),
+				reader.IsDBNull(updatedAt) ? null : reader.GetDateTime(updatedAt)));
 		}
 
 		return customFields;
 	}
 
-	private sealed record CustomField(
+	internal sealed record CustomField(
 		Guid CustomFieldId,
 		string FieldName,
 		string? Description,
-		int? FieldTypeCode,
-		string? DisplayOrderText,
-		bool? SupportsMarkdown,
-		DateTime ImportedAtUtc,
+		byte? CustomFieldTypeCode,
+		int? Rank,
+		Guid? ObjectId,
+		string? ObjectType,
 		DateTime CreatedAtUtc,
 		DateTime? UpdatedAtUtc);
 }

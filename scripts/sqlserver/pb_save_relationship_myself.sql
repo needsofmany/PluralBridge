@@ -1,11 +1,11 @@
-/****** Object:  StoredProcedure [dbo].[pb_save_relationship_myself]    Script Date: 12/26/2026 9:28:21 PM ******/
-SET ANSI_NULLS ON
+-- Current canonical SQL module: dbo.pb_save_relationship_myself.
+-- Source: verified Step 37i SSMS export.
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE   PROCEDURE [dbo].[pb_save_relationship_myself]
+CREATE OR ALTER PROCEDURE dbo.pb_save_relationship_myself
     @AccountId uniqueidentifier,
     @ObjectType nvarchar(max),
     @ObjectId uniqueidentifier,
@@ -69,17 +69,69 @@ BEGIN
     )
         THROW 51102, 'Myself relationship policies changed since they were loaded. Reload before saving.', 1;
 
+    -- Match the same eligible global mapping as the Myself reader.
+    -- Reject inconsistent stored references before any mutation rather than
+    -- silently deleting or duplicating a statement hidden by the reader.
+    IF EXISTS
+    (
+        SELECT 1 FROM dbo.pb_anchor_relationships AS r WITH (UPDLOCK, HOLDLOCK)
+        WHERE r.AccountId = @AccountId AND r.SourceObjectType = @ObjectType
+          AND r.SourceObjectId = @ObjectId AND r.TargetObjectId IS NULL
+          AND 1 <> (SELECT COUNT(*) FROM dbo.pb_relationship_definition_map AS d
+                    WHERE d.SourceCustomFieldId = r.CustomFieldId
+                      AND (d.SourceAccountId = r.AccountId OR d.SourceAccountId IS NULL)
+                      AND d.RelationshipTypeCode = r.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+                      AND d.CustomFieldTypeCode = 1)
+    )
+        THROW 51102, 'Myself relationship definitions changed or are invalid. Reload before saving.', 1;
+
     DECLARE @CurrentEvolving bit, @CurrentUnknown bit, @CurrentArchived bit;
-    SELECT @CurrentEvolving = CONVERT(bit, COALESCE(MAX(CASE WHEN RelationshipTypeCode = N'evolving' THEN 1 ELSE 0 END), 0)),
-           @CurrentUnknown = CONVERT(bit, COALESCE(MAX(CASE WHEN RelationshipTypeCode = N'unknown' THEN 1 ELSE 0 END), 0)),
-           @CurrentArchived = CONVERT(bit, COALESCE(MAX(CASE WHEN RelationshipTypeCode = N'archived' THEN 1 ELSE 0 END), 0))
-    FROM dbo.pb_anchor_relationships WITH (UPDLOCK, HOLDLOCK)
-    WHERE AccountId = @AccountId AND SourceObjectType = @ObjectType
-      AND SourceObjectId = @ObjectId AND TargetObjectId IS NULL;
+    SELECT @CurrentEvolving = CONVERT(bit, COALESCE(MAX(CASE WHEN d.RelationshipTypeCode = N'evolving' THEN 1 ELSE 0 END), 0)),
+           @CurrentUnknown = CONVERT(bit, COALESCE(MAX(CASE WHEN d.RelationshipTypeCode = N'unknown' THEN 1 ELSE 0 END), 0)),
+           @CurrentArchived = CONVERT(bit, COALESCE(MAX(CASE WHEN d.RelationshipTypeCode = N'archived' THEN 1 ELSE 0 END), 0))
+    FROM dbo.pb_anchor_relationships AS r WITH (UPDLOCK, HOLDLOCK)
+    INNER JOIN dbo.pb_relationship_definition_map AS d
+       ON d.SourceCustomFieldId = r.CustomFieldId
+      AND (d.SourceAccountId = r.AccountId OR d.SourceAccountId IS NULL)
+      AND d.RelationshipTypeCode = r.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+      AND d.CustomFieldTypeCode = 1
+    WHERE r.AccountId = @AccountId AND r.SourceObjectType = @ObjectType
+      AND r.SourceObjectId = @ObjectId AND r.TargetObjectId IS NULL;
     IF @ObjectType = N'member'
         SELECT @CurrentArchived = ISNULL(IsArchived, 0) FROM dbo.pb_members WITH (UPDLOCK, HOLDLOCK) WHERE MemberId = @ObjectId;
     IF @CurrentEvolving <> @ExpectedIsEvolving OR @CurrentUnknown <> @ExpectedIsUnknown OR @CurrentArchived <> @ExpectedIsArchived
         THROW 51102, 'Myself settings changed since they were loaded. Reload before saving.', 1;
+
+    -- Resolve all requested new statements before deleting or inserting any.
+    -- Global self-mappings are unscoped type 1 definitions, never private rows.
+    DECLARE @EvolvingDefinition uniqueidentifier, @UnknownDefinition uniqueidentifier, @ArchivedDefinition uniqueidentifier;
+    IF @IsEvolving = 1 AND @CurrentEvolving = 0
+    BEGIN
+        SELECT @EvolvingDefinition = GlobalCustomFieldId
+        FROM dbo.pb_relationship_definition_map
+        WHERE SourceAccountId IS NULL AND SourceCustomFieldId = GlobalCustomFieldId
+          AND CustomFieldTypeCode = 1 AND RelationshipTypeCode = N'evolving';
+        IF @@ROWCOUNT <> 1 OR @EvolvingDefinition IS NULL
+            THROW 51102, 'Required global Myself definition is missing or ambiguous. Reload before saving.', 1;
+    END;
+    IF @IsUnknown = 1 AND @CurrentUnknown = 0
+    BEGIN
+        SELECT @UnknownDefinition = GlobalCustomFieldId
+        FROM dbo.pb_relationship_definition_map
+        WHERE SourceAccountId IS NULL AND SourceCustomFieldId = GlobalCustomFieldId
+          AND CustomFieldTypeCode = 1 AND RelationshipTypeCode = N'unknown';
+        IF @@ROWCOUNT <> 1 OR @UnknownDefinition IS NULL
+            THROW 51102, 'Required global Myself definition is missing or ambiguous. Reload before saving.', 1;
+    END;
+    IF @ObjectType <> N'member' AND @IsArchived = 1 AND @CurrentArchived = 0
+    BEGIN
+        SELECT @ArchivedDefinition = GlobalCustomFieldId
+        FROM dbo.pb_relationship_definition_map
+        WHERE SourceAccountId IS NULL AND SourceCustomFieldId = GlobalCustomFieldId
+          AND CustomFieldTypeCode = 1 AND RelationshipTypeCode = N'archived';
+        IF @@ROWCOUNT <> 1 OR @ArchivedDefinition IS NULL
+            THROW 51102, 'Required global Myself definition is missing or ambiguous. Reload before saving.', 1;
+    END;
 
     DELETE FROM dbo.pb_anchor_relationships
     WHERE AccountId = @AccountId AND SourceObjectType = @ObjectType AND SourceObjectId = @ObjectId AND TargetObjectId IS NULL
@@ -87,20 +139,17 @@ BEGIN
         OR (RelationshipTypeCode = N'unknown' AND @IsUnknown = 0)
         OR (RelationshipTypeCode = N'archived' AND @IsArchived = 0));
 
-    DECLARE @DefinitionId uniqueidentifier;
     IF @IsEvolving = 1 AND @CurrentEvolving = 0
     BEGIN
-        EXEC dbo.pb_relationship_ensure_definition @AccountId, N'evolving', @DefinitionId OUTPUT;
         INSERT dbo.pb_anchor_relationships
             (AnchorRelationshipId, AccountId, SourceObjectType, SourceObjectId, TargetObjectType, TargetObjectId, RelationshipTypeCode, CustomFieldId, CreatedAtUtc)
-        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'evolving', @DefinitionId, SYSUTCDATETIME());
+        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'evolving', @EvolvingDefinition, SYSUTCDATETIME());
     END;
     IF @IsUnknown = 1 AND @CurrentUnknown = 0
     BEGIN
-        EXEC dbo.pb_relationship_ensure_definition @AccountId, N'unknown', @DefinitionId OUTPUT;
         INSERT dbo.pb_anchor_relationships
             (AnchorRelationshipId, AccountId, SourceObjectType, SourceObjectId, TargetObjectType, TargetObjectId, RelationshipTypeCode, CustomFieldId, CreatedAtUtc)
-        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'unknown', @DefinitionId, SYSUTCDATETIME());
+        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'unknown', @UnknownDefinition, SYSUTCDATETIME());
     END;
     IF @ObjectType = N'member'
     BEGIN
@@ -109,10 +158,9 @@ BEGIN
     END
     ELSE IF @IsArchived = 1 AND @CurrentArchived = 0
     BEGIN
-        EXEC dbo.pb_relationship_ensure_definition @AccountId, N'archived', @DefinitionId OUTPUT;
         INSERT dbo.pb_anchor_relationships
             (AnchorRelationshipId, AccountId, SourceObjectType, SourceObjectId, TargetObjectType, TargetObjectId, RelationshipTypeCode, CustomFieldId, CreatedAtUtc)
-        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'archived', @DefinitionId, SYSUTCDATETIME());
+        VALUES (NEWID(), @AccountId, @ObjectType, @ObjectId, NULL, NULL, N'archived', @ArchivedDefinition, SYSUTCDATETIME());
     END;
     IF @SetPolicy = 1
     BEGIN
@@ -158,5 +206,3 @@ BEGIN
     EXEC dbo.pb_read_relationship_myself @AccountId, @ObjectType, @ObjectId;
 END;
 GO
-
-

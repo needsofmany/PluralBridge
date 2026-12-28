@@ -1,11 +1,11 @@
-/****** Object:  StoredProcedure [dbo].[pb_read_relationship_dialog]    Script Date: 12/26/2026 8:53:18 PM ******/
-SET ANSI_NULLS ON
+-- Current canonical SQL module: dbo.pb_read_relationship_dialog.
+-- Source: verified Step 37i SSMS export.
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE PROCEDURE [dbo].[pb_read_relationship_dialog]
+CREATE OR ALTER PROCEDURE dbo.pb_read_relationship_dialog
     @AccountId uniqueidentifier,
     @Occurrences nvarchar(max)
 AS
@@ -722,10 +722,10 @@ BEGIN
         source.ObjectType,
         source.ObjectId,
         COALESCE(system.SystemName, grp.GroupName, place.PlaceName, member.DisplayName),
-        CONVERT(bit, COALESCE(MAX(CASE WHEN relationship.RelationshipTypeCode = N'evolving' THEN 1 ELSE 0 END), 0)),
-        CONVERT(bit, COALESCE(MAX(CASE WHEN relationship.RelationshipTypeCode = N'unknown' THEN 1 ELSE 0 END), 0)),
+        CONVERT(bit, COALESCE(MAX(CASE WHEN selfDefinition.RelationshipTypeCode = N'evolving' THEN 1 ELSE 0 END), 0)),
+        CONVERT(bit, COALESCE(MAX(CASE WHEN selfDefinition.RelationshipTypeCode = N'unknown' THEN 1 ELSE 0 END), 0)),
         CONVERT(bit, CASE WHEN source.ObjectType = N'member' THEN ISNULL(member.IsArchived, 0)
-            ELSE COALESCE(MAX(CASE WHEN relationship.RelationshipTypeCode = N'archived' THEN 1 ELSE 0 END), 0) END),
+            ELSE COALESCE(MAX(CASE WHEN selfDefinition.RelationshipTypeCode = N'archived' THEN 1 ELSE 0 END), 0) END),
         COALESCE(policy.VisibilityMode, @DefaultVisibilityMode),
         CASE WHEN policy.ObjectId IS NULL THEN @DefaultVisibilityTypeId ELSE policy.VisibilityTypeId END,
         COALESCE(policy.PermissionMode, @DefaultPermissionMode),
@@ -746,6 +746,11 @@ BEGIN
        AND relationship.SourceObjectType = source.ObjectType
        AND relationship.SourceObjectId = source.ObjectId
        AND relationship.TargetObjectId IS NULL
+    LEFT JOIN dbo.pb_relationship_definition_map AS selfDefinition
+        ON selfDefinition.SourceCustomFieldId = relationship.CustomFieldId
+       AND (selfDefinition.SourceAccountId = relationship.AccountId OR selfDefinition.SourceAccountId IS NULL)
+       AND selfDefinition.RelationshipTypeCode = relationship.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+       AND selfDefinition.CustomFieldTypeCode = 1
     LEFT JOIN dbo.pb_myself_relationship_policies AS policy
         ON policy.AccountId = @AccountId
        AND policy.ObjectType = source.ObjectType COLLATE Latin1_General_100_BIN2
@@ -766,8 +771,13 @@ BEGIN
         relationship.SourceObjectId,
         relationship.TargetObjectType,
         relationship.TargetObjectId,
-        relationship.RelationshipTypeCode
+        otherDefinition.RelationshipTypeCode
     FROM dbo.pb_anchor_relationships AS relationship
+    INNER JOIN dbo.pb_relationship_definition_map AS otherDefinition
+        ON otherDefinition.SourceCustomFieldId = relationship.CustomFieldId
+       AND (otherDefinition.SourceAccountId = relationship.AccountId OR otherDefinition.SourceAccountId IS NULL)
+       AND otherDefinition.RelationshipTypeCode = relationship.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+       AND otherDefinition.CustomFieldTypeCode = 2
     INNER JOIN
     (
         SELECT DISTINCT ObjectType, ObjectId
@@ -793,7 +803,7 @@ BEGIN
         outgoing.TargetObjectType,
         outgoing.TargetObjectId,
         relationship.AnchorRelationshipId,
-        relationship.RelationshipTypeCode,
+        otherDefinition.RelationshipTypeCode,
         relationship.VisibilityMode,
         relationship.VisibilityTypeId,
         relationship.PermissionMode,
@@ -810,10 +820,11 @@ BEGIN
        AND relationship.TargetObjectType = outgoing.TargetObjectType
        AND relationship.TargetObjectId = outgoing.TargetObjectId
        AND relationship.TargetObjectId IS NOT NULL
-    INNER JOIN dbo.pb_custom_fields AS field
-        ON field.CustomFieldId = relationship.CustomFieldId
-       AND field.AccountId = relationship.AccountId
-       AND field.RelationshipTypeCode = relationship.RelationshipTypeCode;
+    INNER JOIN dbo.pb_relationship_definition_map AS otherDefinition
+        ON otherDefinition.SourceCustomFieldId = relationship.CustomFieldId
+       AND (otherDefinition.SourceAccountId = relationship.AccountId OR otherDefinition.SourceAccountId IS NULL)
+       AND otherDefinition.RelationshipTypeCode = relationship.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+       AND otherDefinition.CustomFieldTypeCode = 2;
 
     INSERT INTO #SourceRows
     (
@@ -911,5 +922,3 @@ BEGIN
     ORDER BY SourceOccurrenceIndex, TargetOccurrenceIndex;
 END
 GO
-
-

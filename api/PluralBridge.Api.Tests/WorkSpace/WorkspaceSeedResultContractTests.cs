@@ -14,22 +14,34 @@ namespace PluralBridge.Api.Tests;
 /// </summary>
 public sealed class WorkspaceSeedResultContractTests
 {
-	/// <summary>The deployment script and the canonical source are the same procedure.</summary>
+	/// <summary>The current seed returns placement edges and account-scoped relationship labels. The historical deployment retains its original result-set contract.</summary>
 	[Fact]
-	public void SeedDeployment_MatchesCanonicalProcedure()
+	public void SeedDeploymentAndCanonical_KeepTheirResultSetContracts()
 	{
-		var canonical = Normalize(AlterBody(Sql("pb_show_tree_step5_topology_seed_builder.sql")));
-		var deployed = Normalize(AlterBody(Sql("Members", "011_topology_seed_result_set.sql")));
+		var canonical = Normalize(Sql("pb_show_tree_step5_topology_seed_builder.sql"));
+		var historical = Normalize(AlterBody(Sql("Members", "011_topology_seed_result_set.sql")));
 
-		Assert.Equal(canonical, deployed);
-		Assert.Contains("CREATE TABLE #BuiltTopologyEdges", canonical, StringComparison.Ordinal);
-		Assert.Contains("CREATE TABLE #BuiltSystemEdgeLabels", canonical, StringComparison.Ordinal);
-		Assert.Contains("SystemId uniqueidentifier NOT NULL PRIMARY KEY", canonical, StringComparison.Ordinal);
-		Assert.Contains("CAST(N'edge' AS nvarchar(8))", canonical, StringComparison.Ordinal);
+		Assert.Contains("CREATE OR ALTER PROCEDURE dbo.pb_show_tree_step5_topology_seed_builder", canonical, StringComparison.Ordinal);
+		Assert.Contains("CAST(N'edge' AS nvarchar(8)) AS RowKind", canonical, StringComparison.Ordinal);
 		Assert.Contains("CAST(N'label' AS nvarchar(8))", canonical, StringComparison.Ordinal);
-		Assert.Contains("CAST(NULL AS nvarchar(max))", canonical, StringComparison.Ordinal);
+		Assert.Contains("FROM dbo.pb_account_object_placements p", canonical, StringComparison.Ordinal);
+		Assert.Contains("WHERE p.AccountId = @AccountId", canonical, StringComparison.Ordinal);
+		Assert.Contains("UNION ALL", canonical, StringComparison.Ordinal);
+		Assert.Contains("FROM dbo.pb_relationship_labels_for_account(@AccountId)", canonical, StringComparison.Ordinal);
+		Assert.Contains("WHERE ObjectType = N'system';", canonical, StringComparison.Ordinal);
+		Assert.Contains("CAST(NULL AS uniqueidentifier) AS SystemId", canonical, StringComparison.Ordinal);
+		Assert.Contains("CAST(NULL AS nvarchar(max)) AS EdgeLabel", canonical, StringComparison.Ordinal);
 		Assert.DoesNotContain("#TopologyEdges", canonical, StringComparison.Ordinal);
 		Assert.DoesNotContain("#SystemEdgeLabels", canonical, StringComparison.Ordinal);
+
+		Assert.Contains("CREATE TABLE #BuiltTopologyEdges", historical, StringComparison.Ordinal);
+		Assert.Contains("CREATE TABLE #BuiltSystemEdgeLabels", historical, StringComparison.Ordinal);
+		Assert.Contains("SystemId uniqueidentifier NOT NULL PRIMARY KEY", historical, StringComparison.Ordinal);
+		Assert.Contains("CAST(N'edge' AS nvarchar(8))", historical, StringComparison.Ordinal);
+		Assert.Contains("CAST(N'label' AS nvarchar(8))", historical, StringComparison.Ordinal);
+		Assert.Contains("CAST(NULL AS nvarchar(max))", historical, StringComparison.Ordinal);
+		Assert.DoesNotContain("#TopologyEdges", historical, StringComparison.Ordinal);
+		Assert.DoesNotContain("#SystemEdgeLabels", historical, StringComparison.Ordinal);
 	}
 
 	/// <summary>Recovery restores the procedure that writes the caller tables and returns no result set.</summary>

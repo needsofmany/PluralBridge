@@ -1,11 +1,11 @@
-/****** Object:  StoredProcedure [dbo].[pb_save_relationship_other]    Script Date: 12/26/2026 9:37:07 PM ******/
-SET ANSI_NULLS ON
+-- Current canonical SQL module: dbo.pb_save_relationship_other.
+-- Source: verified Step 37i SSMS export.
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE   PROCEDURE [dbo].[pb_save_relationship_other]
+CREATE OR ALTER PROCEDURE dbo.pb_save_relationship_other
     @AccountId uniqueidentifier,
     @SourceObjectType nvarchar(max),
     @SourceObjectId uniqueidentifier,
@@ -71,12 +71,33 @@ BEGIN
     DECLARE @Id uniqueidentifier = NULL, @CurrentType nvarchar(16) = N'none';
     DECLARE @CurrentVisibilityMode nvarchar(16) = NULL, @CurrentVisibilityTypeId int = NULL,
             @CurrentPermissionMode nvarchar(16) = NULL, @CurrentPermissionCode nvarchar(16) = NULL;
-    SELECT @Id = AnchorRelationshipId, @CurrentType = RelationshipTypeCode,
-           @CurrentVisibilityMode = VisibilityMode, @CurrentVisibilityTypeId = VisibilityTypeId,
-           @CurrentPermissionMode = PermissionMode, @CurrentPermissionCode = PermissionCode
-    FROM dbo.pb_anchor_relationships WITH (UPDLOCK, HOLDLOCK)
-    WHERE AccountId = @AccountId AND SourceObjectType = @SourceType AND SourceObjectId = @SourceId
-      AND TargetObjectType = @TargetType AND TargetObjectId = @TargetId AND TargetObjectId IS NOT NULL;
+    -- Match the Other reader's eligible global mapping. Fail closed if a
+    -- stored directed statement has become ineligible instead of treating
+    -- it as absent and risking duplicate creation or silent deletion.
+    IF EXISTS
+    (
+        SELECT 1 FROM dbo.pb_anchor_relationships AS r WITH (UPDLOCK, HOLDLOCK)
+        WHERE r.AccountId = @AccountId AND r.SourceObjectType = @SourceType AND r.SourceObjectId = @SourceId
+          AND r.TargetObjectType = @TargetType AND r.TargetObjectId = @TargetId AND r.TargetObjectId IS NOT NULL
+          AND 1 <> (SELECT COUNT(*) FROM dbo.pb_relationship_definition_map AS d
+                    WHERE d.SourceCustomFieldId = r.CustomFieldId
+                      AND (d.SourceAccountId = r.AccountId OR d.SourceAccountId IS NULL)
+                      AND d.RelationshipTypeCode = r.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+                      AND d.CustomFieldTypeCode = 2)
+    )
+        THROW 51102, 'This source statement has an invalid relationship definition. Reload before saving.', 1;
+
+    SELECT @Id = r.AnchorRelationshipId, @CurrentType = d.RelationshipTypeCode,
+           @CurrentVisibilityMode = r.VisibilityMode, @CurrentVisibilityTypeId = r.VisibilityTypeId,
+           @CurrentPermissionMode = r.PermissionMode, @CurrentPermissionCode = r.PermissionCode
+    FROM dbo.pb_anchor_relationships AS r WITH (UPDLOCK, HOLDLOCK)
+    INNER JOIN dbo.pb_relationship_definition_map AS d
+        ON d.SourceCustomFieldId = r.CustomFieldId
+       AND (d.SourceAccountId = r.AccountId OR d.SourceAccountId IS NULL)
+       AND d.RelationshipTypeCode = r.RelationshipTypeCode COLLATE Latin1_General_100_BIN2
+       AND d.CustomFieldTypeCode = 2
+    WHERE r.AccountId = @AccountId AND r.SourceObjectType = @SourceType AND r.SourceObjectId = @SourceId
+      AND r.TargetObjectType = @TargetType AND r.TargetObjectId = @TargetId AND r.TargetObjectId IS NOT NULL;
 
     -- EXCEPT compares NULLs as equal. The loaded ID also detects deletion/recreation.
     IF EXISTS
@@ -104,7 +125,13 @@ BEGIN
     )
     BEGIN
         DECLARE @DefinitionId uniqueidentifier;
-        EXEC dbo.pb_relationship_ensure_definition @AccountId, @RelationshipTypeCode, @DefinitionId OUTPUT;
+        SELECT @DefinitionId = GlobalCustomFieldId
+        FROM dbo.pb_relationship_definition_map
+        WHERE SourceAccountId IS NULL AND SourceCustomFieldId = GlobalCustomFieldId
+          AND CustomFieldTypeCode = 2
+          AND RelationshipTypeCode = @RelationshipTypeCode COLLATE Latin1_General_100_BIN2;
+        IF @@ROWCOUNT <> 1 OR @DefinitionId IS NULL
+            THROW 51102, 'Required global Other definition is missing or ambiguous. Reload before saving.', 1;
         IF @Id IS NULL
             INSERT dbo.pb_anchor_relationships
                 (AnchorRelationshipId, AccountId, SourceObjectType, SourceObjectId, TargetObjectType, TargetObjectId,
@@ -126,5 +153,3 @@ BEGIN
     EXEC dbo.pb_read_relationship_other @AccountId, @SourceType, @SourceId, @TargetType, @TargetId;
 END;
 GO
-
-

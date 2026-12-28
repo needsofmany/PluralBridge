@@ -1,11 +1,11 @@
-/****** Object:  StoredProcedure [dbo].[pb_relationship_ensure_definition]    Script Date: 12/27/2026 2:11:10 PM ******/
-SET ANSI_NULLS ON
+-- Current canonical SQL module: dbo.pb_relationship_ensure_definition.
+-- Source: verified Step 37i SSMS export.
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
 GO
 
-SET QUOTED_IDENTIFIER ON
-GO
-
-CREATE   PROCEDURE [dbo].[pb_relationship_ensure_definition]
+CREATE OR ALTER PROCEDURE [dbo].[pb_relationship_ensure_definition]
     @AccountId uniqueidentifier,
     @RelationshipTypeCode nvarchar(max),
     @CustomFieldId uniqueidentifier OUTPUT
@@ -24,18 +24,19 @@ BEGIN
         THROW 51100, 'Unsupported relationship type code.', 1;
     DECLARE @Code nvarchar(16) = CONVERT(nvarchar(16), @RelationshipTypeCode);
 
-    SELECT @CustomFieldId = CustomFieldId
-    FROM dbo.pb_custom_fields WITH (UPDLOCK, HOLDLOCK)
-    WHERE AccountId = @AccountId AND RelationshipTypeCode = @Code AND RelationshipTypeCode IS NOT NULL;
-    IF @CustomFieldId IS NULL
-    BEGIN
-        SET @CustomFieldId = NEWID();
-        INSERT dbo.pb_custom_fields
-            (CustomFieldId, AccountId, RelationshipTypeCode, FieldName, ImportedAtUtc, CreatedAtUtc)
-        VALUES
-            (@CustomFieldId, @AccountId, @Code, @Code, SYSUTCDATETIME(), SYSUTCDATETIME());
-    END;
+    DECLARE @MatchCount bigint, @ResolvedId uniqueidentifier;
+    SELECT @MatchCount = COUNT_BIG(*),
+           @ResolvedId = CONVERT(uniqueidentifier, MIN(CONVERT(char(36), GlobalCustomFieldId)))
+    FROM dbo.pb_relationship_definition_map
+    WHERE SourceAccountId IS NULL
+      AND SourceCustomFieldId = GlobalCustomFieldId
+      AND CustomFieldTypeCode = CASE WHEN @Code COLLATE Latin1_General_100_BIN2
+          IN (N'evolving', N'unknown', N'archived') THEN 1 ELSE 2 END
+      AND RelationshipTypeCode = @Code COLLATE Latin1_General_100_BIN2;
+
+    IF @MatchCount <> 1 OR @ResolvedId IS NULL
+        THROW 51102, 'Exactly one eligible global relationship definition is required.', 1;
+
+    SET @CustomFieldId = @ResolvedId;
 END;
 GO
-
-
