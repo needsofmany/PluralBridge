@@ -34,7 +34,8 @@ window.PluralBridge.theme = (function () {
         } catch (error) {
             /* The theme still applies for this page when storage is unavailable. */
         }
-        listeners.forEach(function (listener) {
+        // Detached toolbar buttons unsubscribe during notification; iterate a snapshot.
+        listeners.slice().forEach(function (listener) {
             listener(next);
         });
         return next;

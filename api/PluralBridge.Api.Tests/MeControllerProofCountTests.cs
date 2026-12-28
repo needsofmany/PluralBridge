@@ -43,7 +43,7 @@ public sealed class MeControllerProofCountTests
 		Assert.Contains("COUNT_BIG(DISTINCT fh.FrontHistoryId)", method, StringComparison.Ordinal);
 		Assert.Contains("fh.AccountId = @AccountId", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("AnchorObjectType", method, StringComparison.Ordinal);
-		Assert.Contains("FROM dbo.pb_custom_fields WHERE AccountId = @AccountId", method, StringComparison.Ordinal);
+		Assert.Contains("SELECT CAST(COUNT_BIG(DISTINCT CustomFieldId) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId = @AccountId AND CustomFieldTypeCode = 5;", method, StringComparison.Ordinal);
 		Assert.DoesNotContain("pb_custom_fields WHERE SystemId", method, StringComparison.Ordinal);
 		Assert.Contains("FROM dbo.pb_privacy_buckets WHERE SystemId IN", method, StringComparison.Ordinal);
 		Assert.Contains("TRY_CONVERT(uniqueidentifier, sim.PluralBridgeId) IN", method, StringComparison.Ordinal);

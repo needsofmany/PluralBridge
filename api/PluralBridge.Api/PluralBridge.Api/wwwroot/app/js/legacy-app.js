@@ -1839,97 +1839,19 @@ function releaseMembersTreeDismiss() {
     }
 }
 
-/** Creates the Members toolbar gear and its GUI-only Settings dialog. */
-// A browser display preference; the archive flags themselves remain server-owned.
-const showArchivedMembersKey = "pb.members.showArchivedMembers";
+// Account profile owns this display preference. Hide archived members until it is loaded.
 let showArchivedMembers = false;
-try {
-    showArchivedMembers = window.localStorage.getItem(showArchivedMembersKey) === "true";
-} catch (error) {
-    // Keep the default when storage is unavailable.
-}
 
 function applyArchivedMemberVisibility(memberList) {
     memberList.classList.toggle("hide-archived-members", !showArchivedMembers);
 }
 
-function createMembersSettingsButton(memberList, visibilityChanged) {
-    let settingsDialog = null;
-    let checkbox = null;
-    const settingsButton = document.createElement("button");
-    settingsButton.type = "button";
-    settingsButton.className = "member-toolbar-settings";
-    settingsButton.setAttribute("aria-label", "Members settings");
-    settingsButton.setAttribute("aria-haspopup", "dialog");
-    settingsButton.title = "Settings";
-    const gear = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    gear.setAttribute("class", "member-toolbar-settings-icon");
-    gear.setAttribute("viewBox", "0 0 24 24");
-    gear.setAttribute("aria-hidden", "true");
-    gear.setAttribute("focusable", "false");
-    const gearPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    const teeth = [];
-    for (let tooth = 0; tooth < 8; tooth += 1) {
-        [-17, -10, 10, 17].forEach(function (offset, index) {
-            const angle = (tooth * 45 + offset) * Math.PI / 180;
-            const radius = index === 0 || index === 3 ? 7.5 : 10;
-            teeth.push((12 + radius * Math.cos(angle)).toFixed(2) + " " + (12 + radius * Math.sin(angle)).toFixed(2));
-        });
-    }
-    gearPath.setAttribute("d", "M" + teeth.join("L") + "Z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0Z");
-    gearPath.setAttribute("fill", "currentColor");
-    gearPath.setAttribute("fill-rule", "evenodd");
-    gear.appendChild(gearPath);
-    settingsButton.appendChild(gear);
-    settingsButton.addEventListener("click", function () {
-        if (!settingsDialog) {
-            settingsDialog = document.createElement("dialog");
-            settingsDialog.className = "member-tree-settings-dialog";
-            settingsDialog.setAttribute("aria-label", "Settings");
-            const dialogHeader = document.createElement("header");
-            dialogHeader.className = "member-tree-settings-dialog-heading";
-            const title = document.createElement("h2");
-            title.className = "member-tree-settings-dialog-title";
-            title.textContent = "Settings";
-            const close = document.createElement("button");
-            close.type = "button";
-            close.className = "member-tree-settings-dialog-close";
-            close.setAttribute("aria-label", "Close");
-            close.textContent = "×";
-            close.addEventListener("click", function () { settingsDialog.close(); });
-            dialogHeader.appendChild(title);
-            dialogHeader.appendChild(close);
-            const setting = document.createElement("label");
-            setting.className = "member-tree-settings-option";
-            const text = document.createElement("span");
-            text.textContent = "Show archived members in members list";
-            checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.autofocus = true;
-            checkbox.addEventListener("change", function () {
-                showArchivedMembers = checkbox.checked;
-                try {
-                    window.localStorage.setItem(showArchivedMembersKey, String(showArchivedMembers));
-                } catch (error) {
-                    // The current display preference still applies.
-                }
-                applyArchivedMemberVisibility(memberList);
-                if (typeof visibilityChanged === "function") visibilityChanged();
-            });
-            setting.appendChild(text);
-            setting.appendChild(checkbox);
-            settingsDialog.appendChild(dialogHeader);
-            settingsDialog.appendChild(setting);
-            settingsDialog.addEventListener("close", function () {
-                if (settingsButton.isConnected) settingsButton.focus({ preventScroll: true });
-            });
-            // The toolbar owns this dialog independently of tree visibility.
-            settingsButton.closest(".member-toolbar").appendChild(settingsDialog);
-        }
-        checkbox.checked = showArchivedMembers;
-        if (!settingsDialog.open) settingsDialog.showModal();
-    });
-    return settingsButton;
+function setAccountArchivedMemberVisibility(value) {
+    const next = value === true;
+    if (showArchivedMembers === next) return;
+    showArchivedMembers = next;
+    document.querySelectorAll(".member-scroll-list").forEach(applyArchivedMemberVisibility);
+    window.PluralBridge.navigator?.memberListVisibilityChanged();
 }
 
 function createMembersSystemPanel(state, rerenderMembers, selectSystem, selectGroup) {
@@ -2591,7 +2513,6 @@ function renderMembers(payload) {
         }
 
         wrapper.appendChild(window.PluralBridge.members.createMemberToolbar({
-            settingsButton: createMembersSettingsButton(memberScrollList),
             toggleSystemPanel: toggleSystemPanel,
             isSystemPanelOpen: showSystemsPanel
         }));
@@ -2965,9 +2886,6 @@ function showMembersWorkspace() {
         }
 
         toolbar = window.PluralBridge.members.createMemberToolbar({
-            settingsButton: createMembersSettingsButton(screen.memberScrollList, function () {
-                window.PluralBridge.navigator?.memberListVisibilityChanged();
-            }),
             toggleSystemPanel: toggleSystemPanel,
             toggleAddMember: function () {
                 openAddDialog("member");

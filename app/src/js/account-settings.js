@@ -231,6 +231,7 @@ window.PluralBridge.accountSettings = (function () {
             .then(function (account) {
                 if (controller.signal.aborted || !frame.page.isConnected) return;
                 preferences.acceptProfile(account);
+                window.PluralBridge.shell?.updateAccountProfile?.(account);
             })
             .catch(function () {
                 if (controller.signal.aborted || !frame.page.isConnected) return;

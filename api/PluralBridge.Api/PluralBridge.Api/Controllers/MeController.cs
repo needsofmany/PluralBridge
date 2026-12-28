@@ -1846,7 +1846,7 @@ public sealed class MeController(
 		counts[nameof(CountKeys.privacyBuckets)] =
 			await ReadCountAsync($"SELECT CAST(COUNT_BIG(DISTINCT PrivacyBucketId) AS bigint) FROM dbo.pb_privacy_buckets WHERE SystemId IN ({systems});");
 		counts[nameof(CountKeys.customFields)] =
-			await ReadCountAsync("SELECT CAST(COUNT_BIG(DISTINCT CustomFieldId) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId = @AccountId;");
+			await ReadCountAsync("SELECT CAST(COUNT_BIG(DISTINCT CustomFieldId) AS bigint) FROM dbo.pb_custom_fields WHERE AccountId = @AccountId AND CustomFieldTypeCode = 5;");
 		counts[nameof(CountKeys.frontHistory)] =
 			await ReadCountAsync(
 				$"""

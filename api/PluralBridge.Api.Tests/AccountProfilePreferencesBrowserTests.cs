@@ -48,6 +48,22 @@ public sealed class AccountProfilePreferencesBrowserTests
         Assert.Contains("makeGroup(\"Danger Zone\", deleteCard)", profile, StringComparison.Ordinal);
         Assert.Contains("makeGroup(\"Profile details\", fields), dangerZone, actions, saveStatus", profile, StringComparison.Ordinal);
         Assert.DoesNotContain("makeGroup(\"Preferences\"", profile, StringComparison.Ordinal);
+
+        var shell = ReadSource("js/shell.js");
+        var members = ReadSource("js/legacy-app.js");
+        var memberCss = ReadSource("css/members.css");
+        Assert.Contains("setAccountArchivedMemberVisibility(account?.showArchivedMembers);", shell, StringComparison.Ordinal);
+        Assert.Contains("if (version === accountProfileVersion) updateAccountProfile(account);", shell, StringComparison.Ordinal);
+        Assert.Contains("window.PluralBridge.shell?.updateAccountProfile?.(account);", settings, StringComparison.Ordinal);
+        Assert.Contains("window.PluralBridge.shell?.updateAccountProfile?.(result);", settings, StringComparison.Ordinal);
+        Assert.Contains("const next = value === true;", members, StringComparison.Ordinal);
+        Assert.Contains("showArchivedMembers = next;", members, StringComparison.Ordinal);
+        Assert.Contains("document.querySelectorAll(\".member-scroll-list\").forEach(applyArchivedMemberVisibility);", members, StringComparison.Ordinal);
+        Assert.Contains("applyArchivedMemberVisibility(memberScrollList);", members, StringComparison.Ordinal);
+        Assert.Contains("memberList.classList.toggle(\"hide-archived-members\", !showArchivedMembers);", members, StringComparison.Ordinal);
+        Assert.Contains(".member-scroll-list.hide-archived-members .member-card.is-archived:not(.is-selected-member-card)", memberCss, StringComparison.Ordinal);
+        Assert.DoesNotContain("pb.members.showArchivedMembers", members, StringComparison.Ordinal);
+        Assert.DoesNotContain("createMembersSettingsButton", members, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,6 +97,9 @@ public sealed class AccountProfilePreferencesBrowserTests
         Assert.Contains("value => value === \"true\"", settings, StringComparison.Ordinal);
         Assert.Contains("preferenceKeys.forEach(key => { draftProfile[key] = savedProfile[key]; });", settings, StringComparison.Ordinal);
         Assert.Contains("acceptProfile(result);", settings, StringComparison.Ordinal);
+        Assert.Contains("window.PluralBridge.theme.set(effectiveTheme);", settings, StringComparison.Ordinal);
+        Assert.Contains("listeners.slice().forEach(function (listener) {", ReadSource("js/bootstrap.js"), StringComparison.Ordinal);
+        Assert.Contains("window.PluralBridge.theme.subscribe(function () {", ReadSource("js/member-toolbar.js"), StringComparison.Ordinal);
         Assert.Contains("paint();", settings, StringComparison.Ordinal);
         Assert.Contains("method: \"PUT\"", settings, StringComparison.Ordinal);
         Assert.DoesNotContain("payload.isEmailVerified", settings, StringComparison.Ordinal);

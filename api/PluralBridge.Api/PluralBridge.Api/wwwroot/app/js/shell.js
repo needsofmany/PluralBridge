@@ -691,6 +691,7 @@ window.PluralBridge.shell = (function () {
     function updateAccountProfile(account) {
         accountProfileVersion += 1;
         window.PluralBridge.accountTimeZone.set(account && account.timeZoneId);
+        setAccountArchivedMemberVisibility(account?.showArchivedMembers);
         const previousAvatarUrl = accountAvatarUrl;
         accountAvatarUrl = createAccountAvatarUrl(account);
         const displayName = account && typeof account.displayName === "string"
