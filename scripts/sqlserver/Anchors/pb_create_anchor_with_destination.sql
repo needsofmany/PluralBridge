@@ -64,7 +64,7 @@ BEGIN
 
     IF @VisibilityMode IS NULL OR @VisibilityMode COLLATE Latin1_General_100_BIN2 NOT IN (N'inherit', N'unset', N'explicit')
         THROW 50000, 'Invalid visibility mode.', 1;
-    IF (@VisibilityMode = N'explicit' AND (@VisibilityTypeId IS NULL OR @VisibilityTypeId NOT IN (1,2,3)))
+    IF (@VisibilityMode = N'explicit' AND (@VisibilityTypeId IS NULL OR @VisibilityTypeId NOT IN (1,2,3,5,6,7,8,9)))
        OR (@VisibilityMode <> N'explicit' AND @VisibilityTypeId IS NOT NULL)
         THROW 50000, 'Invalid visibility mode and type combination.', 1;
     IF @PermissionMode IS NULL OR @PermissionMode COLLATE Latin1_General_100_BIN2 NOT IN (N'inherit', N'unset', N'explicit')

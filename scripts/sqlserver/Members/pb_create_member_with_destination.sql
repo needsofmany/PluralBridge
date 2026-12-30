@@ -6,7 +6,7 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 
-CREATE PROCEDURE [dbo].[pb_create_member_with_destination]
+CREATE OR ALTER PROCEDURE [dbo].[pb_create_member_with_destination]
     @AccountId uniqueidentifier,
     @DestinationType nvarchar(max),
     @DestinationId uniqueidentifier,
@@ -121,8 +121,8 @@ BEGIN
 
     IF @VisibilityMode COLLATE Latin1_General_100_BIN2 = N'explicit'
     BEGIN
-        IF @VisibilityTypeId IS NULL OR @VisibilityTypeId NOT IN (1, 2, 3)
-            THROW 50000, 'Explicit visibility requires type 1, 2, or 3.', 1;
+        IF @VisibilityTypeId IS NULL OR @VisibilityTypeId NOT IN (1, 2, 3, 5, 6, 7, 8, 9)
+            THROW 50000, 'Explicit visibility requires type 1, 2, 3, 5, 6, 7, 8, or 9.', 1;
     END
     ELSE IF @VisibilityTypeId IS NOT NULL
         THROW 50000, 'Inherited or unset visibility cannot have a type.', 1;

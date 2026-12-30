@@ -51,7 +51,7 @@ BEGIN
        OR @VisibilityMode NOT IN (N'inherit', N'unset', N'explicit')
        OR (@VisibilityMode = N'explicit'
            AND (@VisibilityTypeId IS NULL
-                OR @VisibilityTypeId NOT IN (1,2,3)))
+                OR @VisibilityTypeId NOT IN (1,2,3,5,6,7,8,9)))
        OR (@VisibilityMode <> N'explicit' AND @VisibilityTypeId IS NOT NULL)
         THROW 50000, 'Invalid visibility policy.', 1;
 

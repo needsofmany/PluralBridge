@@ -79,19 +79,18 @@ BEGIN TRY
 
         CONSTRAINT CK_pb_anchor_visibility_permissions_Visibility
             CHECK (
-                (
-                    VisibilityMode = N'unset'
-                    AND VisibilityTypeId IS NULL
-                )
-                OR (
-                    VisibilityMode = N'inherit'
-                    AND VisibilityTypeId IS NULL
-                )
-                OR (
-                    VisibilityMode = N'explicit'
-                    AND VisibilityTypeId IS NOT NULL
-                    AND VisibilityTypeId IN (1, 2, 3)
-                )
+                ([VisibilityMode]=N'unset' AND [VisibilityTypeId] IS NULL
+                OR [VisibilityMode]=N'inherit' AND [VisibilityTypeId] IS NULL
+                OR [VisibilityMode]=N'explicit'
+                AND [VisibilityTypeId] IS NOT NULL
+                AND ([VisibilityTypeId]=(3)
+                OR [VisibilityTypeId]=(2)
+                OR [VisibilityTypeId]=(1)
+                OR [VisibilityTypeId]=(5)
+                OR [VisibilityTypeId]=(6)
+                OR [VisibilityTypeId]=(7)
+                OR [VisibilityTypeId]=(8)
+                OR [VisibilityTypeId]=(9)))
             ),
 
         CONSTRAINT CK_pb_anchor_visibility_permissions_Permission
@@ -162,19 +161,18 @@ BEGIN TRY
 
         CONSTRAINT CK_pb_member_visibility_permissions_Visibility
             CHECK (
-                (
-                    VisibilityMode = N'unset'
-                    AND VisibilityTypeId IS NULL
-                )
-                OR (
-                    VisibilityMode = N'inherit'
-                    AND VisibilityTypeId IS NULL
-                )
-                OR (
-                    VisibilityMode = N'explicit'
-                    AND VisibilityTypeId IS NOT NULL
-                    AND VisibilityTypeId IN (1, 2, 3)
-                )
+                ([VisibilityMode]=N'unset' AND [VisibilityTypeId] IS NULL
+                OR [VisibilityMode]=N'inherit' AND [VisibilityTypeId] IS NULL
+                OR [VisibilityMode]=N'explicit'
+                AND [VisibilityTypeId] IS NOT NULL
+                AND ([VisibilityTypeId]=(3)
+                OR [VisibilityTypeId]=(2)
+                OR [VisibilityTypeId]=(1)
+                OR [VisibilityTypeId]=(5)
+                OR [VisibilityTypeId]=(6)
+                OR [VisibilityTypeId]=(7)
+                OR [VisibilityTypeId]=(8)
+                OR [VisibilityTypeId]=(9)))
             ),
 
         CONSTRAINT CK_pb_member_visibility_permissions_Permission

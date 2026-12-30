@@ -98,7 +98,7 @@ BEGIN
 
     IF @DefaultVisibilityMode IS NULL
        OR @DefaultVisibilityMode NOT IN (N'unset', N'inherit', N'explicit')
-       OR (@DefaultVisibilityMode = N'explicit' AND (@DefaultVisibilityTypeId IS NULL OR @DefaultVisibilityTypeId NOT IN (1, 2, 3)))
+       OR (@DefaultVisibilityMode = N'explicit' AND (@DefaultVisibilityTypeId IS NULL OR @DefaultVisibilityTypeId NOT IN (1, 2, 3, 5, 6, 7, 8, 9)))
        OR (@DefaultVisibilityMode <> N'explicit' AND @DefaultVisibilityTypeId IS NOT NULL)
        OR @DefaultPermissionMode IS NULL
        OR @DefaultPermissionMode NOT IN (N'unset', N'inherit', N'explicit')
