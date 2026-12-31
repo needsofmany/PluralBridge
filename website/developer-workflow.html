@@ -3,24 +3,25 @@
 <head>
     <meta charset="utf-8">
     <title>Help Build PluralBridge — Contributor Workflow</title>
-    <meta name="description" content="Help build PluralBridge: contributor guidance for the first browser-based release, Simply Plural import preview, member profiles, privacy, tests, documentation, and review.">
+    <meta name="description" content="Help build PluralBridge: discover ways to contribute to our open-source project and learn our contributor workflow, privacy rules and community responsibilities.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <meta property="og:title" content="Help Build PluralBridge — Contributor Workflow">
-    <meta property="og:description" content="PluralBridge needs developers, reviewers, testers, documentation helpers, and security-minded contributors for the first browser-based release.">
+    <meta property="og:description" content="Help build PluralBridge with developers, plural community members, testers, subject matter experts, and documentation contributors.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/developer-workflow.html">
     <meta property="og:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Help Build PluralBridge — Contributor Workflow">
-    <meta name="twitter:description" content="PluralBridge needs developers, reviewers, testers, documentation helpers, and security-minded contributors for the first browser-based release.">
+    <meta name="twitter:description" content="Help build PluralBridge with developers, plural community members, testers, subject matter experts, and documentation contributors.">
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="developer-workflow.css">
     <link rel="canonical" href="https://thepluralbridge.org/developer-workflow.html">
 </head>
-<body>
+<body class="contributor-page">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="index.html">
@@ -75,87 +76,67 @@
         <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
     </div>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">Help build PluralBridge</p>
-            <h1>PluralBridge needs careful builders now.</h1>
-            <p class="lede">
-                Simply Plural has shut down. The next PluralBridge milestone is the first browser-based release: sign in,
-                review a Simply Plural export before saving it, and work with member profiles in the browser.
-            </p>
-            <p class="lede">
-                Help is needed from developers, users/Systems, and subject matter experts working together on privacy,
-                safety, usability, and release quality.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="https://github.com/needsofmany/PluralBridge">Open the repository</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge/discussions">Join discussions</a>
-                <a class="button" href="browser-app.html">See the browser release goal</a>
+    <main class="contributor-content">
+        <section class="section contributor-panel">
+            <h1 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 10 5-5 4 2 4-2 7 5-4 7-3 2-3-3-3 3-3-2-4-7Z"/><path d="m7 12 5-5 5 5m-4 2 3 3m-6-1 2 2"/></svg><span>Help build PluralBridge</span></h1>
+            <p>We are building PluralBridge because we believe plurals deserve the freedom to represent their worlds as they experience them, with control over their identity, privacy and personal information.</p>
+            <p>Bringing that vision to life takes people with different experiences, perspectives and skills. We welcome developers, plural community members, testers, advocates, therapists, researchers and others who share our philosophy.</p>
+            <p>PluralBridge is a free, open-source project developed by Needs of the Many under the GNU GPL v3.0.</p>
+            <div class="actions contributor-actions">
+                <a class="button contributor-button primary" href="https://github.com/needsofmany/PluralBridge"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1.2-4-2-6-2m12 5v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3S17 3.4 14 5a13 13 0 0 0-6 0C5 3.4 3.7 3.7 3.7 3.7A4.4 4.4 0 0 0 3.6 7a4.7 4.7 0 0 0-1.3 3.3c0 4.7 2.8 5.7 5.5 6A3 3 0 0 0 7 18.6V22"/></svg>Explore our repository</a>
+                <a class="button contributor-button" href="https://github.com/needsofmany/PluralBridge/discussions"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h14v10H8l-5 4V4Zm14 4h4v12l-4-3h-6"/></svg>Join the discussion</a>
             </div>
         </section>
 
-        <section class="section notice">
-            <h2>The current build target</h2>
-            <p>
-                The first browser-based release should give preserved Simply Plural data somewhere safe to land. The immediate
-                product path is account setup, import preview before saving, and member profiles that can be viewed, added,
-                and updated.
-            </p>
-            <p>
-                Privacy, user ownership, membership boundaries, auditability, and careful import review matter as much as the
-                visible screens.
-            </p>
+        <section class="section contributor-panel">
+            <h2 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>What we're working toward</span></h2>
+            <p>Our initial release focuses on providing plurals with a safe home for their data and the tools to begin building and exploring their own Plural Maps.</p>
+            <p>Alongside application development, we continue working on data recovery, migration, interoperability, accessibility, privacy and permissions.</p>
+            <p>Every contribution helps us build a stronger foundation for the communities we serve.</p>
+            <a class="button contributor-button" href="browser-app.html"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg>Explore our development progress</a>
         </section>
 
-        <section class="section card">
-            <h2>Current areas where help matters</h2>
-            <h3>Developers</h3>
-            <ul>
-                <li>.NET / C# API work for accounts, membership, import, member profiles, authorization, audit, and validation.</li>
-                <li>Browser-side HTML, CSS, and JavaScript for clear, accessible workflows.</li>
-                <li>SQL Server / Azure SQL schema review, migrations, constraints, and reporting queries.</li>
-                <li>Import preview design for preserved Simply Plural exports.</li>
-                <li>Automated tests, synthetic fixtures, validation reports, and failure-case coverage.</li>
-            </ul>
-            <h3>Users/Systems</h3>
-            <ul>
-                <li>Review workflows for clarity, safety, and practical usability.</li>
-                <li>Flag confusing wording, risky assumptions, or missing real-world scenarios.</li>
-                <li>Help validate that public guidance protects privacy while staying usable under stress.</li>
-            </ul>
-            <h3>Subject Matter Experts</h3>
-            <p>
-                Subject matter experts provide domain guidance across privacy/safety, consent boundaries, accessibility,
-                data handling, and lived-practice realities, including but not limited to therapists, advocates,
-                researchers, and other qualified specialists.
-            </p>
-            <ul>
-                <li>Review safety boundaries and consent implications in planned features.</li>
-                <li>Review accessibility and communication quality for public-facing guidance.</li>
-                <li>Identify domain-specific risks before they become user harm.</li>
-            </ul>
-            <h3>GitHub Discussions</h3>
-            <ul>
-                <li>Propose ideas, clarify scope, and surface risks before coding begins.</li>
-                <li>Align developers, users/Systems, and subject matter experts on decisions.</li>
-                <li>Capture decisions and rationale in public threads so future contributors can follow context.</li>
-            </ul>
-            <p>
-                <strong>Community participation:</strong> We actively participate in plural-community spaces such as
-                <code>r/SimplyPlural</code> and <code>r/plurals</code> (including as <strong>Sharky_J_Yellowfish</strong>).
-                When appropriate, we also share relevant PluralBridge updates there.
-            </p>
+        <section class="section contributor-panel">
+            <h2 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m2-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 2 4v2"/></svg><span>Where you can contribute</span></h2>
+            <div class="contributor-areas">
+                <article class="contributor-area contributor-area-development">
+                    <h3 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg><span>Software developers</span></h3>
+                    <p>Help shape the architecture and implementation of PluralBridge.</p>
+                    <ul>
+                        <li>C# and .NET API development.</li>
+                        <li>Web, Android and iOS application development.</li>
+                        <li>Database architecture and data access.</li>
+                        <li>Data recovery, migration and interoperability.</li>
+                        <li>Security, automated testing and validation.</li>
+                        <li>Architectural refactoring and reducing technical debt.</li>
+                    </ul>
+                </article>
+                <article class="contributor-area contributor-area-community">
+                    <h3 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Members of the plural community</span></h3>
+                    <p>Your experiences help us understand the diversity of plural worlds and develop tools that accommodate that diversity.</p>
+                    <p>Help us evaluate workflows, identify missing scenarios, review terminology and understand where our assumptions need to evolve.</p>
+                </article>
+                <article class="contributor-area contributor-area-experts">
+                    <h3 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v15M3 3c3 0 6 1 9 3 3-2 6-3 9-3v15c-3 0-6 1-9 3-3-2-6-3-9-3V3Z"/></svg><span>Subject matter experts</span></h3>
+                    <p>We welcome therapists, advocates, researchers, accessibility specialists and others with relevant professional or lived experience.</p>
+                    <p>Help us understand the implications of our design decisions for privacy, consent, accessibility, communication and personal agency.</p>
+                </article>
+                <article class="contributor-area contributor-area-support">
+                    <h3 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg><span>Testing, documentation and community support</span></h3>
+                    <p>Help us make PluralBridge usable, understandable and accessible.</p>
+                    <p>Review documentation, test workflows using synthetic data, identify confusing language, improve accessibility and help people find the resources they need.</p>
+                    <p>Review privacy warnings and direct people to public resources without collecting private data.</p>
+                </article>
+            </div>
         </section>
 
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Contributor privacy rules</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
+        <section class="section contributor-panel">
+            <h2 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Our responsibilities to the community</span></h2>
+            <p>Privacy and user agency guide every aspect of our development. Contributors share a responsibility to protect the people whose needs inspire this project.</p>
+            <div class="contributor-topics">
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v3"/></svg><span>Contributor privacy rules</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><p>
                 PluralBridge works around sensitive System data. Contributors must keep real user and System data out of
                 public project work.
             </p>
@@ -168,18 +149,50 @@
                 Use synthetic test data. Redaction must remove private values, stable identifiers, tokens, account data, and
                 anything that could expose a real System.
             </p>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.2-4.7 8.3-8.8 11.6-4.1-3.3-8.8-7.4-8.8-11.6a4.7 4.7 0 0 1 8.8-2.4 4.7 4.7 0 0 1 8.8 2.4Z"/></svg><span>Plural community conduct</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><p>
+                PluralBridge serves plural Systems and people preserving sensitive personal records. Contributors should
+                reduce friction and protect user agency.
+            </p>
+            <ul>
+                <li>Respect plural Systems and plural-community language.</li>
+                <li>Do not ask users to disclose private System details.</li>
+                <li>Do not ask users to upload private exports for troubleshooting.</li>
+                <li>Do not turn support or development threads into debates about identity, diagnosis, legitimacy, or community politics.</li>
+                <li>Keep explanations practical, calm, and privacy-preserving.</li>
+            </ul>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M5 21h14M3 7h18M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8Z"/></svg><span>Project independence boundaries</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><p>
+                PluralBridge is an independent project. It is not affiliated with Simply Plural, Apparyllis, or the Simply
+                Plural development team.
+            </p>
+            <p>
+                Contributors must not contribute work based on decompiled code, reverse-engineered private implementation
+                details, copied Simply Plural UI layouts, copied branding, copied app flows, private server behavior, or
+                authentication systems copied from Simply Plural or Apparyllis.
+            </p>
+            <p>
+                Interoperability work should stay focused on user-owned exported data, documented or public API behavior,
+                local preservation, validation, migration, and future compatible interfaces where feasible.
+            </p>
+                </div>
+            </details>
             </div>
         </section>
 
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Different backgrounds, shared workflow</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
+        <section class="section contributor-panel">
+            <h2 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 7v10m0-8c0 5 12 5 12-1"/></svg><span>Our contributor workflow</span></h2>
+            <p>A shared development process helps us coordinate contributions, make informed decisions and maintain the integrity of the project.</p>
+            <div class="contributor-topics">
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m2-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 2 4v2"/></svg><span>Different backgrounds, shared workflow</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><p>
                 PluralBridge may attract contributors from software development, open-source maintenance, plural-community
                 support, documentation, data preservation, security, accessibility, and user advocacy.
             </p>
@@ -188,18 +201,11 @@
                 where conversations happen, how work becomes accepted, when maintainers need to decide, and how PluralBridge
                 protects users while still welcoming outside help.
             </p>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Where project discussions happen</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <ul>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h14v10H8l-5 4V4Zm14 4h4v12l-4-3h-6"/></svg><span>Where project discussions happen</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><ul>
                 <li>Use <a href="https://github.com/needsofmany/PluralBridge/discussions">GitHub Discussions</a> for design proposals, broad questions, feature ideas, and governance conversations before work is scoped.</li>
                 <li>Use GitHub Issues for accepted, actionable work.</li>
                 <li>Use pull requests for review of actual code, documentation, website, or data-shape changes.</li>
@@ -209,18 +215,11 @@
                 Project decisions that affect code, documentation, privacy posture, release behavior, supported workflows,
                 or public messaging should be captured in GitHub so future contributors can see the reasoning.
             </p>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Before you open a pull request</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <ul>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg><span>Before you open a pull request</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><ul>
                 <li>Check whether the work already has an issue, discussion, or active branch.</li>
                 <li>Ask before starting large architectural changes.</li>
                 <li>Keep each branch focused on one coherent change.</li>
@@ -228,19 +227,11 @@
                 <li>Write down what you tested.</li>
                 <li>Explain user-facing behavior in plain language.</li>
             </ul>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Branch roles</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-
-            <h3>master</h3>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 7v10c0-7 12-3 12-9"/></svg><span>Branch roles and responsibilities</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><h3>master</h3>
             <p><code>master</code> is the production branch and represents the current public release.</p>
             <ul>
                 <li><code>master</code> must remain deployable.</li>
@@ -263,18 +254,11 @@
                 <li>Create patch branches from <code>master</code> only for narrow production fixes.</li>
                 <li>Keep branch names clear, such as <code>feature/import-preview</code> or <code>patch/website-safety-copy</code>.</li>
             </ul>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Discuss these before coding</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <ul>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h14v10H8l-5 4V4Zm14 4h4v12l-4-3h-6"/></svg><span>Discuss these changes before coding</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><ul>
                 <li>Authentication, authorization, membership, or account-boundary changes.</li>
                 <li>Import behavior, export interpretation, normalizer behavior, or database schema changes.</li>
                 <li>Privacy, safety, token, secret-handling, or trust-boundary changes.</li>
@@ -287,18 +271,11 @@
                 Maintainers may ask for changes, split work into smaller pieces, defer work to a later milestone, redirect
                 work into a different branch, or close work that does not fit the project.
             </p>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Pull requests and previews</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
+                </div>
+            </details>
+            <details class="contributor-topic">
+                <summary class="contributor-topic-summary"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10m12 0v-6a6 6 0 0 0-6-6m3-3-3 3 3 3"/></svg><span>Pull requests and preview deployments</span><svg class="contributor-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+                <div class="contributor-topic-body"><p>
                 Website and documentation work should use GitHub pull requests and preview deployments so changes can be
                 inspected before they reach users.
             </p>
@@ -309,92 +286,18 @@
                 <li>List testing performed before requesting review.</li>
                 <li>Preview website changes before merge when layout, navigation, images, or user-facing wording changed.</li>
             </ul>
+                </div>
+            </details>
             </div>
         </section>
 
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Project independence boundaries</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
-                PluralBridge is an independent project. It is not affiliated with Simply Plural, Apparyllis, or the Simply
-                Plural development team.
-            </p>
-            <p>
-                Contributors must not contribute work based on decompiled code, reverse-engineered private implementation
-                details, copied Simply Plural UI layouts, copied branding, copied app flows, private server behavior, or
-                authentication systems copied from Simply Plural or Apparyllis.
-            </p>
-            <p>
-                Interoperability work should stay focused on user-owned exported data, documented or public API behavior,
-                local preservation, validation, migration, and future compatible interfaces where feasible.
-            </p>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Plural community conduct</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
-                PluralBridge serves plural Systems and people preserving sensitive personal records. Contributors should
-                reduce friction and protect user agency.
-            </p>
-            <ul>
-                <li>Respect plural Systems and plural-community language.</li>
-                <li>Do not ask users to disclose private System details.</li>
-                <li>Do not ask users to upload private exports for troubleshooting.</li>
-                <li>Do not turn support or development threads into debates about identity, diagnosis, legitimacy, or community politics.</li>
-                <li>Keep explanations practical, calm, and privacy-preserving.</li>
-            </ul>
-            </div>
-        </section>
-
-        <section class="section card fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Ways to help without writing code</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <ul>
-                <li>Review public pages for clarity and accessibility.</li>
-                <li>Help turn technical notes into user-readable documentation.</li>
-                <li>Test browser flows with synthetic data.</li>
-                <li>Review whether privacy warnings are clear.</li>
-                <li>Help identify confusing wording before users see it.</li>
-                <li>Watch public discussions and route people to the right page without collecting private data.</li>
-            </ul>
-            </div>
-        </section>
-
-        <section class="section fold-topic">
-            <h2>
-                <button type="button" class="fold-toggle" aria-expanded="false">
-                    <span class="fold-chevron" aria-hidden="true">></span>
-                    <span class="fold-title">Where to start</span>
-                </button>
-            </h2>
-            <div class="fold-body" hidden>
-            <p>
-                Start with the browser release goal, then use GitHub Discussions or Issues to find work that fits your skill
-                set. Keep private user data out of public project spaces.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">See the browser release goal</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge">Open the repository</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge/discussions">Open discussions</a>
-                <a class="button" href="contact.html">Contact PluralBridge</a>
-            </div>
+        <section class="section contributor-panel">
+            <h2 class="contributor-heading"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Getting involved</span></h2>
+            <p>Take a look at what we're building, explore the ongoing discussions and find an area that interests you.</p>
+            <p>If you have an idea or a perspective that could benefit PluralBridge, we'd enjoy hearing from you.</p>
+            <div class="actions contributor-actions">
+                <a class="button contributor-button" href="https://github.com/needsofmany/PluralBridge/issues"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></svg>Browse open issues</a>
+                <a class="button contributor-button" href="contact.html"><svg class="contributor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contact us</a>
             </div>
         </section>
     </main>
@@ -406,7 +309,6 @@
         </div>
     </footer>
     <script src="privacy-banner.js"></script>
-    <script src="developer-workflow-toggle.js"></script>
     <script src="site-menu.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ from pathlib import Path
 import html
 import re
 import shutil
+from recovery_guide_layout import render_recovery_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 WEBSITE = ROOT / "website"
@@ -259,6 +260,13 @@ def page_title(markdown, fallback):
 
 def write_html_page(title, body, html_path):
     html_path.parent.mkdir(parents=True, exist_ok=True)
+    is_recovery_guide = html_path == DOCS / "recovery" / "SP data extraction instructions.html"
+    guide_stylesheet = '<link rel="stylesheet" href="/docs/recovery/recovery-guide.css">\n' if is_recovery_guide else ""
+    guide_script = '<script src="/docs/recovery/recovery-guide.js"></script>\n' if is_recovery_guide else ""
+    body_attributes = ' class="recovery-guide-page"' if is_recovery_guide else ""
+    article_class = "recovery-guide" if is_recovery_guide else "card doc-page"
+    if is_recovery_guide:
+        body = render_recovery_guide(body)
     html_path.write_text(f"""<!doctype html>
 <html lang="en">
 <head>
@@ -269,11 +277,11 @@ def write_html_page(title, body, html_path):
   <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/vendor/prism/prism.css">
 <link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
-</head>
-<body>
+{guide_stylesheet}</head>
+<body{body_attributes}>
 {NAV}
 <main class="page">
-  <article class="card doc-page">
+  <article class="{article_class}">
 {body}
   </article>
 </main>
@@ -287,7 +295,7 @@ if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {{
     window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
 }}
 </script>
-</body>
+{guide_script}</body>
 </html>
 """, encoding="utf-8")
 
