@@ -127,3 +127,24 @@
     .start-shots-pair { flex-direction: column; }
     .start-model-body { padding-left: 4px; }
 }
+
+/* Moving from another application: use the homepage data-row proportions. */
+.start-export-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 24px;
+    align-items: center;
+}
+.start-export-row p { margin-bottom: 0; }
+.start-export-image {
+    display: block;
+    max-width: 100%;
+    max-height: 190px;
+    width: auto;
+    height: auto;
+    justify-self: center;
+    border-radius: 8px;
+}
+@media (max-width: 760px) {
+    .start-export-row { grid-template-columns: 1fr; gap: 12px; }
+}
