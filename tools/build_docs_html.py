@@ -274,7 +274,7 @@ def write_html_page(title, body, html_path):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)} — PluralBridge Documentation</title>
   <meta name="description" content="{html.escape(title)}. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/src/css/style.css">
 <link rel="stylesheet" href="/vendor/prism/prism.css">
 <link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
 {guide_stylesheet}</head>
@@ -287,9 +287,9 @@ def write_html_page(title, body, html_path):
 </main>
 <script src="/vendor/prism/prism.js"></script>
 <script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
+<script src="/src/js/site-menu.js"></script>
+<script src="/src/js/roadmap-accordion.js"></script>
+<script src="/src/js/api-endpoint-table-toggle.js"></script>
 <script>
 if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {{
     window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";

@@ -1,4 +1,4 @@
-/* Home page script. Shared navigation and the privacy banner remain in site-menu.js and privacy-banner.js. */
+/* Home page script. Shared navigation and the privacy banner remain in src/js/site-menu.js and src/js/privacy-banner.js. */
 
 (function () {
 	var lightbox = document.getElementById("home-lightbox");

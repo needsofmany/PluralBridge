@@ -28,7 +28,7 @@ body {
 	margin: 0;
 	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 	color: var(--text-main);
-	background: linear-gradient(rgba(3, 7, 12, 0.48), rgba(3, 7, 12, 0.64)), url("images/background.jpg") center center / cover fixed no-repeat, var(--bg-dark);
+	background: linear-gradient(rgba(3, 7, 12, 0.48), rgba(3, 7, 12, 0.64)), url("../../images/background.jpg") center center / cover fixed no-repeat, var(--bg-dark);
 	line-height: 1.58;
 }
 
