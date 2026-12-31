@@ -148,3 +148,16 @@
 @media (max-width: 760px) {
     .start-export-row { grid-template-columns: 1fr; gap: 12px; }
 }
+
+.start-export-row > .start-shot { justify-self: center; }
+.start-export-row ul { margin: 8px 0 12px; padding-left: 1.4rem; }
+
+/* Align recovery titles, paragraphs and screenshots at the top. */
+.start-recovery-steps .start-export-row { align-items: start; }
+.start-recovery-steps > li:first-child { padding-top: 0; }
+
+/* Raise the first recovery image alongside the section heading on desktop. */
+@media (min-width: 1000px) {
+    .start-path-item[open]:has(.start-recovery-steps) > .start-path .start-path-copy { padding-right: 240px; }
+    .start-recovery-steps > li:first-child .start-shot { margin-top: -56px; position: relative; z-index: 1; }
+}
