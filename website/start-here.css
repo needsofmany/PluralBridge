@@ -161,3 +161,12 @@
     .start-path-item[open]:has(.start-recovery-steps) > .start-path .start-path-copy { padding-right: 240px; }
     .start-recovery-steps > li:first-child .start-shot { margin-top: -56px; position: relative; z-index: 1; }
 }
+
+/* Privacy: distinguish status actions and make the tall visibility menu readable. */
+.start-export-row .start-visibility-break { margin-top: 0.75rem; }
+.start-visibility-shot img { max-height: 440px; }
+
+/* Give the inheritance examples their own paragraph and list spacing. */
+.start-inheritance-row p { margin-bottom: 12px; }
+.start-inheritance-row p + ul { margin-top: -4px; margin-bottom: 16px; }
+.start-inheritance-row p:last-child { margin-bottom: 0; }
