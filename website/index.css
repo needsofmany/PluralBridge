@@ -1,0 +1,9 @@
+/* Home-page styles. Shared layout, navigation, branding, and privacy-banner rules remain in style.css. */
+
+.homepage-conference-notice {
+	margin-top: 0;
+}
+
+	.homepage-conference-notice + .hero {
+		margin-top: 24px;
+	}

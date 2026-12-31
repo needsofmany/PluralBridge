@@ -484,14 +484,6 @@ h3 {
 	background: var(--notice-bg);
 }
 
-.homepage-conference-notice {
-	margin-top: 0;
-}
-
-	.homepage-conference-notice + .hero {
-		margin-top: 24px;
-	}
-
 ul {
 	padding-left: 1.3rem;
 }
