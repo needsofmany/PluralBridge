@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>PluralBridge - Browser-Based Replacement Path for Simply Plural Users</title>
-    <meta name="description" content="PluralBridge is a free, open-source project building a browser-based replacement path for plural Systems affected by the Simply Plural shutdown, with sign-in, Simply Plural import preview, and member profiles.">
+    <title>PluralBridge — Open-source tools for plural Systems</title>
+    <meta name="description" content="PluralBridge is a free, open-source platform from Needs of the Many. It helps plurals organize, understand, and document their worlds, with Plural Maps, privacy, and data portability.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <meta property="og:title" content="PluralBridge — Browser-Based Replacement Path for Simply Plural Users">
-    <meta property="og:description" content="PluralBridge is building a free, open-source browser release for plural Systems, with sign-in, Simply Plural import preview, and member profiles users can view, add, and update.">
+    <meta property="og:title" content="PluralBridge — Open-source tools for plural Systems">
+    <meta property="og:description" content="PluralBridge is a free, open-source platform from Needs of the Many for organizing, understanding, and documenting plural worlds, with Plural Maps, privacy, and data portability.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/">
     <meta property="og:image" content="https://thepluralbridge.org/assets/images/pluralbridge-about-logo.png">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="PluralBridge — Browser-Based Replacement Path for Simply Plural Users">
-    <meta name="twitter:description" content="PluralBridge is building a free, open-source browser release for plural Systems, with sign-in, Simply Plural import preview, and member profiles users can view, add, and update.">
+    <meta name="twitter:title" content="PluralBridge — Open-source tools for plural Systems">
+    <meta name="twitter:description" content="PluralBridge is a free, open-source platform from Needs of the Many for organizing, understanding, and documenting plural worlds, with Plural Maps, privacy, and data portability.">
     <meta name="twitter:image" content="https://thepluralbridge.org/assets/images/pluralbridge-about-logo.png">
 
     <link rel="stylesheet" href="style.css">
@@ -25,7 +25,7 @@
             "@context": "https://schema.org",
             "@type": "SoftwareSourceCode",
             "name": "PluralBridge",
-            "description": "PluralBridge is a free, open-source project building a browser-based replacement path for plural Systems affected by the Simply Plural shutdown.",
+            "description": "PluralBridge is a free, open-source platform from Needs of the Many. It helps plurals organize, understand, and document their worlds.",
             "codeRepository": "https://github.com/needsofmany/PluralBridge",
             "programmingLanguage": ["Python", "SQL", "C#"],
             "license": "https://www.gnu.org/licenses/gpl-3.0.en.html",
@@ -38,7 +38,7 @@
         }
     </script>
 </head>
-<body>
+<body class="home-page">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="index.html">
@@ -96,86 +96,237 @@
 
 
     <main>
-        <section class="hero">
-            <p class="eyebrow">First PluralBridge release</p>
-            <h1>The bridge is becoming a new home for Simply Plural data.</h1>
-            <p class="lede">
-                Simply Plural reached its shutdown point. PluralBridge is the next step for Simply Plural users.
-            </p>
-            <p class="lede">
-                PluralBridge is now focused on building the open-source replacement path: a privacy-centered browser release
-                that can help Systems bring preserved data forward instead of leaving everyone with export files and no clear
-                place to land.
-            </p>
-            <div class="section notice">
-                <h2>What the first release is meant to do</h2>
-                <ul>
-                    <li>Create a PluralBridge account and set up your profile.</li>
-                    <li>Bring in a Simply Plural export and review it before anything is saved.</li>
-                    <li>See member profiles — headmates, alters, parts, or whatever language your System uses — then add or update them in the app.</li>
-                </ul>
+        <section class="hero" aria-labelledby="welcome-heading">
+            <h1 id="welcome-heading">A whiteboard for your plural world</h1>
+            <div class="home-hero-layout">
+                <div class="home-hero-copy">
+                    <p class="lede">
+                        Every plural has their own structure, relationships and
+                        history. Trying to describe that world can be challenging.
+                    </p>
+                    <p class="lede">
+                        We designed PluralBridge to give you the freedom to
+                        represent yourself as you experience your plurality.
+                        PluralBridge provides the tools to explore, understand
+                        and manage your world.
+                    </p>
+                    <p class="lede">
+                        Our philosophy has been simple from the start: we're
+                        providing plurals a whiteboard for their world.
+                    </p>
+                </div>
+                <figure class="home-hero-photo">
+                    <img src="images/whiteboard-design-session.jpg" alt="Two people standing at a whiteboard covered with notes and arrows during a design session.">
+                </figure>
             </div>
             <div class="actions">
-                <a class="button primary" href="browser-app.html">See the PluralBridge app</a>
-                <a class="button" href="developer-workflow.html">Help build it</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge">GitHub repository</a>
-                <a class="button" href="https://blog.thepluralbridge.org/">Read the blog</a>
+                <a class="button primary" href="#plural-maps"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg>Explore PluralBridge</a>
+                <a class="button" href="#portability"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v12c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data recovery and import</a>
+                <a class="button" href="https://github.com/needsofmany/PluralBridge"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7M15 22v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3s-1.1-.3-3.5 1.3a12 12 0 0 0-6.3 0C6 3.4 5 3.7 5 3.7A4.4 4.4 0 0 0 4.9 7 4.7 4.7 0 0 0 3.6 10.3c0 4.7 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V22"/></svg>GitHub repository</a>
+                <a class="button" href="https://blog.thepluralbridge.org/"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="15" height="16" rx="2"/><path d="M8 8h7M8 12h7M8 16h4M19 8h2v10a2 2 0 0 1-2 2"/></svg>Read the blog</a>
             </div>
         </section>
 
-        <section class="section notice">
-            <h2>If you exported, your next job is to protect the file.</h2>
-            <p>
-                Keep your Simply Plural export somewhere private and under your own control. Please do not send us Simply Plural
-                tokens, passwords, export files, screenshots, or private System data.
-            </p>
-            <p>
-                PluralBridge is moving into the next phase: import preview, member profiles, and the sign-in groundwork needed
-                for the first browser-based release.
-            </p>
+        <section class="section" id="plural-maps" aria-labelledby="plural-maps-heading">
+            <h2 id="plural-maps-heading">Plural Maps</h2>
+            <div class="home-map-intro">
+                <div class="home-map-intro-copy">
+                    <p>
+                        A Plural Map is a representation of your plural world, its members, its organization and the relationships within it.
+                    </p>
+                    <p>A Plural Map consists of <strong>Anchors</strong> and <strong>Members</strong>.</p>
+                    <p>Anchors are the organizational building blocks of your world and can be represented by:</p>
+                    <ul>
+                        <li><strong>System:</strong> A collective of members identifying as a System or subsystem.</li>
+                        <li><strong>Group:</strong> A collection organized around a shared characteristic, purpose or association.</li>
+                        <li><strong>Place:</strong> A location within your plural world, such as a meeting place or central hub.</li>
+                    </ul>
+                    <p>
+                        Members are your individual alters, headmates or parts. A Member can belong to one or more Anchors
+                        while retaining their own identity, profile and relationships.
+                    </p>
+                </div>
+                <figure class="home-map-shot home-map-intro-shot">
+                    <button type="button" class="home-shot-trigger" aria-haspopup="dialog" aria-label="Enlarge Plural Map example">
+                        <img src="images/anchor-image-example.png" alt="Plural Map example showing Central Hub, the Primaries group, members Elizabeth and Carrie Ann, and their containment and membership links.">
+                    </button>
+                    <figcaption>Click to enlarge</figcaption>
+                </figure>
+            </div>
+            <div class="home-map-rows">
+                <article class="home-map-row">
+                    <div class="home-map-copy">
+                        <h3>Tree view</h3>
+                        <p>
+                            Every plural has their own understanding of how their world
+                            is organized. Some describe themselves through a single
+                            System, others through multiple Systems, Groups or internal
+                            Places. Some may have no concept of a System at all.
+                        </p>
+                        <p>
+                            The tree navigator gives you the freedom to organize these
+                            structures according to your own understanding. Members can
+                            belong to multiple Groups or occupy multiple Places while
+                            retaining their individual identities, profiles and histories.
+                        </p>
+                        <p>
+                            As your understanding of your plurality evolves, your
+                            Plural Map can evolve with you.
+                        </p>
+                    </div>
+                    <figure class="home-map-shot">
+                        <button type="button" class="home-shot-trigger" aria-haspopup="dialog" aria-label="Enlarge tree view screenshot">
+                            <img src="images/navigator-tree.png" alt="Plural map navigator in tree view, showing nested Places, Systems, Groups and Members beside a Central Hub member list.">
+                        </button>
+                        <figcaption>Click to enlarge</figcaption>
+                    </figure>
+                </article>
+                <article class="home-map-row home-map-row-media-left">
+                    <div class="home-map-copy">
+                        <h3>Graph view</h3>
+                        <p>
+                            The relationships within a plural world can be considerably
+                            more complex than its organizational structure. Members may
+                            share friendships, family relationships, responsibilities,
+                            associations and connections across different Systems,
+                            Groups and Places.
+                        </p>
+                        <p>
+                            The graph navigator provides another perspective of the
+                            same Plural Map, allowing you to visualize both
+                            organizational structures and the relationships that
+                            connect them.
+                        </p>
+                        <p>
+                            You can switch between the tree and graph views as you
+                            explore your world, choosing which perspective best helps
+                            you understand it.
+                        </p>
+                    </div>
+                    <figure class="home-map-shot">
+                        <button type="button" class="home-shot-trigger" aria-haspopup="dialog" aria-label="Enlarge graph view screenshot">
+                            <img src="images/navigator-graph.png" alt="Plural map navigator in graph view, showing relationships and membership links among Places, Systems, Groups and Members.">
+                        </button>
+                        <figcaption>Click to enlarge</figcaption>
+                    </figure>
+                </article>
+                <article class="home-map-row">
+                    <div class="home-map-copy">
+                        <h3>Fronting and fronting history</h3>
+                        <p>
+                            Understanding who fronts, when they front and who fronts
+                            together can provide valuable insights into everyday life
+                            as a plural.
+                        </p>
+                        <p>
+                            PluralBridge provides a dedicated view of current fronters
+                            and an interactive historical timeline. You can explore
+                            periods of co-fronting, examine individual fronting
+                            intervals, select specific members and navigate through
+                            different periods of your history.
+                        </p>
+                        <p>
+                            Over time, these records may help you recognize patterns,
+                            understand changes in fronting and develop a clearer
+                            picture of your collective experiences.
+                        </p>
+                    </div>
+                    <figure class="home-map-shot">
+                        <button type="button" class="home-shot-trigger" aria-haspopup="dialog" aria-label="Enlarge fronting and fronting history screenshot">
+                            <img src="images/Fronting.png" alt="Fronting screen showing current fronters and an interactive fronting history timeline with member filters and date range controls.">
+                        </button>
+                        <figcaption>Click to enlarge</figcaption>
+                    </figure>
+                </article>
+            </div>
         </section>
 
-        <section class="grid" aria-label="Primary site sections">
-            <article class="card">
-                <h3>First PluralBridge Release</h3>
-                <p>
-                    The first PluralBridge release will run in a web browser, so Systems can use it on Windows,
-                    Mac, Linux, phones, tablets, and anything else with a modern browser. It starts with the pieces
-                    people need first: sign in, review a Simply Plural export before saving it, and view, add, or
-                    update member profiles.
-                </p>
-                <p><a href="browser-app.html">Open the application page</a></p>
-            </article>
-
-            <article class="card">
-                <h3>Import and Migration</h3>
-                <p>
-                    PluralBridge is working toward a privacy-sensitive import path for preserved Simply Plural data.
-                    Import should be deliberate, reviewable, and under the System's control.
-                </p>
-                <p><a href="simply-plural-shutdown.html">Read shutdown guidance</a></p>
-            </article>
-
-            <article class="card">
-                <h3>Developers and Reviewers</h3>
-                <p>
-                    Help is needed on authentication, authorization, membership, consent, audit, import safety,
-                    .NET/C#, Azure hosting, and security review.
-                </p>
-                <p><a href="developer-workflow.html">Read contributor guidance</a></p>
-            </article>
+        <section class="section" id="ownership" aria-labelledby="ownership-heading">
+            <h2 id="ownership-heading">Your data belongs to you</h2>
+            <p>
+                Your Plural Map represents your world and contains information that can be deeply personal.
+                Our commitment is to give you control over your information, its privacy, its use and where it resides.
+            </p>
+            <p>Our design encompasses the following features:</p>
+            <div class="home-data-row">
+                <div>
+                    <h3>Privacy and ownership</h3>
+                    <ul>
+                        <li>Control who can see your information.</li>
+                        <li>Selectively share information with friends, partners, family members, therapists and other trusted individuals.</li>
+                        <li>Independently determine who can view or modify shared information.</li>
+                        <li>Your data belongs to you, and you can take it with you at any time.</li>
+                    </ul>
+                </div>
+                <img class="home-data-image" src="images/privacy.png" alt="A mobile phone secured with a chain and lock.">
+            </div>
+            <div class="home-data-row" id="portability">
+                <div>
+                    <h3>Data portability and interoperability</h3>
+                    <ul>
+                        <li>Import existing records from Simply Plural, PluralKit, PluralPort, BerryTree, Octocon and other plurality applications.</li>
+                        <li>Recover locally stored Simply Plural data following its shutdown.</li>
+                        <li>Review imported information before saving it.</li>
+                        <li>Export your information in a documented, open JSON format.</li>
+                    </ul>
+                </div>
+                <img class="home-data-image" src="images/data-export.png" alt="A laptop and mobile phone on an outdoor table.">
+            </div>
+            <p>
+                Our commitment to interoperability means your information should remain useful throughout your journey,
+                regardless of which application you choose to use.
+            </p>
+            <div class="actions">
+                <a class="button" href="export-now.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v12c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data recovery</a>
+                <a class="button" href="safety.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.4 7.5 8 9 4.6-1.5 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Read safety notes</a>
+            </div>
         </section>
 
-        <section class="section">
-            <h2>What PluralBridge is building toward</h2>
+        <section class="section" id="together" aria-labelledby="together-heading">
+            <h2 id="together-heading">Building together</h2>
+            <p>We believe that collaboration between plurality application developers benefits the entire community.</p>
+            <div class="home-collaboration-row">
+                <p>We are working together with Joshua Reid, developer of Lighthouse DID Hub and creator of the original synthetic data generator.</p>
+                <img class="home-collaboration-logo" src="images/lighthouse-icon.png" alt="Lighthouse DID Hub logo">
+            </div>
             <p>
-                The goal is simple: help Systems keep control of their data after Simply Plural, then build the bridge toward
-                import, migration, and daily use. PluralBridge is being built around privacy, user ownership, careful import
-                review, and clear control over who can see and change System data.
+                As part of our work, we have developed twelve representative Plural Maps that illustrate different ways
+                plurals may organize and experience their worlds. We are also developing tools to generate fictional
+                datasets, documenting the data formats used by different plurality applications, and exploring ways to
+                exchange data between them.
+            </p>
+            <p>
+                We are making this work available to the broader developer community so other projects can benefit from
+                our research and development.
+            </p>
+            <div class="home-collaboration-row">
+                <p>We also acknowledge the work of PluralPort, whose interoperability roadmap and documentation of third-party export formats have helped inform our development.</p>
+                <img class="home-collaboration-logo" src="images/pluralport-icon.png" alt="PluralPort logo">
+            </div>
+            <div class="actions">
+                <a class="button" href="synthetic-data-generator.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3h6m-5 0v7L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 10V3M8 15h8"/></svg>Synthetic data generator</a>
+                <a class="button" href="developer-workflow.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6 4-3 3 3-3 4-3-1-9 11-3-3L14 6Z"/><path d="m15 9 3 3"/></svg>Help build PluralBridge</a>
+            </div>
+        </section>
+
+        <section class="section" id="heading" aria-labelledby="heading-heading">
+            <p class="eyebrow">Where We're Heading</p>
+            <h2 id="heading-heading">One platform, with room for more than one client.</h2>
+            <p>
+                The intended clients are Web, Android, and iOS. They are planned to share one API and one database,
+                so a System’s records stay consistent across devices.
+            </p>
+            <p>
+                We are planning the PluralBridge release for February 2027.
             </p>
             <p>
                 PluralBridge is an independent project. It is not affiliated with Simply Plural or Apparyllis.
             </p>
+            <div class="actions">
+                <a class="button primary" href="about.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>About PluralBridge</a>
+                <a class="button" href="browser-app.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>See what PluralBridge is building</a>
+                <a class="button" href="contact.html"><svg class="home-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Contact Us</a>
+            </div>
         </section>
      </main>
 
@@ -185,6 +336,15 @@
             <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
         </div>
     </footer>
+    <div class="home-lightbox" id="home-lightbox" hidden>
+        <div class="home-lightbox-backdrop" data-lightbox-dismiss></div>
+        <div class="home-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Enlarged screenshot">
+            <button type="button" class="home-lightbox-close" data-lightbox-dismiss>Close</button>
+            <div class="home-lightbox-stage">
+                <img class="home-lightbox-image" alt="">
+            </div>
+        </div>
+    </div>
     <script src="privacy-banner.js"></script>
     <script src="site-menu.js"></script>
     <script src="index.js"></script>
