@@ -18,6 +18,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Website", "Website", "{02EA
 		..\..\website\export-now.html = ..\..\website\export-now.html
 		..\..\website\googleb087a67406285ba0.html = ..\..\website\googleb087a67406285ba0.html
 		..\..\website\help-me-export.html = ..\..\website\help-me-export.html
+		..\..\website\index.css = ..\..\website\index.css
 		..\..\website\index.html = ..\..\website\index.html
 		..\..\website\install.html = ..\..\website\install.html
 		..\..\website\models-accordion.js = ..\..\website\models-accordion.js
