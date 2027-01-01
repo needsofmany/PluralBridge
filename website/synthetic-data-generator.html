@@ -19,9 +19,10 @@
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/synthetic-data-generator.css">
     <link rel="canonical" href="https://thepluralbridge.org/synthetic-data-generator.html">
 </head>
-<body>
+<body class="synthetic-page">
     <header class="site-header"></header>
 
     <div class="privacy-banner is-collapsed" role="note">
@@ -32,108 +33,96 @@
         <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
     </div>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">Projects / Synthetic Data Generator</p>
-            <h1>Synthetic Data Generator</h1>
-            <p class="lede">
-                Building and testing PluralBridge against the diversity of real-world plural structures requires examples that are reproducible, inspectable, and safe to share.
-            </p>
-            <p>
-                Our work with Joshua Reid's open-source
-                <a href="https://github.com/JoshuaR06/plural-synthetic">plural-synthetic</a>
-                generator provides synthetic examples for developing, testing, and refining the PluralBridge data model.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="https://github.com/JoshuaR06/plural-synthetic">Original generator repository</a>
-                <a class="button" href="https://github.com/needsofmany/plural-synthetic">PluralBridge fork</a>
+    <main class="synthetic-content">
+        <section class="section synthetic-panel">
+            <h1 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v7L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2l-6-9V3M7 15h10"/></svg><span>Synthetic Data Generator</span></h1>
+            <p>Building software that accommodates the diversity of plural experiences requires a comprehensive collection of reproducible test data.</p>
+            <p>Through our collaboration with Joshua Reid, the developer of Lighthouse DID Hub and the original author of <a href="https://github.com/JoshuaR06/plural-synthetic">plural-synthetic</a>, we are developing synthetic datasets that enable developers to build and validate applications without exposing anyone's private information.</p>
+            <div class="actions synthetic-actions"><a class="button synthetic-button primary" href="https://github.com/JoshuaR06/plural-synthetic"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>Original repository</a><a class="button synthetic-button" href="https://github.com/needsofmany/plural-synthetic"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a6 6 0 0 0 6 6m6-8v2a6 6 0 0 1-6 6v2"/></svg>Needs of the Many fork</a></div>
+        </section>
+
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Why synthetic data matters</span></h2>
+            <p>The diversity of plural experiences presents significant challenges for developers. Internal structures, relationships, shared memberships and complex arrangements must all be represented accurately.</p>
+            <p>Synthetic data provides a controlled environment in which developers can explore these complexities, identify architectural limitations and verify that information is preserved when transferred between applications.</p>
+            <div class="synthetic-item-list">
+                <article class="synthetic-item"><svg class="synthetic-icon synthetic-icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><div><h3>Privacy</h3><p>Develop and test applications without using real members, notes, avatars or personal records.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m17 2 4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4m14-1v3a2 2 0 0 1-2 2H3"/></svg><div><h3>Reproducibility</h3><p>Generate consistent datasets with predictable identifiers and expected results.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon synthetic-icon-purple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg><div><h3>Interoperability</h3><p>Exercise the similarities, differences and limitations of application-specific data formats.</p></div></article>
             </div>
         </section>
 
-        <section class="section">
-            <h2>Why synthetic data matters</h2>
-            <p>
-                Plural systems can have very different internal structures. A single flat list of members or a simple parent-child hierarchy cannot adequately represent every configuration.
-            </p>
-            <p>
-                Synthetic data allows developers to examine these structures without exposing anyone's private information. Each generated example provides a repeatable test case that can be reviewed, imported, and compared against expected behavior.
-            </p>
-            <p>
-                These examples help us identify assumptions in application logic, database relationships, importers, and user interfaces before those assumptions affect real users.
-            </p>
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Our twelve canonical Plural Map models</span></h2>
+            <p>PluralBridge has developed twelve canonical models representing different ways a plural world can be organized.</p>
+            <p>These range from simple single-System structures through multiple roots, nested Places, shared memberships and complex relationship graphs, including configurations containing no Systems at all.</p>
+            <p>The canonical models provide a common foundation for validating database architecture, relationships, navigation, data import and application behavior.</p>
+            <div class="actions synthetic-actions"><a class="button synthetic-button" href="browser-app.html#plural-map-models"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Explore the twelve models</a><a class="button synthetic-button" href="https://github.com/needsofmany/plural-synthetic"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>Access synthetic datasets</a></div>
         </section>
 
-        <section class="section">
-            <h2>The canonical models</h2>
-            <p>
-                PluralBridge has developed eleven canonical models to exercise different ways plural structures can be organized and related.
-            </p>
-            <p>
-                These models cover configurations involving Systems, Groups, Places, Members, and relationships among them. A System is not required to be the root of every structure.
-            </p>
-            <p>
-                The examples help validate structural relationships, placements, memberships, and the separation between how a plural structure is organized and who has permission to access or modify its information.
-            </p>
-            <p>
-                The generator provides consistent input data, allowing us to test behavior across increasingly complex configurations while keeping the examples publicly shareable.
-            </p>
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon synthetic-icon-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18h6m-5 4h4M8 15a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3Z"/></svg><span>Example 012: An important architectural discovery</span></h2>
+            <p>During our collaboration, Joshua proposed an additional example in which a plural structure contained Groups and Places without any Systems.</p>
+            <p>This example exposed assumptions embedded throughout our architecture concerning the role of Systems.</p>
+            <p>It prompted a significant refactoring of PluralBridge's data model, structural relationships, object placements and navigation.</p>
+            <figure class="synthetic-model-figure">
+                <figcaption>Example 012: Non-System Anchors Plural Map</figcaption>
+                <ul class="synthetic-tree"><li><span class="synthetic-tree-node synthetic-node-place">Place: Central Hub</span><ul class="synthetic-tree-children"><li><span class="synthetic-tree-node synthetic-node-group">Group</span><ul class="synthetic-tree-children"><li><span class="synthetic-tree-node synthetic-node-member">Popeye</span></li><li><span class="synthetic-tree-node synthetic-node-member">Gilligan</span></li></ul></li><li><span class="synthetic-tree-node synthetic-node-group">Group</span><ul class="synthetic-tree-children"><li><span class="synthetic-tree-node synthetic-node-place">Place: Waiting Room</span><ul class="synthetic-tree-children"><li><span class="synthetic-tree-node synthetic-node-member">Mickey</span></li><li><span class="synthetic-tree-node synthetic-node-member">Minnie</span></li></ul></li></ul></li></ul></li></ul>
+                <p class="synthetic-figure-note">A simplified illustration of a Plural Map requiring no System anchor.</p>
+            </figure>
+            <p>The resulting architecture allows people to organize their plural worlds according to their own experiences, with Systems available as optional organizational structures.</p>
         </section>
 
-        <section class="section">
-            <h2>Example 012: An important architectural discovery</h2>
-            <p>
-                During our collaboration, Joshua proposed an additional example that challenged assumptions in the existing PluralBridge design.
-            </p>
-            <p>
-                Example 012 prompted a broader examination of how the database represents structures whose top-level anchors may be Systems, Groups, or Places.
-            </p>
-            <p>
-                That investigation exposed technical debt and helped motivate changes to the database architecture, including the handling of object placements, structural relationships, and navigation context.
-            </p>
-            <p>
-                The request proved considerably more valuable than we initially anticipated. It provided a concrete test of architectural assumptions and a useful direction for the continuing development of the canonical models.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>How we use the generator</h2>
-            <ul>
-                <li><strong>Model validation:</strong> Test different combinations of Systems, Groups, Places, Members, and relationships.</li>
-                <li><strong>Importer testing:</strong> Check that generated structures are translated into the intended PluralBridge records.</li>
-                <li><strong>Database development:</strong> Exercise structural memberships, object placements, and relationship representations.</li>
-                <li><strong>UI development:</strong> Provide reproducible examples for navigation and display of simple and complex plural structures.</li>
-                <li><strong>Regression testing:</strong> Reuse known examples to detect changes in expected behavior as the application evolves.</li>
-            </ul>
-        </section>
-
-        <section class="section">
-            <h2>Collaboration and acknowledgments</h2>
-            <p>
-                We want to recognize <strong>Joshua Reid</strong>, developer of
-                <a href="https://github.com/JoshuaR06/plural-synthetic">plural-synthetic</a>
-                and associated with Lighthouse DID Hub, for his work on the generator and his contributions to our technical discussions.
-            </p>
-            <p>
-                His proposal for Example 012 helped us discover limitations in our architectural approach and encouraged a more general representation of plural structures.
-            </p>
-            <p>
-                PluralBridge is developed by Needs of the Many. We value collaboration with other developers and projects working to improve software for plural communities, including Lighthouse DID Hub.
-            </p>
-            <p>
-                The original generator and the PluralBridge fork remain available for developers interested in examining the work or contributing improvements.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Repositories and further information</h2>
-            <p>
-                The original generator and the PluralBridge-related fork are available on GitHub.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="https://github.com/JoshuaR06/plural-synthetic">Joshua's plural-synthetic repository</a>
-                <a class="button" href="https://github.com/needsofmany/plural-synthetic">Needs of the Many fork</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge">PluralBridge source repository</a>
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6m-11 4-3 3 3 3m6-6 3 3-3 3"/></svg><span>Generating data across applications</span></h2>
+            <p>Our long-term objective is to facilitate data portability across the plurality application ecosystem.</p>
+            <p>The synthetic data generator provides a foundation for developing and validating importers and exporters against the data formats used by different applications.</p>
+            <div class="synthetic-table-wrap">
+                <table class="synthetic-format-table">
+                    <thead><tr><th scope="col">Application / Data Format</th><th scope="col">Synthetic Data Generation</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">PluralBridge</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
+                        <tr><th scope="row">Simply Plural</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
+                        <tr><th scope="row">PluralKit</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
+                        <tr><th scope="row">PluralPort</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
+                        <tr><th scope="row">BerryTree</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                        <tr><th scope="row">InteriPlural</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                        <tr><th scope="row">Ourcana</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                        <tr><th scope="row">Simply Plural internal database</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                        <tr><th scope="row">Octocon</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                        <tr><th scope="row">Plural Star</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
+                    </tbody>
+                </table>
             </div>
+            <p>Each format presents its own challenges, including differences in organizational structures, relationships, custom fields, fronting history, notes, avatars and privacy controls.</p>
+            <p>Our goal is to preserve as much information as each destination format can accommodate and identify limitations where information cannot be represented.</p>
+            <p>Support for recovered native database data is also part of our broader data preservation effort.</p>
+            <p class="synthetic-status-note">The statuses above describe synthetic data generation. Importer and exporter implementation progress is tracked separately.</p>
+        </section>
+
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2h6m-1 0v7L8 20a3.5 3.5 0 1 1-5-5L14 4V2M8 11l5 5"/></svg><span>How we use the generator</span></h2>
+            <div class="synthetic-item-list">
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><div><h3>Model validation</h3><p>Exercise different combinations of Systems, Groups, Places, Members and relationships.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg><div><h3>Importer and exporter development</h3><p>Verify data translation, preservation and handling of application-specific limitations.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><div><h3>Database development</h3><p>Validate object placements, relationships, custom fields, visibility and permissions.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><div><h3>Application development</h3><p>Provide realistic, fictional datasets for developing the graphical interface and navigation.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg><div><h3>Regression testing</h3><p>Detect unexpected changes in behavior as the codebase evolves.</p></div></article>
+                <article class="synthetic-item"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 10 18H2L12 3Zm0 6v5m0 3h.01"/></svg><div><h3>Edge-case testing</h3><p>Exercise missing records, unusual timestamps, nested structures and incomplete data.</p></div></article>
+            </div>
+        </section>
+
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 10 5-5 4 2 2-2 9 5-4 9-5 2-8-5Zm5-5 5 6 3-3 4 4M7 16l4 3m-1-5 5 4"/></svg><span>Collaboration and acknowledgments</span></h2>
+            <p>We recognize Joshua Reid, the developer of Lighthouse DID Hub and original author of <a href="https://github.com/JoshuaR06/plural-synthetic">plural-synthetic</a>, for creating the synthetic data generator and contributing his insights to our technical discussions.</p>
+            <p>Needs of the Many has contributed PluralBridge's canonical models, format definitions, technical specifications and implementation work through our fork and contributions to the upstream project.</p>
+            <p>We believe that sharing our knowledge, test data and development tools can benefit the wider community of developers building applications for plural people.</p>
+        </section>
+
+        <section class="section synthetic-panel">
+            <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg><span>Repositories and further information</span></h2>
+            <p>Developers interested in using the synthetic datasets, exploring the data format specifications or contributing improvements are welcome to explore the following repositories.</p>
+            <div class="synthetic-repositories"><article class="synthetic-repository"><div><h3 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg><span>Joshua Reid's plural-synthetic repository</span></h3><p>The original synthetic data generator and upstream collaborative project.</p></div><a class="button synthetic-button" href="https://github.com/JoshuaR06/plural-synthetic"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>Visit repository</a></article><article class="synthetic-repository"><div><h3 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a6 6 0 0 0 6 6m6-8v2a6 6 0 0 1-6 6v2"/></svg><span>Needs of the Many fork</span></h3><p>Our contributions, PluralBridge-specific model development and ongoing interoperability work.</p></div><a class="button synthetic-button" href="https://github.com/needsofmany/plural-synthetic"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>Visit repository</a></article><article class="synthetic-repository"><div><h3 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg><span>PluralBridge source repository</span></h3><p>Our application source code, architectural documentation and development resources.</p></div><a class="button synthetic-button" href="https://github.com/needsofmany/PluralBridge"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>Visit repository</a></article></div>
         </section>
     </main>
 
