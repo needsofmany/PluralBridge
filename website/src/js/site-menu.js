@@ -61,19 +61,19 @@
       "<summary" +
       (guidesCurrent ? ' data-current="section"' : "") +
       '><span class="nav-icon nav-icon-guides" aria-hidden="true"></span>Guides</summary>' +
-      '<div class="nav-menu-panel">' +
+      '<div class="nav-menu-panel nav-menu-panel-guides">' +
       '<a href="/docs.html"' +
       (pathname === "/docs.html" ? ' aria-current="page"' : "") +
-      ">Documentation Home</a>" +
+      '><span class="nav-icon nav-icon-documentation" aria-hidden="true"></span>Documentation Home</a>' +
       '<a href="/safety.html"' +
       (pathname === "/safety.html" ? ' aria-current="page"' : "") +
-      ">Safety</a>" +
+      '><span class="nav-icon nav-icon-safety" aria-hidden="true"></span>Safety</a>' +
       '<a href="/developer-workflow.html"' +
       (pathname === "/developer-workflow.html" ? ' aria-current="page"' : "") +
-      ">Help Build</a>" +
+      '><span class="nav-icon nav-icon-help-build" aria-hidden="true"></span>Help Build</a>' +
       '<a href="/simply-plural-shutdown.html"' +
       (pathname === "/simply-plural-shutdown.html" ? ' aria-current="page"' : "") +
-      ">Shutdown Info</a>" +
+      '><span class="nav-icon nav-icon-shutdown" aria-hidden="true"></span>Shutdown Info</a>' +
       "</div>" +
       "</details>" +
       '<details class="nav-menu">' +
