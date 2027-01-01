@@ -116,6 +116,9 @@
       "</div>" +
       "</details>" +
       "</nav>" +
+      '<a class="header-health-badge" href="/about.html#transgender-health" aria-label="We support transgender health">' +
+      '<img src="/images/trans_health_advocate_badge.png" alt="Transgender Health Advocate badge">' +
+      "</a>" +
       "</div>"
     );
   }

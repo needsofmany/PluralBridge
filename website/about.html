@@ -3,24 +3,25 @@
 <head>
     <meta charset="utf-8">
     <title>About PluralBridge and Needs of the Many</title>
-    <meta name="description" content="About PluralBridge: a free, open-source, independent, privacy-centered project building a browser-based replacement path for plural Systems affected by the Simply Plural shutdown.">
+    <meta name="description" content="PluralBridge is a free, open-source project by Needs of the Many, helping plural people represent their worlds with privacy, personal agency and data portability.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <meta property="og:title" content="About PluralBridge and Needs of the Many">
-    <meta property="og:description" content="PluralBridge is a free, open-source, independent project building a privacy-centered browser-based path for preserved Simply Plural data.">
+    <meta property="og:description" content="PluralBridge is a free, open-source project by Needs of the Many, helping plural people represent their worlds with privacy, personal agency and data portability.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/about.html">
     <meta property="og:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="About PluralBridge and Needs of the Many">
-    <meta name="twitter:description" content="PluralBridge is a free, open-source, independent project building a privacy-centered browser-based path for preserved Simply Plural data.">
+    <meta name="twitter:description" content="PluralBridge is a free, open-source project by Needs of the Many, helping plural people represent their worlds with privacy, personal agency and data portability.">
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/about.css">
     <link rel="canonical" href="https://thepluralbridge.org/about.html">
 </head>
-<body>
+<body class="pb-about-page">
     <header class="site-header"></header>
 
     <div class="privacy-banner is-collapsed" role="note">
@@ -28,114 +29,120 @@
         <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
     </div>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">About the project</p>
-            <h1>PluralBridge is building a privacy-centered bridge forward.</h1>
-            <p class="lede">
-                PluralBridge is a free, open-source project for plural Systems affected by the Simply Plural shutdown. The
-                project began with preservation, and is now focused on the first browser-based release: sign in, review a
-                Simply Plural export before saving it, and work with member profiles in the browser.
-            </p>
-            <p class="lede">
-                The goal is practical continuity: help Systems keep control of preserved data, then give that data somewhere
-                safer and clearer to land.
-            </p>
-            <img class="about-logo" src="assets/images/pluralbridge-about-logo.jfif" alt="The PluralBridge logo showing a bridge over water with the text The PluralBridge.">
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">What PluralBridge is building</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge">View the repository</a>
-                <a class="button" href="developer-workflow.html">Help build PluralBridge</a>
+    <main class="pb-about-content">
+        <section class="section pb-about-panel">
+            <h1 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>About PluralBridge</span></h1>
+            <div class="pb-about-intro">
+                <div class="pb-about-intro-copy">
+            <p><strong>A whiteboard for your plural world.</strong></p>
+            <p>PluralBridge is a free, open-source application being developed to help plural people explore, understand and represent their plurality according to their own experiences.</p>
+            <p>Our project began as an effort to preserve data following the Simply Plural shutdown. It has since evolved into a broader initiative encompassing data portability, flexible organizational models, relationships, personal agency and privacy.</p>
+            <p>We believe that every plural world deserves the freedom to be represented in its own way.</p>
+                </div>
+                <img class="pb-about-logo" src="assets/images/pluralbridge-about-logo.jfif" alt="The PluralBridge logo showing a bridge over water with the text The PluralBridge.">
+            </div>
+            <div class="actions pb-about-actions"><a class="button pb-about-button primary" href="browser-app.html"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>What PluralBridge is building</a><a class="button pb-about-button" href="developer-workflow.html"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/></svg>Help build PluralBridge</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg><span>Why PluralBridge exists</span></h2>
+            <p>Many plural people spent years building records of their worlds in applications such as Simply Plural. Those records contain member profiles, relationships, notes, avatars, fronting history, custom fields and other deeply personal information.</p>
+            <p>When an application ceases operation, access to that history can become uncertain, even when an export or backup exists.</p>
+            <p>PluralBridge began with the immediate challenge of helping people preserve their information. Our continuing work encompasses data recovery, migration, interoperability and the development of tools through which that information can remain useful and meaningful.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="export-now.html"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg>Explore data recovery</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 10 5-5 4 2 2-2 9 5-4 9-5 2-8-5Zm5-5 5 6 3-3 4 4M7 16l4 3m-1-5 5 4"/></svg><span>What we believe</span></h2>
+            <div class="pb-about-beliefs">
+                <details class="pb-about-belief"><summary><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 0 1 16 0c0 3-.5 5-1.5 7M7 12a5 5 0 1 1 10 0c0 4-1 7-3 9M10 12a2 2 0 1 1 4 0c0 4-1 7-3 9M7 15c0 2-.5 4-1.5 5M4 15v2"/></svg><span>Freedom of identity and representation</span><svg class="pb-about-icon pb-about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary><div class="pb-about-belief-body"><p>Every plural world is unique. People should have the freedom to choose the terminology, structures and relationships that reflect their own understanding of their plurality.</p></div></details>
+                <details class="pb-about-belief"><summary><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Privacy and personal agency</span><svg class="pb-about-icon pb-about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary><div class="pb-about-belief-body"><p>People should retain authority over their information, including who can see it, how it is shared and when that access may be withdrawn.</p></div></details>
+                <details class="pb-about-belief"><summary><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Data ownership and portability</span><svg class="pb-about-icon pb-about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary><div class="pb-about-belief-body"><p>Your personal information belongs to you. We believe applications should provide meaningful ways to preserve, export and transfer that information as your needs evolve.</p></div></details>
+                <details class="pb-about-belief"><summary><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/></svg><span>Respect for individual experiences</span><svg class="pb-about-icon pb-about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary><div class="pb-about-belief-body"><p>We respect the diversity of plural experiences and seek to provide tools that accommodate different perspectives, identities and forms of internal organization.</p></div></details>
+                <details class="pb-about-belief"><summary><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg><span>Free and open-source software</span><svg class="pb-about-icon pb-about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary><div class="pb-about-belief-body"><p>Publishing our source code allows the community to examine our implementation, participate in development and build upon the work we have made available.</p></div></details>
             </div>
         </section>
 
-        <section class="section notice">
-            <h2>What PluralBridge is</h2>
-            <p>
-                PluralBridge is an independent project by Needs of the Many. It is being built as free/open-source software
-                under the GNU GPL v3.0, with source code and project work published for inspection, review, and contribution.
-            </p>
-            <p>
-                PluralBridge will be a free service at no cost to the plural community. Please do not send us money.
-            </p>
-            <div class="actions">
-                <a class="button blog-button" href="https://blog.thepluralbridge.org/">Read our Blog</a>
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Freedom to organize your world</span></h2>
+            <p>PluralBridge provides a flexible foundation for representing your world through Systems, Groups, Places, Members and the relationships between them.</p>
+            <p>You may organize your Plural Map around one or more Systems, collections of Members, internal Places, relationships or combinations of these structures.</p>
+            <p>Our twelve canonical Plural Map models illustrate some of the many possibilities. They provide starting points from which you can develop your own representation.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="browser-app.html#plural-map-models"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Explore the twelve models</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><span>What we are building</span></h2>
+            <p>Our initial release will be a browser-based application accessible from computers, phones and tablets.</p>
+            <p>Our longer-term architecture encompasses three applications built upon a common Relationship Engine.</p>
+            <div class="pb-about-platforms">
+                <article class="pb-about-platform"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><h3>Web</h3><span class="pb-about-status pb-about-status-progress">In development</span></article>
+                <article class="pb-about-platform"><svg class="pb-about-icon pb-about-icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/></svg><h3>Android</h3><span class="pb-about-status pb-about-status-planned">Planned</span></article>
+                <article class="pb-about-platform"><svg class="pb-about-icon pb-about-icon-neutral" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 18h.01"/></svg><h3>iOS</h3><span class="pb-about-status pb-about-status-planned">Planned</span></article>
+            </div>
+            <p>We intend to accommodate both hosted and standalone applications, including configurations where your information remains entirely on your own device.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="browser-app.html"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Explore our architecture and development progress</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.4-8.8 9.5-8.8 9.5S3.2 13 3.2 8.6a4.5 4.5 0 0 1 8.8-1.4 4.5 4.5 0 0 1 8.8 1.4Z"/></svg><span>Needs of the Many</span></h2>
+            <p>Needs of the Many is a System within our own plural world and the collective behind PluralBridge and our growing family of Bridge projects.</p>
+            <p>Our work is informed by our own lived experiences of plurality, together with decades of software engineering experience and our involvement in the communities we serve.</p>
+            <p>Our family of Bridge projects shares a common philosophy: <strong>providing people with a whiteboard for their world.</strong></p>
+            <p>Each project applies that philosophy to the experiences and needs of a different community, while sharing our commitment to freedom of representation, privacy, personal agency and data ownership.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="https://theneedsofthemany.org"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h6v6m0-6-9 9m8 0v6H4V6h6"/></svg>Learn more about Needs of the Many</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/></svg><span>Meet our development team</span></h2>
+            <p>PluralBridge brings together members of our plural world, each contributing their own skills, experience and perspectives to the development of our projects.</p>
+            <div class="pb-about-team-table-wrap">
+                <table class="pb-about-team-table">
+                    <thead><tr><th scope="col">Contributor</th><th scope="col">Responsibilities</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Molly W.</th><td>Frontend development</td></tr>
+                        <tr><th scope="row">Allison B.</th><td>Backend API development</td></tr>
+                        <tr><th scope="row">Janie Q.</th><td>Database development, including JSON definitions</td></tr>
+                        <tr><th scope="row">Sharky J. Y.</th><td>Import/export, including data extraction and recovery from mobile devices</td></tr>
+                        <tr><th scope="row">Needs of the Many</th><td>Design, architecture and hosting</td></tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
-        <section class="section">
-            <h2>What the first release includes</h2>
-            <ul>
-                <li>A browser-based release that can run on Windows, Mac, Linux, phones, tablets, and anything else with a modern browser.</li>
-                <li>Sign-in and account groundwork.</li>
-                <li>Simply Plural import preview before anything is saved.</li>
-                <li>Member profiles users can view, add, and update.</li>
-                <li>A privacy-centered foundation for user ownership, membership boundaries, auditability, and clear control over System data.</li>
-            </ul>
-        </section>
-
-        <section class="section">
-            <h2>Why the project exists</h2>
-            <p>
-                Many Systems spent years building records in Simply Plural: member profiles, notes, avatars, fronting history,
-                custom fields, privacy buckets, groups, and related data. When a service shuts down, preserved data can become
-                difficult to use even when users saved a copy.
-            </p>
-            <p>
-                PluralBridge exists to help preserved data remain useful. The work is moving from emergency export guidance
-                toward import review, browser-based member profiles, and a safer foundation for future continuity tools.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Needs of the Many</h2>
-            <p>
-                Needs of the Many is the public project identity behind PluralBridge. The name reflects the operating principle:
-                community-held data should have a path to preservation, continuity, and practical future use.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Privacy boundary</h2>
-            <p>
-                PluralBridge works around sensitive System data. Users should keep exports, backups, screenshots, notes,
-                avatars, fronting history, tokens, passwords, account details, and private System records under their own
-                control.
-            </p>
-            <p>
-                Public threads, email, direct messages, GitHub issues, GitHub discussions, paste sites, and public
-                repositories are not safe places for private System data.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Independent project boundary</h2>
-            <p>
-                PluralBridge is an independent project. It is not affiliated with Simply Plural, Apparyllis, or the Simply
-                Plural development team.
-            </p>
-            <p>
-                The project is focused on user-owned preserved data, privacy-centered continuity, documented public behavior,
-                and future compatible interfaces where feasible. It does not rely on copied private code, copied branding, or
-                private Simply Plural implementation details.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Repository and public work</h2>
-            <p>
-                Source code, documentation, database scripts, website changes, safety notes, issues, and discussions are
-                published through the public repository and project spaces.
-            </p>
-            <p>
-                Contributor and workflow conversations should start in GitHub Discussions so context stays public and reusable.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="https://github.com/needsofmany/PluralBridge">Open GitHub</a>
-                <a class="button" href="https://github.com/needsofmany/PluralBridge/discussions">Open discussions</a>
-                <a class="button" href="https://blog.thepluralbridge.org/">Read our blog</a>
-                <a class="button" href="safety.html">Read safety notes</a>
+        <section class="section pb-about-panel" id="transgender-health">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 10 5-5 4 2 2-2 9 5-4 9-5 2-8-5Zm5-5 5 6 3-3 4 4M7 16l4 3m-1-5 5 4"/></svg><span>We support transgender health</span></h2>
+            <div class="pb-about-badge-row">
+                <div>
+            <p>We believe transgender people deserve dignity, respect, personal agency and equitable access to healthcare.</p>
+            <p>We proudly display the Transgender Health Advocate badge and encourage others who share this commitment to display it as well.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="images/trans_health_advocate_badge.png" download><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download badge</a></div>
+                </div>
+                <img class="pb-about-badge-image" src="images/trans_health_advocate_badge.png" alt="Transgender Health Advocate badge">
             </div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Your privacy matters</span></h2>
+            <p>Plural information can be deeply personal. We recognize the trust people place in applications that hold information about their identities, experiences and relationships.</p>
+            <p>Keep your exports, backups, notes, avatars, fronting history, tokens, passwords and other private records under your own control.</p>
+            <p>Please avoid sharing sensitive information through public repositories, GitHub issues, discussions, direct messages or email. Synthetic data and fictional examples provide safer ways to communicate technical problems and suggestions.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button" href="safety.html"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Read our safety guidance</a></div>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M6 21h12M4 7h16M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8Z"/></svg><span>Our independence</span></h2>
+            <p>PluralBridge is an independent project by Needs of the Many. We have no affiliation with Simply Plural, Apparyllis or the Simply Plural development team.</p>
+            <p>Our development draws upon user-owned data, documented public behavior, independently developed software and collaboration with other open-source developers.</p>
+            <p>We respect the work of the developers whose applications have served the plural community and welcome opportunities to improve interoperability and data portability.</p>
+        </section>
+
+        <section class="section pb-about-panel">
+            <h2 class="pb-about-heading"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg><span>Free and open-source</span></h2>
+            <p>PluralBridge is being developed under the GNU General Public License v3.0. Our source code, documentation, database scripts, development discussions and architectural decisions are published for inspection, review and contribution.</p>
+            <p>PluralBridge will be available at no cost to the plural community. Please do not send us money.</p>
+            <p>We welcome developers, testers, documentation writers, researchers, accessibility specialists and members of the plural community who share our vision.</p>
+            <div class="actions pb-about-actions"><a class="button pb-about-button primary" href="https://github.com/needsofmany/PluralBridge"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1-4-2-6-3m12 6v-4a3 3 0 0 0-.8-2.3c3-.3 6-1.4 6-6.7a5 5 0 0 0-1.3-3.4 5 5 0 0 0-.1-3.4s-1-.3-3.5 1.3a12 12 0 0 0-6.6 0C6.2 1.9 5.2 2.2 5.2 2.2a5 5 0 0 0-.1 3.4A5 5 0 0 0 3.8 9c0 5.3 3 6.4 6 6.7A3 3 0 0 0 9 18v4"/></svg>GitHub repository</a><a class="button pb-about-button" href="https://github.com/needsofmany/PluralBridge/discussions"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11a8 8 0 0 1-8 8H6l-3 3V6a3 3 0 0 1 3-3h7a8 8 0 0 1 8 8Z"/></svg>Discussions</a><a class="button pb-about-button" href="https://blog.thepluralbridge.org/"><svg class="pb-about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h16v18H7a3 3 0 0 1-3-3V3Zm0 15h16M8 7h8m-8 4h8"/></svg>Read our blog</a></div>
         </section>
     </main>
 

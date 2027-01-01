@@ -1,4 +1,5 @@
 @import url("site-header.css");
+@import url("site-footer.css");
 
 :root {
 	--bg-dark: #0b0f14;
@@ -765,23 +766,6 @@ code {
 		.doc-page th code {
 			white-space: nowrap;
 		}
-
-.site-footer {
-	border-top: 1px solid var(--line-soft);
-	background: rgba(5, 8, 13, 0.82);
-}
-
-.footer-inner {
-	width: min(var(--max-width), calc(100% - 32px));
-	margin: 0 auto;
-	padding: 22px 0;
-	color: var(--text-soft);
-	font-size: 0.88rem;
-}
-
-	.footer-inner p {
-		margin: 4px 0;
-	}
 
 @media (max-width: 760px) {
 	.privacy-banner {
