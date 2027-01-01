@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Samsung Smart Switch Backup Layout (Observed) — PluralBridge Documentation</title>
-  <meta name="description" content="Samsung Smart Switch Backup Layout (Observed). PluralBridge documentation published by Needs of the Many.">
+  <meta name="description" content="Samsung Smart Switch Backup Layout (Observed). PluralBridge technical recovery documentation.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/schema-reference.css">
+  <link rel="stylesheet" href="/src/css/mobile-recovery-reference.css">
 </head>
-<body>
+<body class="schema-reference-page mobile-recovery-reference-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="samsung-smart-switch-backup-layout-observed">Samsung Smart Switch Backup Layout (Observed)</h1>
+<main class="schema-reference-content">
+<section class="section schema-reference-panel"><h1 class="schema-reference-heading" id="samsung-smart-switch-backup-layout-observed"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Samsung Smart Switch Backup Layout (Observed)</span></h1>
 <p>The combined how-to plus this tree is <code>samsung-smart-switch-sp-recovery.md</code>. This file remains the shorter observed-layout note.</p>
-<h2 id="scope">Scope</h2>
+</section>
+<section class="section schema-reference-panel"><h2 class="schema-reference-heading" id="scope"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Scope</span></h2>
 <p>This is a <strong>file-tree map</strong> of <strong>one personal</strong> PC Smart Switch backup of a Galaxy S24+ (<code>SM-S926U</code>). Counts, sizes, and folder inventories below are example numbers from that dataset, not a dump of the backup, not typical values, and not a PluralBridge ontology.</p>
 <p>Observed backup root (UNC, read in place; do not copy into git):</p>
 <p><code>\\&lt;host&gt;\c_drive\Users\&lt;user&gt;\Samsung\SmartSwitch\backup\&lt;device_model&gt;\&lt;device_id&gt;\&lt;backup_timestamp&gt;\</code></p>
@@ -28,7 +28,8 @@
 </ul>
 <p>Official Simply Plural export JSON and Chap2 Safe Spine SQL notes stay as they are. This tree is a Smart Switch media + one-app backup, not an Apparyllis export.</p>
 <p>Current location of this map: <code>Working\Architecture\schema\</code> in the private repo. Destination if a later pass migrates it: public <code>recovery/</code> or <code>docs/schema/</code> — decide then. Do not reshape the public <code>docs/</code> tree from this pass.</p>
-<h2 id="record-tree-key">Record Tree Key</h2>
+</section>
+<section class="section schema-reference-panel"><h2 class="schema-reference-heading" id="record-tree-key"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span>Record Tree Key</span></h2>
 <ul>
 <li>🟢 <strong>Strong recovery</strong> for Simply Plural / PluralBridge phone recovery.
 </li>
@@ -39,11 +40,14 @@
 <li>🔴 <strong>Not useful, failed, or absent</strong> from this tree.
 </li>
 </ul>
-<h2 id="what-this-backup-is">What this backup is</h2>
+</section>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="what-this-backup-is">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">What this backup is</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>This is <strong>one personal Galaxy S24+</strong> PC transfer (<code>MakeOption</code> = <code>WithSelectList</code>, <code>FullBackupMode</code> = false, <code>ConnectType</code> = <code>pc</code>), not a full-phone backup and not a typical inventory. Counts below are from that sample. Manifest <code>CategoryInfoExtra</code> lists <strong>226</strong> device packages that <em>could</em> be offered on that phone; this folder only contains what was actually transferred.</p>
-<table><thead><tr>
-<th>Observed</th>
-<th>Value</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Observed</th>
+<th scope="col">Value</th>
 </tr></thead><tbody>
 <tr>
 <td>Device</td>
@@ -73,10 +77,13 @@
 <td>History rollup</td>
 <td><code>ItemsCount</code> 141, <code>FileSize</code> 303888312 (declared; packed-on-disk is smaller)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>The only app APK + app-data <strong>in that sample</strong> is <strong>Simply Plural 1.11.5</strong>, package <code>com.saltypandastudios.frontime</code> (Salty Panda / Frontime). There is <strong>no</strong> <code>com.apparyllis.simplyplural</code> package, and <strong>no</strong> loose <code>simply.db</code> at backup root. <code>simply.db</code> is inside the Frontime Android backup envelope (see APKFILE).</p>
-<h2 id="backup-root">Backup root</h2>
-<pre><code class="language-text">&lt;backup_timestamp&gt;\
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="backup-root">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Backup root</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>&lt;backup_timestamp&gt;\
 ├─ 🟡 backupHistoryInfo.xml
 ├─ 🟡 ReqItemsInfo.json
 ├─ 🟡 SmartSwitchBackup.json          (identical SHA-256 to *_back.json)
@@ -91,10 +98,10 @@
 ├─ 🔴 ContentBnrResult\                per-category backup result receipts
 └─ 🔴 (no USERTAG\ folder)             requested in manifests, not on disk</code></pre>
 <p>On-disk file counts / bytes (this tree):</p>
-<table><thead><tr>
-<th>Area</th>
-<th>Files</th>
-<th>Bytes</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Area</th>
+<th scope="col">Files</th>
+<th scope="col">Bytes</th>
 </tr></thead><tbody>
 <tr>
 <td>Photo</td>
@@ -141,15 +148,18 @@
 <td>4</td>
 <td>~417 KB</td>
 </tr>
-</tbody></table>
-<h2 id="manifest-files-root">Manifest files (root)</h2>
+</tbody></table></div>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="manifest-files-root">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Manifest files (root)</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <h3 id="backuphistoryinfo-xml">[🟡] backupHistoryInfo.xml</h3>
 <p>Root element <code>BatchInfomationItem</code> (Samsung spelling). Children: <code>BundleInfo</code>, <code>ItemsInfo</code>.</p>
 <p><code>BundleInfo</code> is a <code>BatchServiceBuldleInformation</code>: mode <code>Basic</code>, <code>FullBackupMode</code> false, <code>Type</code> AOA. <code>ItemsInfo</code> has one <code>BatchInformation</code> per transferred category. Observed <code>FileName</code> values vs this tree:</p>
-<table><thead><tr>
-<th>History <code>FileName</code></th>
-<th>History <code>Type</code></th>
-<th>On disk</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">History <code>FileName</code></th>
+<th scope="col">History <code>Type</code></th>
+<th scope="col">On disk</th>
 </tr></thead><tbody>
 <tr>
 <td><code>APKFILE\</code></td>
@@ -186,14 +196,14 @@
 <td>ApkDenyList</td>
 <td>matches</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>History <code>FileSize</code> on several categories is a placeholder or pre-pack size (e.g. MEDIASEARCH declared 102400, zip is ~19 MB; GALLERYSETTING declared ~59 MB, zip is 5.8 KB). Trust the files on disk, not those size fields.</p>
 <p>The APK <code>BatchInformation</code> names the app <code>Simply Plural</code>, <code>ApplicationID</code> <code>com.saltypandastudios.frontime</code>, version <code>1.11.5</code> / code 384.</p>
 <h3 id="reqitemsinfo-json">[🟡] ReqItemsInfo.json</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>MakeOption</code></td>
@@ -210,14 +220,14 @@
 <td>array</td>
 <td>10 requested categories. Status on this snapshot: <code>WAITING</code>.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>ItemList</code> types, in order: <code>APKFILE</code>, <code>PHOTO</code> (ViewCount 131), <code>GALLERYEVENT</code>, <code>MEDIASEARCH</code>, <code>GALLERY_PET_SERVICE</code>, <code>SECMP</code>, <code>PHOTO_ORIGIN</code> (ViewCount 5), <code>GALLERYSETTING</code>, <code>USERTAG</code>, <code>APKDENYLIST</code>.</p>
 <p><code>SDeviceInfoAll.IndivisualTransferSupportItems</code> is a capability list for this phone/session, not a list of what is in the folder.</p>
 <h3 id="smartswitchbackup-json-smartswitchbackup-back-json">[🟡] SmartSwitchBackup.json / SmartSwitchBackup_back.json</h3>
 <p>Byte-identical in this sample. Device + session catalog. Useful fields for recovery mapping (values that are identifiers stay out of git):</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Observed</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Observed</th>
 </tr></thead><tbody>
 <tr>
 <td><code>OsType</code></td>
@@ -255,11 +265,14 @@
 <td><code>PackageNameKeys</code> / <code>PackageNameValues</code></td>
 <td>length 3</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>IsApp</code> <code>AppNameInfos</code> maps every Frontime split APK name to launcher label <code>Simply Plural</code>.</p>
 <p><code>IsApp</code> includes <code>USERTAG</code> and <code>GALLERY_PET_SERVICE</code>. Neither has a payload folder here.</p>
-<h2 id="apkfile-simply-plural-frontime">APKFILE (Simply Plural / Frontime)</h2>
-<pre><code class="language-text">APKFILE\
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="apkfile-simply-plural-frontime">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">APKFILE (Simply Plural / Frontime)</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>APKFILE\
 ├─ 🟡 AppList.json / AppList.bk
 ├─ 🟠 com.saltypandastudios.frontime.penc          encrypted base APK
 ├─ 🟡 com.saltypandastudios.frontime.png           launcher icon (PNG)
@@ -272,15 +285,15 @@
 <p><code>.penc</code> is not a ZIP (leading bytes not <code>PK</code>). Split configs (<code>arm64_v8a</code>, <code>en</code>, <code>es</code>, <code>xxhdpi</code>) are ordinary APK/ZIP. For recovery, the <strong>app data</strong> in <code>.noedata</code> matters more than the APK bytes.</p>
 <h3 id="noedata-android-backup-then-tar">[🟢] <code>.noedata</code> — Android Backup, then tar</h3>
 <p>Header (ASCII, four newline-terminated lines), then uncompressed ustar. Observed:</p>
-<pre><code class="language-text">ANDROID BACKUP
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>ANDROID BACKUP
 5
 0
 none</code></pre>
 <p>Payload starts at byte 24. Encryption line <code>none</code>, compression <code>0</code>. This is the live Simply Plural app-data source for this backup.</p>
 <p>Android backup path tokens under <code>apps/com.saltypandastudios.frontime/</code>:</p>
-<table><thead><tr>
-<th>Prefix</th>
-<th>Meaning</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Prefix</th>
+<th scope="col">Meaning</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_manifest</code></td>
@@ -302,11 +315,11 @@ none</code></pre>
 <td><code>sp/</code></td>
 <td><code>shared_prefs</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="r-app-flutter-simply-db">[🟢] <code>r/app_flutter/simply.db</code></h3>
-<table><thead><tr>
-<th></th>
-<th></th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col"></th>
+<th scope="col"></th>
 </tr></thead><tbody>
 <tr>
 <td>Size</td>
@@ -320,15 +333,15 @@ none</code></pre>
 <td>Starts with</td>
 <td><code>{"private":{...</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Top-level keys on this live file (duplicate case/pluralization, same family as the sibling note): <code>private</code>, <code>Privates</code>, <code>privates</code>, <code>users</code>, <code>Users</code>, <code>Members</code>, <code>members</code>, <code>Channels</code>, <code>channels</code>, <code>FrontHistory</code>, <code>fronthistory</code>, <code>chatcategories</code>, <code>customfields</code>, <code>friends</code>, <code>friendssettings</code>, <code>privacybuckets</code>.</p>
 <p>That agrees with <code>samsung-smart-switch-simply-db-format.md</code>. Do not replace that note from this tree. Field tables stay there. This map only records <strong>location</strong> and that the live object is JSON with those keys.</p>
 <h3 id="other-app-flutter-files-also-db-names-mostly-json">Other <code>app_flutter</code> files (also <code>.db</code> names, mostly JSON)</h3>
 <p>Do not copy bodies (messages, queued API payloads, log lines, member names).</p>
-<table><thead><tr>
-<th>Member</th>
-<th>Size</th>
-<th>Observed shape</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Member</th>
+<th scope="col">Size</th>
+<th scope="col">Observed shape</th>
 </tr></thead><tbody>
 <tr>
 <td><code>messages_&lt;channelId&gt;.db</code></td>
@@ -350,15 +363,15 @@ none</code></pre>
 <td>306</td>
 <td>JSON <code>{ "events": [{ "event", "time" }] }</code>. 5 events.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="f-images-db-real-sqlite">[🟡] <code>f/images.db</code> (real SQLite)</h3>
 <p>SQLite 3, 40,960 bytes. Tables: <code>android_metadata</code>, <code>cacheObject</code> (57 rows).</p>
 <p><code>cacheObject</code> columns: <code>_id</code>, <code>url</code>, <code>key</code>, <code>relativePath</code>, <code>eTag</code>, <code>validTill</code>, <code>touched</code>, <code>length</code>.</p>
 <p>URL hosts in this sample (no full URLs, no signed query strings, no system uid):</p>
-<table><thead><tr>
-<th>Count</th>
-<th>Host</th>
-<th>Path prefix</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Count</th>
+<th scope="col">Host</th>
+<th scope="col">Path prefix</th>
 </tr></thead><tbody>
 <tr>
 <td>51</td>
@@ -375,16 +388,19 @@ none</code></pre>
 <td>one non-Apparyllis host</td>
 <td>ignore for SP recovery</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>relativePath</code> values are 40-character <code>.bin</code> names. The <strong>blob files are not in this Android backup</strong> (typical: image cache lives under <code>cache/</code>, which backup omits). Treat <code>images.db</code> as an avatar-URL index, not as recovered avatar bytes. This backup’s <code>Photo\</code> tree is a selected gallery transfer, not the avatar store.</p>
 <h3 id="sp-shared-prefs-key-names-only">[🟡] <code>sp/</code> shared_prefs (key names only)</h3>
 <p>Present: <code>FlutterSharedPreferences.xml</code>, <code>FlutterSecureStorage.xml</code>, <code>FlutterSecureKeyStorage.xml</code>, Frontime prefs, Firebase/GMS/messaging XML.</p>
 <p><code>FlutterSharedPreferences.xml</code> key names observed: <code>flutter.uid</code>, <code>flutter.access_key</code>, <code>flutter.refresh_key</code>, <code>flutter.pkAPI</code>, <code>flutter.loc</code>, <code>flutter.loc_country</code>, <code>flutter.lastConfigSync</code>, <code>flutter.listMembers</code>, plus FAQ/how-to and remote-config keys.</p>
 <p><code>flutter.access_key</code>, <code>flutter.refresh_key</code>, <code>flutter.pkAPI</code>, and <code>FlutterSecureStorage.xml</code> values are credentials. Do not copy them into git. They may be useful on a private recovery workstation only.</p>
 <p><code>db/</code> contains only Google Data Transport events SQLite (not Simply Plural). Firebase installation JSON filenames include an installation id; ignore the id.</p>
-<h2 id="photo">Photo</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="photo">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Photo</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Matches <code>PHOTO_INFO.json</code> <code>count</code> = 131 = <code>files.length</code>. Layout:</p>
-<pre><code class="language-text">Photo\
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>Photo\
 ├─ 🟢 data\user\0\com.sec.android.easyMover\files\SmartSwitch\tmp\PHOTO\
 │     PHOTO_INFO.json
 ├─ 🟡 DCIM\SimplyPlural\     29 files
@@ -396,10 +412,10 @@ none</code></pre>
 <p>Path: <code>Photo\data\user\0\com.sec.android.easyMover\files\SmartSwitch\tmp\PHOTO\PHOTO_INFO.json</code> (61,187 bytes).</p>
 <p>Field tables, SecmpId bit, and timestamp caveats: <code>samsung-smart-switch-photo-info-format.md</code>. <code>FilePath</code> / <code>FileName</code> describe the packed gallery files. They are not a map of uploaded member avatars.</p>
 <h3 id="path-prefixes-in-this-tree-directory-only">Path prefixes in this tree (directory only)</h3>
-<table><thead><tr>
-<th>Count</th>
-<th>Backup folder</th>
-<th>Device prefix in PHOTO_INFO / album DB</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Count</th>
+<th scope="col">Backup folder</th>
+<th scope="col">Device prefix in PHOTO_INFO / album DB</th>
 </tr></thead><tbody>
 <tr>
 <td>75</td>
@@ -426,18 +442,24 @@ none</code></pre>
 <td><code>Photo\DCIM\Restored</code></td>
 <td><code>/mnt/sdcard/DCIM/Restored</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>DCIM\SimplyPlural</code> extensions in this tree: <code>.jpg</code> 22, <code>.jpeg</code> 3, <code>.webp</code> 3, <code>.png</code> 1.</p>
 <p><code>Photo\DCIM\SimplyPlural</code> is one gallery prefix in this sample, not the Simply Plural avatar store. Download / VZMedia / Restored / dbr-preview are likewise selected photos. Do not catalog personal names, Discord/Gmail attachments, or <code>downloadUri</code> values.</p>
-<h2 id="photo-origin">PHOTO_ORIGIN</h2>
-<pre><code class="language-text">PHOTO_ORIGIN\data\sec\photoeditor\0\
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="photo-origin">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">PHOTO_ORIGIN</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>PHOTO_ORIGIN\data\sec\photoeditor\0\
   &lt;64-hex&gt;_&lt;byteLength&gt;.jpg   (5 files)</code></pre>
 <p>Samsung Photo Editor originals, not an SP folder. History XML still calls this <code>PHOTO_ORIGIN.zip</code>. Useful only if an edited gallery file needs a pre-edit original. Hashed names; no personal file names in the tree.</p>
-<h2 id="gallerysetting-zip">GALLERYSETTING.zip</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="gallerysetting-zip">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">GALLERYSETTING.zip</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Three text members:</p>
-<table><thead><tr>
-<th>Member</th>
-<th>Role</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Member</th>
+<th scope="col">Role</th>
 </tr></thead><tbody>
 <tr>
 <td><code>BACKUP_ALBUM_DB.txt</code></td>
@@ -451,12 +473,12 @@ none</code></pre>
 <td><code>BACKUP_SETTINGS_PREFERENCE_VALUE.txt</code></td>
 <td>Gallery settings (trash, notifications, etc.)</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="album-object-fields">[🟡] album object fields</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Presence</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Presence</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>__bucketID</code></td>
@@ -508,7 +530,7 @@ none</code></pre>
 <td>25/70</td>
 <td>Optional folder grouping</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Prefixes present in the album catalog <strong>and</strong> in <code>Photo\</code>:</p>
 <ul>
 <li><code>/storage/emulated/0/DCIM/SimplyPlural</code> (title <code>SimplyPlural</code>)
@@ -523,7 +545,10 @@ none</code></pre>
 </li>
 </ul>
 <p>The album DB also lists many other device albums (Camera, Screenshots, WhatsApp media, trip folders, and similar). <strong>Those files are not in this backup.</strong> Do not copy personal album titles into git. The catalog is a device map; this transfer only packed the 131 PHOTO items.</p>
-<h2 id="secmp-mediasearch-apkdenylist-contentbnrresult">SECMP / MEDIASEARCH / APKDENYLIST / ContentBnrResult</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="secmp-mediasearch-apkdenylist-contentbnrresult">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">SECMP / MEDIASEARCH / APKDENYLIST / ContentBnrResult</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <h3 id="secmp-zip">[🟠] SECMP.zip</h3>
 <p>One member: <code>encrypted_backup.db</code> (~56.2 MB uncompressed). Magic is <strong>not</strong> SQLite. Relates to Samsung <code>sec_media_id</code> / <code>SecmpId</code> in PHOTO_INFO. Do not treat as a Simply Plural database. Not opened in this pass.</p>
 <h3 id="mediasearch-zip">[🟠] MEDIASEARCH.zip</h3>
@@ -532,10 +557,10 @@ none</code></pre>
 <p><code>APKDENYLIST.json</code> lists one unrelated package (<code>com.dti.folderlauncher</code> / GamesHub) plus a PNG. Not Simply Plural.</p>
 <h3 id="contentbnrresult">[🔴] ContentBnrResult</h3>
 <p>Per-category JSON receipts named <code>fail.bk</code>:</p>
-<table><thead><tr>
-<th>Category</th>
-<th><code>Result</code></th>
-<th>Notes</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Category</th>
+<th scope="col"><code>Result</code></th>
+<th scope="col">Notes</th>
 </tr></thead><tbody>
 <tr>
 <td><code>GALLERYEVENT</code></td>
@@ -547,9 +572,12 @@ none</code></pre>
 <td><code>false</code></td>
 <td><code>Err_Code</code> 5; no payload folder</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><code>USERTAG</code> appears in <code>ReqItemsInfo</code> / <code>IsApp</code> and not in <code>backupHistoryInfo</code> <code>ItemsInfo</code> and not on disk.</p>
-<h2 id="recovery-use-this-tree">Recovery use (this tree)</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="recovery-use-this-tree">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Recovery use (this tree)</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Work in this order:</p>
 <ol>
 <li><strong>App state</strong> — extract <code>simply.db</code> from <code>APKFILE\data\com.saltypandastudios.frontime\com.saltypandastudios.frontime.noedata</code> (Android Backup header, then tar member <code>apps/com.saltypandastudios.frontime/r/app_flutter/simply.db</code>). Shape: sibling simply.db note.</li>
@@ -558,7 +586,10 @@ none</code></pre>
 <li><strong>Do not</strong> treat SECMP, MEDIASEARCH, <code>.penc</code>, Samsung timestamps, or <code>SecmpId</code> as SP source of truth.</li>
 <li><strong>Do not</strong> commit tokens from <code>FlutterSharedPreferences</code> / <code>FlutterSecureStorage</code>, <code>downloadUri</code> values, personal file names, or member names from <code>simply.db</code>.</li>
 </ol>
-<h2 id="not-in-this-tree">Not in this tree</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="not-in-this-tree">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Not in this tree</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <ul>
 <li>No official Apparyllis/Simply Plural <strong>export</strong> JSON (see <code>simply-plural-export-format.md</code> if needed; it is a different source).
 </li>
@@ -570,18 +601,16 @@ none</code></pre>
 </li>
 <li>Cached avatar <code>.bin</code> files referenced by <code>images.db</code> (index only).
 </li>
-</ul>
-  </article>
+</ul></div></details>
+  <div class="actions schema-reference-return">
+    <a class="button" href="README.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Technical Documentation Overview</span></a>
+    <a class="button" href="/docs.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

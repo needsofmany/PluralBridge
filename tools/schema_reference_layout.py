@@ -63,8 +63,9 @@ def downloads(content):
     return re.sub(r'<ul>\s*<li><code>([A-Za-z0-9_.-]+\.json)</code>\s*</li>\s*</ul>', replace, content)
 
 
-def details(ident, label, content, style):
-    return (f'<details class="{style}" id="{ident}">\n'
+def details(ident, label, content, style, *, default_open=False):
+    open_attr = ' open' if default_open else ''
+    return (f'<details class="{style}" id="{ident}"{open_attr}>\n'
             f'<summary><span class="schema-reference-summary-label">{label}</span>{icon("chevron")}</summary>\n'
             f'<div class="schema-reference-details-body">{content}</div>\n</details>')
 
@@ -103,7 +104,7 @@ def render_schema_reference(title, body, filename):
         if ident == 'record-tree':
             # The tree is plain text. Use no syntax highlighter or Markdown in the code.
             content = content.replace('<pre><code class="language-text">','<pre class="schema-reference-tree"><code>')
-            panels.append(details(ident, icon(symbol) + '<span class="schema-reference-tree-title">' + label + '</span>', content, 'section schema-reference-panel schema-reference-tree-panel'))
+            panels.append(details(ident, icon(symbol) + '<span class="schema-reference-tree-title">' + label + '</span>', content, 'section schema-reference-panel schema-reference-tree-panel', default_open=True))
             continue
         if ident in {'record-types','source-derived-nested-shapes'}:
             content = record_rows(content, seen)

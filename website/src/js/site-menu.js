@@ -87,8 +87,7 @@
       '</div></details>';
   }
 
-  function buildNavHtml(pathname) {
-    var active = activeSelection(pathname);
+  function buildNavHtml(active) {
     return (
       '<div class="header-inner">' +
       '<a class="brand" href="/index.html">' +
@@ -121,7 +120,8 @@
     }
 
     var path = normalizePath(window.location.pathname || "");
-    header.innerHTML = buildNavHtml(path);
+    var active = activeSelection(path);
+    header.innerHTML = buildNavHtml(active);
     var menus = header.querySelectorAll(".nav-menu");
     menus.forEach(function (menu) {
       menu.addEventListener("toggle", function () {
@@ -147,23 +147,12 @@
       window.addEventListener("resize", refreshHeight);
     }
 
-    // Direct links may have been positioned before the shared header rendered.
-    // Re-align a visible target once, after the desktop header has its height.
-    if (window.location.hash && window.matchMedia("(min-width: 761px)").matches) {
-      window.requestAnimationFrame(function () {
-        var targetId;
-        try {
-          targetId = decodeURIComponent(window.location.hash.slice(1));
-        } catch (error) {
-          return;
-        }
-        var target = document.getElementById(targetId);
-        if (target && target.getClientRects().length) {
-          refreshHeight();
-          target.scrollIntoView({ block: "start" });
-        }
-      });
-    }
+    // All site locations, including documentation categories, share one trail.
+    import("/src/js/site-breadcrumb.js").then(function (breadcrumb) {
+      breadcrumb.mountSiteBreadcrumb(header, path, active, refreshHeight);
+    }).catch(function (error) {
+      console.error("Unable to initialize site breadcrumbs:", error);
+    });
   }
 
   if (document.readyState === "loading") {

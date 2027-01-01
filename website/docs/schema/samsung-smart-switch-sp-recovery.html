@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simply Plural from a Samsung backup — importer roadmap — PluralBridge Documentation</title>
-  <meta name="description" content="Simply Plural from a Samsung backup — importer roadmap. PluralBridge documentation published by Needs of the Many.">
+  <meta name="description" content="Simply Plural from a Samsung backup — importer roadmap. PluralBridge technical recovery documentation.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/schema-reference.css">
+  <link rel="stylesheet" href="/src/css/mobile-recovery-reference.css">
 </head>
-<body>
+<body class="schema-reference-page mobile-recovery-reference-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="simply-plural-from-a-samsung-backup-importer-roadmap">Simply Plural from a Samsung backup — importer roadmap</h1>
+<main class="schema-reference-content">
+<section class="section schema-reference-panel"><h1 class="schema-reference-heading" id="simply-plural-from-a-samsung-backup-importer-roadmap"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Simply Plural from a Samsung backup — importer roadmap</span></h1>
 <p>When Simply Plural’s servers shut down on <strong>1 July 2026</strong>, anyone who had not already used <strong>Settings → Export</strong> was left without the supported export path. We set out to find out whether the data still stored locally on a user’s phone could be recovered.</p>
 <p>We found that it could. The phone still retained the same System data, including members, front history, and privacy information.</p>
 <p>We created this roadmap for developers who already support Simply Plural exports, as well as developers who want to add that capability to an app they are building. The goal is to provide another way to salvage user data after the Simply Plural shutdown.</p>
@@ -28,8 +27,11 @@
 <li><code>samsung-smart-switch-simply-db-format.md</code> — phone <code>simply.db</code> JSON
 </li>
 </ul>
-<p>---</p>
-<h2 id="why-this-path-exists">Why this path exists</h2>
+
+</section>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="why-this-path-exists">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Why this path exists</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Before shutdown, Apparyllis provided an official export as the supported method for retrieving Simply Plural data. After the service shut down, that export path was no longer available.</p>
 <p>The Android app (<code>com.saltypandastudios.frontime</code>, displayed as Simply Plural) nevertheless retained a local offline copy of System data.</p>
 <p>On a stock Samsung device, Android’s application sandbox prevents that private data from being retrieved with <code>adb pull</code>. Samsung Smart Switch provides another route because Simply Plural was configured with <code>allowBackup=true</code>.</p>
@@ -42,8 +44,11 @@
 <p>The recovered <code>simply.db</code> can be normalized into the product’s existing internal model. Member records include avatar references (<code>avatarUuid</code> / <code>avatarUrl</code>). The app’s cached avatar files are not in this backup. <strong>In-app Settings → Export is a dead end</strong> after shutdown.</p>
 <p>Users who still have an official Simply Plural export should continue to use that as the preferred source.</p>
 <p>For users who do not have an export, the Smart Switch recovery path provides an alternative that has been confirmed on the Samsung Galaxy S24+.</p>
-<p>---</p>
-<h2 id="roadmap-if-you-are-adding-this-alongside-an-export-importer">Roadmap if you are adding this alongside an export importer</h2>
+
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="roadmap-if-you-are-adding-this-alongside-an-export-importer">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Roadmap if you are adding this alongside an export importer</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <ol>
 <li><strong>Keep the export importer.</strong> Preserve the same contracts and the same tests. This recovery path is additive.</li>
 <li><strong>Accept a Smart Switch backup folder</strong> or a pre-extracted <code>simply.db</code>. If <code>.noedata</code> is plaintext, as it was in the case we proved, do not require the user to decrypt Samsung <code>.data</code>.</li>
@@ -54,22 +59,25 @@
 </ol>
 <p>If you only need to pull one backup apart by hand, the next section documents the extraction process we actually used.</p>
 <p>A production importer should automate this process rather than require every user to run Python manually.</p>
-<p>---</p>
-<h2 id="if-you-just-need-the-files-off-one-phone">If you just need the files off one phone</h2>
+
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="if-you-just-need-the-files-off-one-phone">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">If you just need the files off one phone</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Leave the app installed. Do not clear its storage.</p>
 <p>Use Smart Switch to back up the Galaxy to a PC, and include <strong>Simply Plural</strong>.</p>
 <p>You are looking for the System data:</p>
-<table><thead><tr>
-<th>What</th>
-<th>Where</th>
-<th>What it actually is</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">What</th>
+<th scope="col">Where</th>
+<th scope="col">What it actually is</th>
 </tr></thead><tbody>
 <tr>
 <td>Members, fronts, and the rest of the System</td>
 <td><code>.noedata</code> → <code>simply.db</code></td>
 <td>JSON</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Cached avatar <code>.bin</code> files are not in this backup. In-app Settings → Export is a dead end after shutdown.</p>
 <p>This process requires no root access, no <code>adb</code> access into <code>/data/data</code>, no SQLCipher, and no server.</p>
 <h3 id="find-the-backup">Find the backup</h3>
@@ -80,35 +88,38 @@
 <p>Copy it. Leave the original untouched.</p>
 <h3 id="check-the-header">Check the header</h3>
 <p>The first four lines should be:</p>
-<pre><code class="language-text">ANDROID BACKUP
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>ANDROID BACKUP
 5
 0
 none</code></pre>
 <p><code>none</code> means this file can be unpacked using the process described here.</p>
 <p>If the header says <code>AES-256</code>, you are looking at a different container. Stop there; this procedure does not apply to that file.</p>
 <h3 id="skip-the-first-24-bytes-treat-the-remainder-as-a-tar-archive-and-extract-simply-db">Skip the first 24 bytes, treat the remainder as a tar archive, and extract <code>simply.db</code></h3>
-<pre><code class="language-powershell">python -c &quot;from pathlib import Path; p=Path(r&#x27;C:\SP-Recovery\com.saltypandastudios.frontime.noedata&#x27;); Path(r&#x27;C:\SP-Recovery\simplyplural.tar&#x27;).write_bytes(p.read_bytes()[24:])&quot;
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>python -c &quot;from pathlib import Path; p=Path(r&#x27;C:\SP-Recovery\com.saltypandastudios.frontime.noedata&#x27;); Path(r&#x27;C:\SP-Recovery\simplyplural.tar&#x27;).write_bytes(p.read_bytes()[24:])&quot;
 tar -tf C:\SP-Recovery\simplyplural.tar
 tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastudios.frontime/r/app_flutter/simply.db</code></pre>
 <p>You should now have:</p>
 <p><code>C:\SP-Recovery\apps\com.saltypandastudios.frontime\r\app_flutter\simply.db</code></p>
 <p>The file begins with:</p>
-<pre><code class="language-text">{&quot;private&quot;:{...</code></pre>
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>{&quot;private&quot;:{...</code></pre>
 <p>Keep the recovered file as-is.</p>
 <p>If you want a copy with a <code>.json</code> extension, copy the bytes directly:</p>
-<pre><code class="language-powershell">Copy-Item simply.db simply.json</code></pre>
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>Copy-Item simply.db simply.json</code></pre>
 <p>Do not pretty-print the file through a normal JSON parser.</p>
 <h3 id="avatars">Avatars</h3>
 <p>This Smart Switch payload does not contain the app’s cached avatar files. Android does not back up <code>cache/</code>. <code>simply.db</code> and <code>images.db</code> may still contain URL or uuid references.</p>
 <p><strong>In-app Settings → Export is a dead end</strong> for this recovery: it is not available in the local app after shutdown.</p>
 <p>If avatars still render in the local member list, the image files are still on the phone in the app cache. They are not in the Smart Switch copy.</p>
 <p>The overall path looks like this:</p>
-<pre><code class="language-text">phone, with the app still installed
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>phone, with the app still installed
   → Smart Switch
   → .noedata
   → simply.db JSON</code></pre>
-<p>---</p>
-<h2 id="what-smart-switch-puts-on-disk">What Smart Switch puts on disk</h2>
+
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="what-smart-switch-puts-on-disk">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">What Smart Switch puts on disk</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>The tree and counts in this section are from <strong>one personal Galaxy S24+ backup</strong>. They are an example of what that transfer contained, not a template every importer should expect.</p>
 <p>This backup was a selection, not a complete phone backup.</p>
 <p>Samsung offered 226 packages on that device. The only app transferred in that sample was Simply Plural, identified as Frontime 1.11.5.</p>
@@ -125,7 +136,7 @@ tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastu
 </ul>
 <h3 id="backup-tree">Backup tree</h3>
 <p>Counts in this tree are from that one personal S24+ sample.</p>
-<pre><code class="language-text">&lt;timestamp&gt;\
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>&lt;timestamp&gt;\
 ├─ backupHistoryInfo.xml
 ├─ ReqItemsInfo.json
 ├─ SmartSwitchBackup.json            (same hash as *_back.json)
@@ -149,9 +160,9 @@ tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastu
 │
 └─ (other Smart Switch categories)   media / gallery / Samsung DBs; not SP; skip</code></pre>
 <p>Approximate size on disk <strong>for that personal S24+ sample</strong>:</p>
-<table><thead><tr>
-<th>Area</th>
-<th>Size</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Area</th>
+<th scope="col">Size</th>
 </tr></thead><tbody>
 <tr>
 <td>APKFILE</td>
@@ -165,9 +176,12 @@ tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastu
 <td>MEDIASEARCH</td>
 <td>~19 MB</td>
 </tr>
-</tbody></table>
-<p>---</p>
-<h2 id="how-the-pieces-fit-together">How the pieces fit together</h2>
+</tbody></table></div>
+
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="how-the-pieces-fit-together">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">How the pieces fit together</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Smart Switch, also called EasyMover, creates one folder per backup category along with a collection of manifests.</p>
 <p>The XML is not always reliable about filenames and sizes. Trust the files on disk over what the metadata claims.</p>
 <h3 id="why-noedata-matters">Why <code>.noedata</code> matters</h3>
@@ -187,8 +201,11 @@ tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastu
 <h3 id="the-rest-of-the-backup">The rest of the backup</h3>
 <p><code>*.penc</code> is the encrypted APK. The APK splits are ordinary zip files.</p>
 <p>Other Smart Switch categories (Samsung media DBs, gallery catalogs, denylists) are not Simply Plural. Skip them.</p>
-<p>---</p>
-<h2 id="details-that-can-cause-problems">Details that can cause problems</h2>
+
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="details-that-can-cause-problems">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Details that can cause problems</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <h3 id="official-export-vs-this-recovery-path">Official export vs this recovery path</h3>
 <p><strong>Dead end:</strong> in-app Settings → Export is not available in the local app after shutdown. Do not use it as an avatar-recovery step.</p>
 <p>If the user already has JSON matching <code>simply-plural-export-format.md</code> from an export made before shutdown, along with an avatar zip if that export included one, that remains the preferred import source. This guide applies specifically to phone → Smart Switch recovery of System JSON.</p>
@@ -230,19 +247,17 @@ tar -xf C:\SP-Recovery\simplyplural.tar -C C:\SP-Recovery apps/com.saltypandastu
 <p><code>com.apparyllis.simplyplural</code>, official export JSON, SMS/contacts, Chap2 SQL, cache <code>.bin</code> avatars, and iPhone.</p>
 <h3 id="keep-out-of-git">Keep out of git</h3>
 <p>The backup itself, signed URLs, personal filenames, member names, tokens, IMEI, accounts, and phone numbers.</p>
-<p>---</p>
-<p>Current location: private <code>Working\Architecture\schema\</code>. Public <code>docs/</code> was not changed. If this later becomes user-facing recovery docs, that is a separate migrate.</p>
-  </article>
+
+<p>Current location: private <code>Working\Architecture\schema\</code>. Public <code>docs/</code> was not changed. If this later becomes user-facing recovery docs, that is a separate migrate.</p></div></details>
+  <div class="actions schema-reference-return">
+    <a class="button" href="README.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Technical Documentation Overview</span></a>
+    <a class="button" href="/docs.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

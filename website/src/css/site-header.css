@@ -1,3 +1,5 @@
+@import url("site-breadcrumb.css");
+
 /* Shared site header: layout, branding, navigation and desktop pinning. */
 .site-header {
 	border-bottom: 1px solid var(--line-soft);
@@ -328,13 +330,14 @@
     .header-inner {
         grid-template-columns: max-content minmax(0, 1fr);
         grid-template-areas: "brand navigation";
+        position: relative;
     }
 
     .header-health-badge {
         grid-area: auto;
         position: absolute;
         top: 50%;
-        right: 32px;
+        right: calc((100% - 100vw) / 2 + 32px);
         transform: translateY(-50%);
     }
 }

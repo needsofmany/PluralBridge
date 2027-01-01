@@ -287,6 +287,16 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path.parent == DOCS / "schema" and html_path.name in {
+        "samsung-smart-switch-backup-layout.html",
+        "samsung-smart-switch-photo-info-format.html",
+        "samsung-smart-switch-sp-recovery.html",
+    }:
+        from mobile_recovery_reference_layout import render_mobile_reference
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        source = html_path.with_suffix(".md").read_text(encoding="utf-8")
+        html_path.write_text(render_mobile_reference(title, source, markdown_to_html), encoding="utf-8")
+        return
     if html_path == DOCS / "schema" / "pluralbridge-db-schema-format.html":
         from sql_schema_layout import render_sql_schema
         html_path.parent.mkdir(parents=True, exist_ok=True)
