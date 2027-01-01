@@ -1,0 +1,47 @@
+/* Shutdown Info uses the shared site theme for navigation, backgrounds, panels and buttons. */
+.shutdown-page .shutdown-content { display: grid; gap: 18px; }
+.shutdown-page .shutdown-panel { margin: 0; min-width: 0; }
+.shutdown-page .shutdown-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 12px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+.shutdown-page h1.shutdown-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
+.shutdown-page h2.shutdown-heading { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
+.shutdown-page h3 { font-size: 1.05rem; line-height: 1.35; margin: 0 0 6px; }
+.shutdown-page .shutdown-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
+.shutdown-page .shutdown-panel p { margin: 0 0 12px; font-size: 1rem; line-height: 1.58; }
+.shutdown-page .shutdown-panel p:last-child { margin-bottom: 0; }
+.shutdown-page .shutdown-panel ul { margin: 8px 0 14px; }
+.shutdown-page .shutdown-panel li + li { margin-top: 4px; }
+.shutdown-page .shutdown-status-list { display: grid; gap: 12px; }
+.shutdown-page .shutdown-status { border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; min-width: 0; }
+.shutdown-page .shutdown-status-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
+.shutdown-page .shutdown-panel .shutdown-date { color: var(--text-muted); font-size: .92rem; margin: 0; }
+.shutdown-page .shutdown-badge { flex: none; display: inline-block; padding: 4px 10px; border: 1px solid; border-radius: 20px; font-size: .85rem; font-weight: 600; line-height: 1.4; }
+.shutdown-page .shutdown-badge-closed { color: #ffc4c4; background: rgba(116, 39, 45, .35); border-color: rgba(255, 160, 160, .48); }
+.shutdown-page .shutdown-badge-uncertain { color: #ffda8c; background: rgba(110, 80, 35, .4); border-color: rgba(240, 202, 119, .52); }
+.shutdown-page .shutdown-panel .shutdown-sources { font-size: .92rem; overflow-wrap: anywhere; }
+.shutdown-page .shutdown-repositories { display: flex; align-items: flex-start; gap: 10px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.shutdown-page .shutdown-repositories > div { min-width: 0; }
+.shutdown-page .shutdown-repositories .shutdown-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.shutdown-page .shutdown-panel .shutdown-repository-label { font-weight: 700; margin: 0 0 5px; }
+.shutdown-page .shutdown-repositories ul { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.shutdown-page .shutdown-repositories li, .shutdown-page .shutdown-repositories li + li { margin: 0; }
+.shutdown-page .shutdown-panel .shutdown-source-note { color: var(--text-muted); font-size: .9rem; }
+.shutdown-page .shutdown-warning { border: 1px solid rgba(240, 202, 119, .52); border-radius: 14px; background: rgba(82, 56, 24, .45); padding: 16px; margin: 16px 0; }
+.shutdown-page .shutdown-warning .shutdown-icon { color: #f0ca77; }
+.shutdown-page .shutdown-warning .shutdown-heading { margin-bottom: 6px; }
+.shutdown-page .shutdown-actions { margin: 14px 0 0; gap: 10px; }
+.shutdown-page .shutdown-button { gap: 8px; font-size: .95rem; margin-top: 3px; }
+.shutdown-page .shutdown-button .shutdown-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.shutdown-page .shutdown-button:hover { border-color: var(--accent); }
+.shutdown-page a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 760px) {
+    .shutdown-page .shutdown-panel { padding: 22px; }
+    .shutdown-page .shutdown-heading { gap: 9px; }
+    .shutdown-page .shutdown-status { padding: 14px; }
+}

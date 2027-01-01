@@ -2,25 +2,26 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Simply Plural Shutdown: What Now — PluralBridge</title>
-    <meta name="description" content="Post-shutdown guidance for Simply Plural users: keep exported data private, avoid sharing tokens or export files, and follow PluralBridge's first browser-based release.">
+    <title>Application Shutdowns and Data Preservation — PluralBridge</title>
+    <meta name="description" content="Status of Simply Plural, Octocon, Plural Star and BerryTree, with privacy-first guidance on data preservation, recovery and interoperability.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <meta property="og:title" content="Simply Plural Shutdown: What Now — PluralBridge">
-    <meta property="og:description" content="If you exported your Simply Plural data, keep it private and backed up. PluralBridge is building a browser-based path for import preview and member profiles.">
+    <meta property="og:title" content="Application Shutdowns and Data Preservation — PluralBridge">
+    <meta property="og:description" content="Status of Simply Plural, Octocon, Plural Star and BerryTree, with privacy-first guidance on data preservation, recovery and interoperability.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/simply-plural-shutdown.html">
     <meta property="og:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Simply Plural Shutdown: What Now — PluralBridge">
-    <meta name="twitter:description" content="If you exported your Simply Plural data, keep it private and backed up. PluralBridge is building a browser-based path for import preview and member profiles.">
+    <meta name="twitter:title" content="Application Shutdowns and Data Preservation — PluralBridge">
+    <meta name="twitter:description" content="Status of Simply Plural, Octocon, Plural Star and BerryTree, with privacy-first guidance on data preservation, recovery and interoperability.">
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="canonical" href="https://thepluralbridge.org/simply-plural-shutdown.html">
     <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/simply-plural-shutdown.css">
 </head>
-<body>
+<body class="shutdown-page">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="index.html">
@@ -71,118 +72,106 @@
     </header>
 
     <div class="privacy-banner is-collapsed" role="note">
-        <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Preserved Simply Plural data is private System data. Keep exports and backups somewhere safe and under your own control. Please do not send us tokens, passwords, export files, screenshots, or private System data.</div>
+        <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Your preserved application data is private System data. Keep exports and backups somewhere safe and under your own control. Please do not send us tokens, passwords, export files, screenshots, or private System data.</div>
         <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
     </div>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">Simply Plural shutdown</p>
-            <h1>Simply Plural shut down. Your export matters now.</h1>
-            <p class="lede">
-                If you exported your Simply Plural data, protect that file. It may now be the most complete copy of your
-                System’s records: member profiles, notes, avatars, fronting history, custom fields, privacy buckets, groups,
-                and related data.
-            </p>
-            <p class="lede">
-                PluralBridge is now focused on the next step: a browser-based release that lets Systems review a preserved
-                Simply Plural export before saving it, then work with member profiles in a clearer place.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="start-here.html">Start here</a>
-                <a class="button" href="safety.html">Protect your export</a>
-                <a class="button" href="browser-app.html">See what PluralBridge is building</a>
+    <main class="shutdown-content">
+        <section class="section shutdown-panel">
+            <h1 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/></svg><span>Application shutdowns and data preservation</span></h1>
+            <p>Throughout 2026, the plural community has experienced the discontinuation of several applications and uncertainty surrounding the future of others.</p>
+            <p>For many plurals, these applications contain years of personal history, member profiles, relationships, journals and fronting records. Losing access to that information can be devastating.</p>
+            <p>We believe people should be able to retain and move their information regardless of what happens to the application they use, including PluralBridge.</p>
+        </section>
+
+        <section class="section shutdown-panel">
+            <h2 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 4h2"/></svg><span>Application shutdown and maintenance status</span></h2>
+            <p>As of December 31, 2026.</p>
+            <div class="shutdown-status-list">
+            <article class="shutdown-status">
+                <div class="shutdown-status-header">
+                    <div><h3>Simply Plural</h3><p class="shutdown-date">July 1, 2026</p></div>
+                    <span class="shutdown-badge shutdown-badge-closed">Discontinued</span>
+                </div>
+                <p>Servers permanently shut down. Previously saved exports and device backups remain important for data preservation.</p>
+                <p class="shutdown-sources"><a href="https://apparyllis.com/simply-plural-will-be-discontinued">Official shutdown announcement</a></p>
+            </article><article class="shutdown-status">
+                <div class="shutdown-status-header">
+                    <div><h3>Octocon</h3><p class="shutdown-date">October 1, 2026</p></div>
+                    <span class="shutdown-badge shutdown-badge-closed">Discontinued</span>
+                </div>
+                <p>Discontinuation followed its March shutdown announcement. The app was removed from the Apple App Store in October.</p>
+                <p class="shutdown-sources"><a href="https://pluralpedia.org/w/Octocon">Octocon on Pluralpedia</a> · <a href="https://chrome-stats.com/d/id6739808368">App Store listing history</a></p>
+                    <div class="shutdown-repositories">
+                        <svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg><div><p class="shutdown-repository-label">Open-source repositories</p>
+                        <ul><li><a href="https://github.com/OctoconDev/app">Mobile and web frontend</a></li><li><a href="https://github.com/OctoconDev/octocon">Backend API and Discord bot</a></li></ul>
+                        <p class="shutdown-source-note">MIT-licensed repositories, archived December 1, 2026.</p></div>
+                    </div>
+            </article><article class="shutdown-status">
+                <div class="shutdown-status-header">
+                    <div><h3>Plural Star</h3><p class="shutdown-date">December 9, 2026 (reported)</p></div>
+                    <span class="shutdown-badge shutdown-badge-uncertain">Maintenance uncertain</span>
+                </div>
+                <p>A reported announcement indicated that app-store maintenance would cease. Subsequent store updates appeared on December 17 and 18. The reported announcement remains unverified.</p>
+                <p class="shutdown-sources"><a href="https://play.google.com/store/apps/details?hl=en&amp;id=com.pluralspace.app">Google Play listing</a> · <a href="https://apps.apple.com/us/app/plural-star/id6763964266">Apple App Store listing</a></p>
+                    <div class="shutdown-repositories">
+                        <svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg><div><p class="shutdown-repository-label">Open-source repositories</p>
+                        <ul><li><a href="https://github.com/ByHanyou/Plural-Star">Mobile application</a></li><li><a href="https://github.com/ByHanyou/Plural-Star-Desktop">Desktop application</a></li></ul>
+                        <p class="shutdown-source-note">AGPL-3.0-licensed repositories.</p></div>
+                    </div>
+            </article><article class="shutdown-status">
+                <div class="shutdown-status-header">
+                    <div><h3>BerryTree</h3><p class="shutdown-date">December 26, 2026</p></div>
+                    <span class="shutdown-badge shutdown-badge-uncertain">Shutdown announced</span>
+                </div>
+                <p>A shutdown was announced with a limited remaining window for data exports. If you can still access BerryTree, prioritize exporting your information.</p>
+                <p class="shutdown-sources"><a href="https://www.reddit.com/r/SimplyPlural/comments/1ytpzmh/hello_i_dont_usually_interact_here_but_i_felt/">Community shutdown announcement</a></p>
+            </article>
             </div>
         </section>
 
-        <section class="section notice">
-            <h2>If you already exported, hold onto that file.</h2>
-            <p>
-                Keep your Simply Plural export private, backed up, and somewhere you control. Do not post it publicly, attach
-                it to support requests, send it through direct messages, or commit it to GitHub.
-            </p>
-            <p>
-                Please do not send us Simply Plural tokens, passwords, export files, screenshots, or private System data.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>What changed</h2>
-            <p>
-                The emergency export period has passed. PluralBridge is no longer centered on getting data out before the
-                shutdown window closes. The project is moving toward helping preserved data land somewhere safer and more
-                usable.
-            </p>
-            <p>
-                Export guidance remains available for reference, but the public focus is now the first browser-based
-                PluralBridge release.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>If you missed the export window</h2>
-            <p>
-                PluralBridge cannot promise recovery of data that was never exported. The project is focused on helping
-                preserved data move forward safely.
-            </p>
-            <p>
-                Watch the public site and project updates for new information. Avoid sending private account details,
-                screenshots, tokens, or System data through email, public threads, or direct messages.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>What PluralBridge is building next</h2>
+        <section class="section shutdown-panel">
+            <h2 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Preserve your data while you can</span></h2>
+            <p>If your application still provides an export or backup facility, use it while it remains available.</p>
             <ul>
-                <li>A first browser-based release that can run on Windows, Mac, Linux, phones, tablets, and anything else with a modern browser.</li>
-                <li>Sign-in and profile support.</li>
-                <li>Simply Plural import preview before anything is saved.</li>
-                <li>Member profiles users can view, add, and update.</li>
-                <li>A safer foundation for privacy, user ownership, and clear control over who can see and change System data.</li>
+                <li>Export all of your personal data, including history, notes, custom fields and related records where available.</li>
+                <li>Preserve images and avatars where the application supports it.</li>
+                <li>Keep backups in at least two secure locations.</li>
+                <li>Keep your records private and under your own control.</li>
             </ul>
+            <div class="shutdown-warning">
+                <h3 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.5"/></svg><span>For BerryTree users</span></h3>
+                <p>If you can still access BerryTree, export your data as soon as possible using:</p>
+                <p><strong>Settings → System backup → Export system to JSON</strong></p>
+            </div>
+            <div class="actions shutdown-actions"><a class="button shutdown-button" href="safety.html"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>Safety and privacy guidance</a></div>
         </section>
 
-        <section class="section">
-            <h2>What your export may contain</h2>
-            <p>
-                A Simply Plural export can contain sensitive System data even when the filename looks harmless. Treat it like
-                a private backup.
-            </p>
-            <ul>
-                <li>Member records and profile data.</li>
-                <li>Notes and text records where available.</li>
-                <li>Avatar images where available.</li>
-                <li>Fronting history and timestamps.</li>
-                <li>Custom fields, privacy buckets, groups, and related exported data.</li>
-            </ul>
+        <section class="section shutdown-panel">
+            <h2 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg><span>If you missed the export window</span></h2>
+            <p>Your information may still exist on your original device or in an existing device backup. We have confirmed that structured Simply Plural data could be recovered from a Samsung Galaxy S24+ after the shutdown, and investigations into other recovery paths continue.</p>
+            <div class="shutdown-warning">
+                <h3 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.5"/></svg><span>Preserve your original device</span></h3>
+                <p>Keep your existing installations and backups. Avoid uninstalling the application, clearing its data or resetting your device while you investigate recovery options.</p>
+            </div>
+            <p>Recovery possibilities vary by application, device and available backups. Successful recovery cannot be guaranteed.</p>
+            <div class="actions shutdown-actions"><a class="button shutdown-button primary" href="export-now.html"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg>Explore data recovery</a></div>
         </section>
 
-        <section class="section">
-            <h2>Privacy and project boundary</h2>
-            <p>
-                PluralBridge is being built around privacy and data ownership. Import should be reviewable, deliberate, and
-                under the System’s control.
-            </p>
-            <p>
-                PluralBridge is an independent project. It is not affiliated with Simply Plural, Apparyllis, or the Simply
-                Plural development team.
-            </p>
-            <p>
-                PluralBridge will be a free service at no cost to the plural community. Please do not send us money. 😂
-            </p>
+        <section class="section shutdown-panel">
+            <h2 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Working toward a more sustainable future</span></h2>
+            <p>We are collaborating across projects on openly documented data formats, synthetic test data and migration tools.</p>
+            <p>Our initial migration efforts include Simply Plural, PluralKit and PluralPort, with support for BerryTree also planned.</p>
+            <p>The available Octocon and Plural Star source repositories allow us to study their export implementations, develop accurate synthetic fixtures and validate future importers.</p>
+            <p>Our hope is that, through collaboration across projects, we can help make this the last time people have to worry about losing years of their personal history because an application shuts down.</p>
+            <div class="actions shutdown-actions"><a class="button shutdown-button primary" href="developer-workflow.html"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Help build PluralBridge</a><a class="button shutdown-button" href="https://github.com/needsofmany/PluralBridge"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-4 1.2-4-2-6-2m12 5v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3S17 3.4 14 5a13 13 0 0 0-6 0C5 3.4 3.7 3.7 3.7 3.7A4.4 4.4 0 0 0 3.6 7a4.7 4.7 0 0 0-1.3 3.3c0 4.7 2.8 5.5 5.5 6A3 3 0 0 0 7 18.6V22"/></svg>Explore our repository</a></div>
         </section>
 
-        <section class="section">
-            <h2>Useful links</h2>
-            <ul>
-                <li><a href="start-here.html">Start Here</a></li>
-                <li><a href="safety.html">Safety and privacy notes</a></li>
-                <li><a href="browser-app.html">See what PluralBridge is building</a></li>
-                <li><a href="developer-workflow.html">Help build PluralBridge</a></li>
-                <li><a href="export-now.html">Export guidance reference</a></li>
-                <li><a href="https://github.com/needsofmany/PluralBridge">PluralBridge GitHub repository</a></li>
-                <li><a href="https://pluralpedia.org/w/PluralBridge">PluralBridge on Pluralpedia</a></li>
-            </ul>
+        <section class="section shutdown-panel">
+            <h2 class="shutdown-heading"><svg class="shutdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Your data belongs to you</span></h2>
+            <p>PluralBridge is an independent, free and open-source project by Needs of the Many. Privacy, personal agency, data ownership and portability are the foundation of our work.</p>
+            <p>Keep private records, exports, backups and authentication information under your own control. Please do not send us tokens, passwords, export files, screenshots or private System data.</p>
+            <p>PluralBridge will be available at no cost to the plural community.</p>
         </section>
     </main>
 
