@@ -19,57 +19,12 @@
 
     <link rel="stylesheet" href="src/css/style.css">
     <link rel="stylesheet" href="src/css/browser-app.css">
+    <link rel="stylesheet" href="src/css/plural-map-models.css">
+    <script src="src/js/plural-map-models.js" defer></script>
     <link rel="canonical" href="https://thepluralbridge.org/browser-app.html">
 </head>
 <body class="building-page">
-    <header class="site-header">
-        <div class="header-inner">
-            <a class="brand" href="index.html">
-                <img class="brand-logo" src="assets/images/pluralbridge-nav-logo.png" alt="" aria-hidden="true">
-                <span class="brand-text">
-                    <span class="brand-title">PluralBridge</span>
-                    <span class="brand-subtitle">Needs of the Many</span>
-                </span>
-            </a>
-            <nav class="nav" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <a href="start-here.html">Start Here</a>
-                <a href="export-now.html">Data Recovery</a>
-                <details class="nav-menu">
-                    <summary>Guides</summary>
-                    <div class="nav-menu-panel">
-                        <a href="docs.html">Documentation Home</a>
-                        <a href="safety.html">Safety</a>
-                        <a href="developer-workflow.html">Help Build</a>
-                        <a href="simply-plural-shutdown.html">Shutdown Info</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary data-current="section">Projects</summary>
-                    <div class="nav-menu-panel">
-                        <a href="browser-app.html" aria-current="page">What PluralBridge Is Building</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>Community</summary>
-                    <div class="nav-menu-panel">
-                        <a href="https://github.com/needsofmany/PluralBridge/discussions">Discussions</a>
-                        <a href="https://pluralpedia.org/w/PluralBridge">Pluralpedia</a>
-                        <a href="https://mastodon.social/@needsofthemany">Mastodon</a>
-                        <a class="github-link" href="https://github.com/needsofmany/PluralBridge">GitHub</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>About</summary>
-                    <div class="nav-menu-panel">
-                        <a href="about.html">About PluralBridge</a>
-                        <a href="contact.html">Contact Us</a>
-                    </div>
-                </details>
-                <span class="nav-preview-disabled" aria-disabled="true" title="Preview coming after account setup, import review, and member profiles are ready">Preview</span>
-            </nav>
-        </div>
-    </header>
+    <header class="site-header"></header>
 
     <div class="privacy-banner is-collapsed" role="note">
         <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Preserved Simply Plural data is private System data. Keep exports and backups somewhere safe and under your own control. Please do not send us tokens, passwords, export files, screenshots, or private System data.</div>
@@ -184,12 +139,14 @@
         </div>
         <p>Systems, Groups and Places are collectively referred to as <strong>Anchors</strong>. Together with Members and their relationships, they provide the building blocks for describing your plural world.</p>
         <p>You can explore your Plural Map through a hierarchical tree navigator and a relationship graph, switching between perspectives as your understanding of your world evolves.</p>
-        <div class="actions building-actions"><a class="button building-button" href="start-here.html"><svg class="building-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Explore sample Plural Maps</a></div>
+        <div class="actions building-actions"><a class="button building-button" href="#plural-map-models"><svg class="building-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Explore sample Plural Maps</a></div>
     </section>
 
-    <section class="section building-panel">
+    <section class="section building-panel" id="plural-map-models">
         <h2 class="building-heading"><svg class="building-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 7v10c0-7 12-3 12-9"/></svg><span>Plural Map models</span></h2>
-        <span class="building-badge building-badge-planned">TBD</span>
+        <div data-plural-map-models>
+            <noscript>Enable JavaScript to view the 12 sample Plural Maps.</noscript>
+        </div>
     </section>
 
     <section class="section building-panel">

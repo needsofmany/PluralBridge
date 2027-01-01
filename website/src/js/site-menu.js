@@ -1,4 +1,4 @@
-
+/* Shared site header. The navigation and its behavior are defined here once. */
 (function () {
   function normalizePath(pathname) {
     if (!pathname || pathname === "/") {
@@ -120,25 +120,67 @@
     );
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function updateHeaderHeight(header) {
+    document.documentElement.style.setProperty(
+      "--site-header-height", Math.ceil(header.getBoundingClientRect().height) + "px"
+    );
+  }
+
+  function initializeHeader() {
     var header = document.querySelector(".site-header");
-    if (header) {
-      var path = normalizePath(window.location.pathname || "");
-      header.innerHTML = buildNavHtml(path);
+    if (!header) {
+      return;
     }
 
-    document.querySelectorAll(".nav-menu").forEach(function (menu) {
+    var path = normalizePath(window.location.pathname || "");
+    header.innerHTML = buildNavHtml(path);
+    var menus = header.querySelectorAll(".nav-menu");
+    menus.forEach(function (menu) {
       menu.addEventListener("toggle", function () {
         if (!menu.open) {
           return;
         }
-
-        document.querySelectorAll(".nav-menu[open]").forEach(function (otherMenu) {
+        menus.forEach(function (otherMenu) {
           if (otherMenu !== menu) {
             otherMenu.open = false;
           }
         });
       });
     });
-  });
+
+    function refreshHeight() {
+      updateHeaderHeight(header);
+    }
+    refreshHeight();
+    if (typeof ResizeObserver === "function") {
+      var observer = new ResizeObserver(refreshHeight);
+      observer.observe(header);
+    } else {
+      window.addEventListener("resize", refreshHeight);
+    }
+
+    // Direct links may have been positioned before the shared header rendered.
+    // Re-align a visible target once, after the desktop header has its height.
+    if (window.location.hash && window.matchMedia("(min-width: 761px)").matches) {
+      window.requestAnimationFrame(function () {
+        var targetId;
+        try {
+          targetId = decodeURIComponent(window.location.hash.slice(1));
+        } catch (error) {
+          return;
+        }
+        var target = document.getElementById(targetId);
+        if (target && target.getClientRects().length) {
+          refreshHeight();
+          target.scrollIntoView({ block: "start" });
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeHeader, { once: true });
+  } else {
+    initializeHeader();
+  }
 })();
