@@ -95,29 +95,6 @@
 .start-shot-trigger:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; border-radius: 8px; }
 .start-shot img { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 190px; border-radius: 8px; }
 .start-shot figcaption { width: 100%; margin-top: 8px; color: var(--text-soft); font-size: .88rem; line-height: 1.4; text-align: center; }
-.start-model { border-top: 1px solid var(--line-soft); }
-.start-model:last-child { border-bottom: 1px solid var(--line-soft); }
-.start-model summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; list-style: none; padding: 10px 4px; font-weight: 600; }
-.start-model summary::before { content: "+"; color: var(--accent); font-size: 1.15rem; width: 1em; flex: 0 0 1em; text-align: center; }
-.start-model[open] > summary::before { content: "−"; }
-.start-model summary:hover { background: var(--panel-soft); }
-.start-model-body { padding: 4px 8px 12px 28px; min-width: 0; }
-/* Canonical Plural Maps: compact, transparent graphical trees. */
-.start-map-tree { overflow-x: auto; padding: 4px 0 8px; color: inherit; font: inherit; }
-.start-map-tree ul { padding: 0; margin: 0; list-style: none; }
-.start-map-tree .start-map-root { width: max-content; min-width: 0; }
-.start-map-tree ul ul { padding-left: 23px; }
-.start-map-tree li { position: relative; margin: 0; padding: 0; }
-.start-map-tree ul ul > li::before { content: ""; position: absolute; left: -15px; top: 0; height: 100%; border-left: 1px solid currentColor; opacity: .35; }
-.start-map-tree ul ul > li::after { content: ""; position: absolute; left: -15px; top: 11px; width: 11px; border-top: 1px solid currentColor; opacity: .35; }
-.start-map-tree ul ul > li:last-child::before { height: 11px; }
-.start-map-node { display: inline-flex; align-items: center; gap: 7px; min-height: 23px; line-height: 1.4; white-space: nowrap; }
-.start-map-tree .start-map-icon { display: inline-block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.start-map-icon-system { color: #428cf5; }
-.start-map-icon-group { color: #25b77b; }
-.start-map-icon-place { color: #e8a13e; }
-.start-map-icon-member { color: #b47aeb; }
-.start-map-icon-account, .start-map-icon-note, .start-map-icon-history { color: #94a3b8; }
 .start-lightbox { box-sizing: border-box; max-width: 96vw; max-height: 96vh; background: #fff; color: #222; border: 0; border-radius: 8px; padding: 12px; }
 .start-lightbox::backdrop { background: rgba(0, 0, 0, .8); }
 .start-lightbox-close { display: block; margin: 0 0 8px auto; cursor: pointer; padding: 6px 12px; }
@@ -125,7 +102,6 @@
 @media (max-width: 760px) {
     .start-path-body { padding: 0 0 18px 10px; }
     .start-shots-pair { flex-direction: column; }
-    .start-model-body { padding-left: 4px; }
 }
 
 /* Moving from another application: use the homepage data-row proportions. */
