@@ -19,6 +19,8 @@
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/data-format-support.css">
+    <script src="src/js/data-format-support.js" defer></script>
     <link rel="stylesheet" href="src/css/synthetic-data-generator.css">
     <link rel="canonical" href="https://thepluralbridge.org/synthetic-data-generator.html">
 </head>
@@ -77,23 +79,7 @@
             <h2 class="synthetic-heading"><svg class="synthetic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6m-11 4-3 3 3 3m6-6 3 3-3 3"/></svg><span>Generating data across applications</span></h2>
             <p>Our long-term objective is to facilitate data portability across the plurality application ecosystem.</p>
             <p>The synthetic data generator provides a foundation for developing and validating importers and exporters against the data formats used by different applications.</p>
-            <div class="synthetic-table-wrap">
-                <table class="synthetic-format-table">
-                    <thead><tr><th scope="col">Application / Data Format</th><th scope="col">Synthetic Data Generation</th></tr></thead>
-                    <tbody>
-                        <tr><th scope="row">PluralBridge</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
-                        <tr><th scope="row">Simply Plural</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
-                        <tr><th scope="row">PluralKit</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
-                        <tr><th scope="row">PluralPort</th><td><span class="synthetic-badge synthetic-badge-implemented">Implemented</span></td></tr>
-                        <tr><th scope="row">BerryTree</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                        <tr><th scope="row">InteriPlural</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                        <tr><th scope="row">Ourcana</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                        <tr><th scope="row">Simply Plural internal database</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                        <tr><th scope="row">Octocon</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                        <tr><th scope="row">Plural Star</th><td><span class="synthetic-badge synthetic-badge-planned">Planned</span></td></tr>
-                    </tbody>
-                </table>
-            </div>
+            <div class="data-format-support" data-format-view="synthetic"></div>
             <p>Each format presents its own challenges, including differences in organizational structures, relationships, custom fields, fronting history, notes, avatars and privacy controls.</p>
             <p>Our goal is to preserve as much information as each destination format can accommodate and identify limitations where information cannot be represented.</p>
             <p>Support for recovered native database data is also part of our broader data preservation effort.</p>

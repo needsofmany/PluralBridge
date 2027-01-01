@@ -10,7 +10,7 @@
     letter-spacing: -0.02em;
 }
 .docs-home-page h1.docs-home-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
-.docs-home-page h2.docs-home-heading, .docs-home-page .docs-home-topic-title { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
+.docs-home-page .docs-home-topic-title { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
 .docs-home-page .docs-home-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
 .docs-home-page .docs-home-panel p, .docs-home-page .docs-home-topic-body p { margin: 0 0 12px; font-size: 1rem; line-height: 1.58; }
 .docs-home-page .docs-home-panel p:last-child { margin-bottom: 0; }
@@ -37,10 +37,12 @@
 .docs-home-page .docs-home-topic[open] > .docs-home-summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .docs-home-page .docs-home-topic-body { margin: 0 30px; padding: 16px 0 24px 36px; border-top: 1px solid var(--line-soft); min-width: 0; }
 .docs-home-page .docs-home-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.docs-home-page .docs-home-links a { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.docs-home-page .docs-home-links a, .docs-home-page .docs-home-pending { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.docs-home-page .docs-home-pending { flex-wrap: wrap; color: var(--text-muted); }
+.docs-home-page .docs-home-pending-status { font-size: .85rem; color: var(--text-muted); align-self: center; }
 .docs-home-page .docs-home-links .docs-home-icon { width: 18px; height: 18px; flex-basis: 18px; margin-top: 3px; }
-.docs-home-page .docs-home-actions { margin: 14px 0 0; gap: 10px; }
-.docs-home-page .docs-home-button { gap: 8px; font-size: .95rem; }
+.docs-home-page .docs-home-actions { margin: 14px 0 0; gap: 10px; flex-wrap: wrap; }
+.docs-home-page .docs-home-button { gap: 8px; font-size: .95rem; max-width: 100%; white-space: normal; text-align: left; }
 .docs-home-page .docs-home-button .docs-home-icon { width: 18px; height: 18px; flex-basis: 18px; }
 .docs-home-page a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 760px) {

@@ -3,100 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Schema Docs Overview — PluralBridge Documentation</title>
-  <meta name="description" content="Schema Docs Overview. PluralBridge documentation published by Needs of the Many.">
+  <title>Technical Documentation Overview — PluralBridge Documentation</title>
+  <meta name="description" content="Technical documentation for PluralBridge interoperability, data store architecture and mobile recovery.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/schema-overview.css">
 </head>
-<body>
+<body class="schema-overview-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="schema-docs-overview">Schema Docs Overview</h1>
-<p>This folder contains public schema references for PluralBridge import and recovery work.</p>
-<h2 id="how-to-use-this-folder">How to use this folder</h2>
+<main class="schema-overview-content" id="schema-docs-overview">
+<section class="section schema-overview-panel"><h1 id="technical-documentation-overview" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2ZM12 6v15"/></svg><span>Technical Documentation Overview</span></h1>
+<p>Technical resources for developers working with PluralBridge, application interoperability, data migration and data recovery.</p>
+<p>Our public specifications and observed data structures provide a common reference for contributors developing importers, exporters, recovery tools and data store implementations.</p>
+</section>
+<section class="section schema-overview-panel" id="how-to-use-this-folder"><h2 id="using-our-technical-references" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Using our technical references</span></h2>
 <ul>
-<li>Treat these files as observed source-shape references, not product requirements.
+<li>Treat observed data structures as references for understanding source applications.
 </li>
-<li>Prefer official Simply Plural export shape first.
+<li>Prefer officially documented export formats where available.
 </li>
-<li>Use Samsung Smart Switch <code>simply.db</code> docs as a recovery/discovery fallback.
+<li>Use recovered application data structures when standard exports are unavailable.
 </li>
-<li>Do not commit personal backup data, tokens, signed URLs, or member-identifying samples.
+<li>Distinguish published specifications, inferred schemas and working implementation snapshots.
 </li>
 </ul>
-<h2 id="file-by-file-guide">File-by-file guide</h2>
-<table><thead><tr>
-<th>File</th>
-<th>Purpose</th>
-</tr></thead><tbody>
-<tr>
-<td><code>simply-plural-export-format.md</code></td>
-<td>Human-readable reference for official Simply Plural export JSON shape.</td>
-</tr>
-<tr>
-<td><code>simply_plural_last_export.inferred.schema.json</code></td>
-<td>Machine-readable inferred JSON schema generated from <code>simply-plural-export-format.md</code>.</td>
-</tr>
-<tr>
-<td><code>simply-plural-export-format-updated-from-pluralkit.md</code></td>
-<td>Extended/updated observed export-shape notes for known gaps.</td>
-</tr>
-<tr>
-<td><code>samsung-smart-switch-simply-db-format.md</code></td>
-<td>Human-readable reference for observed JSON recovered from Samsung Smart Switch <code>simply.db</code>.</td>
-</tr>
-<tr>
-<td><code>samsung_smart_switch_simply_db.inferred.schema.json</code></td>
-<td>Machine-readable inferred JSON schema generated from <code>samsung-smart-switch-simply-db-format.md</code>.</td>
-</tr>
-<tr>
-<td><code>samsung-smart-switch-backup-layout.md</code></td>
-<td>Generalized Smart Switch backup folder/layout reference for recovery planning.</td>
-</tr>
-<tr>
-<td><code>samsung-smart-switch-photo-info-format.md</code></td>
-<td>Observed <code>PHOTO_INFO</code> shape reference for media metadata correlation.</td>
-</tr>
-<tr>
-<td><code>samsung-smart-switch-sp-recovery.md</code></td>
-<td>Generalized recovery workflow notes linking backup artifacts to import planning.</td>
-</tr>
-<tr>
-<td><code>pluralbridge-db-schema-format.md</code></td>
-<td>Human-readable reference for current PluralBridge working SQL schema.</td>
-</tr>
-<tr>
-<td><code>script.sql</code></td>
-<td>SQL schema script snapshot used as provenance for <code>pluralbridge-db-schema-format.md</code>.</td>
-</tr>
-<tr>
-<td><code>PluralBridge-DB-Schema.png</code></td>
-<td>Visual ERD-style diagram of the working database schema.</td>
-</tr>
-</tbody></table>
-<h2 id="suggested-read-order-for-outside-developers">Suggested read order for outside developers</h2>
-<ol>
-<li><code>simply-plural-export-format.md</code></li>
-<li><code>simply_plural_last_export.inferred.schema.json</code></li>
-<li><code>pluralbridge-db-schema-format.md</code></li>
-<li><code>script.sql</code></li>
-<li>Recovery-specific <code>samsung-*</code> docs only when working fallback recovery/import paths</li>
-</ol>
-<h2 id="provenance-note">Provenance note</h2>
-<p>Generated files in this folder are derived from checked-in markdown schema references so external contributors can validate assumptions without private repo access.</p>
-  </article>
+<aside class="schema-overview-privacy" role="note"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6ZM12 8v5m0 3h.01"/></svg><div>
+<p><strong>Privacy reminder:</strong> Never commit personal backups, authentication tokens, signed URLs or member-identifying sample data to a public repository.</p>
+</div></aside>
+</section>
+<section class="section schema-overview-panel" id="file-by-file-guide"><h2 id="application-export-formats-json" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3H7c-2 0-2 2-2 4v3c0 1-1 2-3 2 2 0 3 1 3 2v3c0 2 0 4 2 4h2m6-18h2c2 0 2 2 2 4v3c0 1 1 2 3 2-2 0-3 1-3 2v3c0 2 0 4-2 4h-2"/></svg><span>Application Export Formats (JSON)</span></h2>
+<p>References for understanding application export structures and developing compatible import and export functionality.</p>
+
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><div><h3><a href="simply-plural-export-format.html">Simply Plural export format</a></h3>
+<p>Documented observations of the standard Simply Plural JSON export.</p>
+<div class="actions schema-overview-actions"><a class="button" href="simply_plural_last_export.inferred.schema.json" download><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download inferred JSON schema</span></a></div>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><div><h3><a href="simply-plural-export-format-updated-from-pluralkit.html">Updated Simply Plural export format notes</a></h3>
+<p>Supplementary observations addressing gaps in the original format reference.</p>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><div><h3><a href="samsung-smart-switch-simply-db-format.html">Simply Plural internal simply.db JSON format</a></h3>
+<p>Observed internal data structures recovered from Android devices using Samsung Smart Switch.</p>
+<div class="actions schema-overview-actions"><a class="button" href="samsung_smart_switch_simply_db.inferred.schema.json" download><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download inferred JSON schema</span></a></div>
+</div></div></section>
+<section class="section schema-overview-panel"><h2 id="pluralbridge-data-store" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>PluralBridge Data Store</span></h2>
+<p>Technical references describing the structures and relationships within the PluralBridge data store.</p>
+
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><div><h3><a href="pluralbridge-db-schema-format.html">SQL Server schema reference</a></h3>
+<p>Documentation describing the working SQL Server implementation.</p>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><div><h3><a href="diagram-viewer.html?v=3">Data store relationship diagram</a></h3>
+<p>Visual representation of stored objects and their relationships.</p>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><div><h3>SQL Server schema snapshot</h3>
+<p>SQL script providing the source for the documented schema reference.</p>
+<div class="actions schema-overview-actions"><a class="button" href="script.sql" download><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download SQL script</span></a></div>
+
+</div></div></section>
+<section class="section schema-overview-panel"><h2 id="mobile-data-recovery-forensics" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Mobile Data Recovery &amp; Forensics</span></h2>
+<p>Technical observations supporting the extraction, identification and interpretation of data recovered from mobile devices.</p>
+
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><div><h3><a href="samsung-smart-switch-backup-layout.html">Samsung Smart Switch backup layout</a></h3>
+<p>Documented backup directory structures and application artifacts.</p>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-4 5 5"/></svg><div><h3><a href="samsung-smart-switch-photo-info-format.html">Samsung Smart Switch PHOTO_INFO format</a></h3>
+<p>Observed media metadata structures used to correlate recovered images and other assets.</p>
+</div></div>
+<div class="schema-overview-reference"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg><div><h3><a href="samsung-smart-switch-sp-recovery.html">Simply Plural recovery notes</a></h3>
+<p>Technical findings connecting recovered backup artifacts to data migration and import planning.</p>
+</div></div></section>
+<section class="section schema-overview-panel" id="suggested-read-order-for-outside-developers"><h2 id="where-to-begin" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h8a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h8"/></svg><span>Where to begin</span></h2>
+
+<div class="schema-overview-reading"><h3>Import and export developers</h3>
+<p>Begin with the relevant application's JSON format specification and any available inferred schemas.</p>
+</div>
+<div class="schema-overview-reading"><h3>Data store developers</h3>
+<p>Review the PluralBridge schema reference, relationship diagram and corresponding SQL snapshot.</p>
+</div>
+<div class="schema-overview-reading"><h3>Data recovery developers</h3>
+<p>Review the mobile recovery documentation and recovered application data structures relevant to your work.</p>
+</div></section>
+<section class="section schema-overview-panel" id="provenance-note"><h2 id="documentation-provenance" class="schema-overview-heading"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 7v10c0-7 12-3 12-9"/></svg><span>Documentation provenance</span></h2>
+<p>Our technical documentation is maintained in our public source repository. Generated schemas and published documentation are derived from version-controlled source material, allowing contributors to examine assumptions, validate observations and propose corrections.</p></section>
+  <div class="actions schema-overview-return"><a class="button" href="/docs.html"><svg class="schema-overview-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Return to Documentation Home</span></a></div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>PluralBridge is an independent project by Needs of the Many.</p>
+    <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+  </div>
+</footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

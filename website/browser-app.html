@@ -18,6 +18,8 @@
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/data-format-support.css">
+    <script src="src/js/data-format-support.js" defer></script>
     <link rel="stylesheet" href="src/css/browser-app.css">
     <link rel="stylesheet" href="src/css/plural-map-models.css">
     <script src="src/js/plural-map-models.js" defer></script>
@@ -164,10 +166,9 @@
     <section class="section building-panel">
         <h2 class="building-heading"><svg class="building-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg><span>Data migration and interoperability</span></h2>
         <p>Your existing information should be able to move with you as applications change, evolve or cease operation.</p>
-        <div class="building-format-groups">
-            <div class="building-format-group"><h3>Initial import formats</h3><ul><li>Simply Plural</li><li>PluralKit</li><li>PluralPort</li></ul></div>
-            <div class="building-format-group"><h3>Additional interoperability work</h3><ul><li>BerryTree</li><li>InteriPlural</li><li>Ourcana</li><li>Simply Plural internal database</li><li>Octocon</li><li>Plural Star</li></ul></div>
-        </div>
+        <p>Our planned import and export support is outlined below. The initial release targets identify the first importers we intend to deliver.</p>
+        <div class="data-format-support" data-format-view="migration"></div>
+        <p>We intend to support a documented, open PluralBridge JSON export. The scope of additional export destinations remains to be determined.</p>
         <p>Our import workflow is designed to allow you to review your information before bringing it into your Plural Map, preserving as much of your existing structure and history as possible.</p>
         <p>We are also collaborating with other developers on synthetic data generation and documented data formats to improve interoperability across plural applications.</p>
     </section>

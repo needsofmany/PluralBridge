@@ -53,15 +53,13 @@
 .building-page .building-status-table tbody th { font-weight: 500; color: var(--text-muted); }
 .building-page .building-status-table thead th:last-child, .building-page .building-status-table td:last-child { text-align: right; width: 1%; white-space: nowrap; }
 .building-page .building-status-table tbody tr:last-child > * { border-bottom: 0; }
-.building-page .building-objects, .building-page .building-format-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
-.building-page .building-object, .building-page .building-format-group { border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; min-width: 0; }
+.building-page .building-objects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
+.building-page .building-object { border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; min-width: 0; }
 .building-page .building-object h3.building-heading { gap: 8px; margin-bottom: 8px; }
 .building-page .building-object h3 .building-icon { width: 20px; height: 20px; flex-basis: 20px; }
 .building-page .building-object-users .building-icon { color: #c4b5fd; }
 .building-page .building-object-place .building-icon { color: #86d9af; }
 .building-page .building-object-user .building-icon { color: #f0ca77; }
-.building-page .building-format-group ul { margin: 0; padding-left: 20px; }
-.building-page .building-format-group li + li { margin-top: 4px; }
 .building-page .building-privacy-list { border: 1px solid var(--line-soft); border-radius: 14px; margin: 14px 0; }
 .building-page .building-privacy-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
 .building-page .building-privacy-item + .building-privacy-item { border-top: 1px solid var(--line-soft); }
@@ -77,7 +75,7 @@
 @media (max-width: 540px) {
     .building-page .building-platforms { grid-template-columns: 1fr; }
     .building-page .building-platform { grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; }
-    .building-page .building-objects, .building-page .building-format-groups { grid-template-columns: 1fr; }
+    .building-page .building-objects { grid-template-columns: 1fr; }
     .building-page .building-status-table { font-size: .88rem; }
     .building-page .building-status-table th, .building-page .building-status-table td { padding: 8px; }
     .building-page .building-badge { font-size: .76rem; padding: 3px 7px; }

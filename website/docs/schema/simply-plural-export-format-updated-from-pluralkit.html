@@ -3,26 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Simply Plural Export JSON Format (Observed) — PluralBridge Documentation</title>
-  <meta name="description" content="Simply Plural Export JSON Format (Observed). PluralBridge documentation published by Needs of the Many.">
+  <title>Simply Plural Export JSON Format (Observed) — Supplementary Notes — PluralBridge Documentation</title>
+  <meta name="description" content="Simply Plural Export JSON Format (Observed) — Supplementary Notes. PluralBridge documentation published by Needs of the Many.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/schema-reference.css">
 </head>
-<body>
+<body class="schema-reference-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="simply-plural-export-json-format-observed">Simply Plural Export JSON Format (Observed)</h1>
-<h2 id="scope">Scope</h2>
+<main class="schema-reference-content">
+<section class="section schema-reference-panel"><h1 id="simply-plural-export-json-format-observed" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Simply Plural Export JSON Format (Observed)</span></h1>
+<p class="schema-reference-subtitle">Supplementary source-derived format notes</p></section>
+<section class="section schema-reference-panel"><h2 id="scope" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Scope</span></h2>
 <p>This documents the <strong>official Simply Plural export JSON</strong> shape as observed from the inferred schema source:</p>
-<ul>
-<li><code>simply_plural_last_export.inferred.schema.json</code>
-</li>
-</ul>
+<div class="actions schema-reference-download"><a class="button" href="simply_plural_last_export.inferred.schema.json" download><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download inferred JSON schema</span></a></div><p class="schema-reference-filename"><code>simply_plural_last_export.inferred.schema.json</code></p>
 <p>It also adds source-derived fills from the public <code>ApparyllisOrg/SimplyPluralApi</code> repository where the observed export contained empty arrays.</p>
 <p>This is a source-shape reference for import planning, not a PluralBridge ontology.</p>
-<h2 id="record-tree-key">Record Tree Key</h2>
+</section>
+<section class="section schema-reference-panel"><h2 id="record-tree-key" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span>Record Tree Key</span></h2>
 <ul>
 <li>🟢 <strong>Documented record type</strong>: item shape is documented in this file with a 3-column table.
 </li>
@@ -33,8 +30,11 @@
 <li>🔴 <strong>Unknown item shape</strong>: collection exists but item fields were not available from observed sample data.
 </li>
 </ul>
-<h2 id="record-tree">Record Tree</h2>
-<pre><code class="language-text">Export (object)
+</section>
+<details class="section schema-reference-panel schema-reference-tree-panel" id="record-tree">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span class="schema-reference-tree-title">Record Tree</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<pre class="schema-reference-tree"><code>Export (object)
 ├─ 🟢 automatedReminders[] -&gt; automatedRemindersItem
 ├─ 🟢 avatarExports[] -&gt; avatarExportsItem
 ├─ 🟢 boardMessages[] -&gt; boardMessagesItem
@@ -108,12 +108,17 @@
 │  └─ 🟠 frame (object)
 ├─ 🟡 verifiedKeys[] -&gt; verifiedKeysItem (confirmation-key cache; no uid in public code path)
 └─ 🔴 views[] (unknown item shape)</code></pre>
-<h2 id="record-types">Record Types</h2>
-<h3 id="avatarexportsitem">[🟢] avatarExportsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</div>
+</details>
+<section class="section schema-reference-panel"><h2 id="record-types" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Record Types</span></h2>
+
+<details class="schema-reference-record" id="avatarexportsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>avatarExportsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -145,12 +150,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="boardmessagesitem">[🟢] boardMessagesItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="boardmessagesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>boardMessagesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -202,13 +211,17 @@
 <td>string</td>
 <td>Source target identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="automatedremindersitem">[🟢] automatedRemindersItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="automatedremindersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>automatedRemindersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public API validator and event scheduler. Added documents also receive <code>_id</code>, <code>uid</code>, and <code>lastOperationTime</code> from the generic document helper.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -250,12 +263,16 @@
 <td>number</td>
 <td>Selected trigger type: member front, custom front, or any front according to backend comments.</td>
 </tr>
-</tbody></table>
-<h3 id="channelcategoriesitem">[🟢] channelCategoriesItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="channelcategoriesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>channelCategoriesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -264,7 +281,7 @@
 </tr>
 <tr>
 <td><code>channels</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Channel identifiers in this category.</td>
 </tr>
 <tr>
@@ -287,12 +304,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="channelsitem">[🟢] channelsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="channelsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>channelsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -319,12 +340,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="chatmessagesitem">[🟢] chatMessagesItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="chatmessagesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>chatMessagesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -366,13 +391,17 @@
 <td>integer</td>
 <td>Written-at timestamp/value.</td>
 </tr>
-</tbody></table>
-<h3 id="commentsitem">[🟢] commentsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="commentsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>commentsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public API validator and migration <code>update150</code>. Current comments attach only to <code>frontHistory</code>.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -414,12 +443,16 @@
 <td>string</td>
 <td>Comment target collection; current code accepts <code>frontHistory</code>.</td>
 </tr>
-</tbody></table>
-<h3 id="customfieldsitem">[🟢] customFieldsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="customfieldsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>customFieldsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -428,7 +461,7 @@
 </tr>
 <tr>
 <td><code>buckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Linked privacy bucket identifiers.</td>
 </tr>
 <tr>
@@ -461,12 +494,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="dataexportsitem">[🟢] dataExportsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="dataexportsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>dataExportsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -498,13 +535,17 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="eventsitem">[🟡] eventsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="eventsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>eventsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from event logging code. The export function queries every collection using <code>{ uid }</code>; event rows created by the public code do not include <code>uid</code>, so this collection normally exports as an empty array even when the database contains global metrics.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -526,12 +567,16 @@
 <td>integer</td>
 <td>Incrementing event count.</td>
 </tr>
-</tbody></table>
-<h3 id="friendsitem">[🟢] friendsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="friendsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>friendsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -540,7 +585,7 @@
 </tr>
 <tr>
 <td><code>buckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Linked privacy bucket identifiers.</td>
 </tr>
 <tr>
@@ -598,12 +643,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="fronthistoryitem">[🟢] frontHistoryItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="fronthistoryitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>frontHistoryItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -650,13 +699,17 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="frontersitem">[🟡] frontersItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="frontersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>frontersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Legacy collection shape inferred from migration <code>update150</code>. The migration copies these entries into <code>frontHistory</code> as live front records, using the legacy <code>_id</code> as the member/custom-front id.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -673,12 +726,16 @@
 <td>integer</td>
 <td>Live front start timestamp/value.</td>
 </tr>
-</tbody></table>
-<h3 id="frontstatusesitem">[🟢] frontStatusesItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="frontstatusesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>frontStatusesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -750,13 +807,17 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="messagesitem">[🟡] messagesItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="messagesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>messagesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public message endpoint. These are global/app messages read through <code>serverData.lastReadMessage</code>, not user chat messages. The public code queries active messages by <code>start</code>/<code>end</code> without <code>uid</code>, so this collection normally exports empty under the exporter's <code>{ uid }</code> filter.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -788,13 +849,17 @@
 <td>integer</td>
 <td>End timestamp/value for message visibility.</td>
 </tr>
-</tbody></table>
-<h3 id="notificationsitem">[🟡] notificationsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="notificationsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>notificationsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the notification scheduler. These are addressed to notification tokens rather than stored under the recipient <code>uid</code>, so normal user export is expected to produce an empty array. Treat <code>token</code> as sensitive.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -826,13 +891,17 @@
 <td>string/date</td>
 <td>Expiration time for the queued notification.</td>
 </tr>
-</tbody></table>
-<h3 id="pendingfriendrequestsitem">[🟡] pendingFriendRequestsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="pendingfriendrequestsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>pendingFriendRequestsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from friend request code. Pending requests are stored with <code>sender</code> and <code>receiver</code>, not <code>uid</code>; the exporter's <code>{ uid }</code> filter likely omits them even when a user has pending requests.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -874,13 +943,17 @@
 <td>string</td>
 <td>Request message; current code forces this to empty during request creation.</td>
 </tr>
-</tbody></table>
-<h3 id="pollsitem">[🟢] pollsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="pollsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>pollsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public poll validators plus migration <code>update150</code>. Current polls use <code>votes[]</code>; older records may contain <code>yes</code>, <code>no</code>, <code>abstain</code>, <code>veto</code>, or object-shaped <code>votes</code> before migration.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -934,12 +1007,12 @@
 </tr>
 <tr>
 <td><code>options</code></td>
-<td>array\&lt;object&gt;</td>
+<td>array&lt;object&gt;</td>
 <td>Custom poll options; present when <code>custom</code> is true. Each item has <code>name</code> and <code>color</code>.</td>
 </tr>
 <tr>
 <td><code>votes</code></td>
-<td>array\&lt;object&gt;</td>
+<td>array&lt;object&gt;</td>
 <td>Current vote list. Each item has <code>id</code>, <code>vote</code>, and <code>comment</code>.</td>
 </tr>
 <tr>
@@ -962,12 +1035,16 @@
 <td>array</td>
 <td>Legacy veto-vote list, migrated into <code>votes</code>.</td>
 </tr>
-</tbody></table>
-<h3 id="groupsitem">[🟢] groupsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="groupsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>groupsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1001,7 +1078,7 @@
 </tr>
 <tr>
 <td><code>members</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Member identifiers linked to group.</td>
 </tr>
 <tr>
@@ -1024,12 +1101,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="membersitem">[🟢] membersItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="membersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>membersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1058,7 +1139,7 @@
 </tr>
 <tr>
 <td><code>buckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Linked privacy bucket identifiers.</td>
 </tr>
 <tr>
@@ -1131,12 +1212,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="notesitem">[🟢] notesItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="notesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>notesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1183,12 +1268,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="privacybucketsitem">[🟢] privacyBucketsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="privacybucketsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>privacyBucketsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1230,12 +1319,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="privateitem">[🟢] privateItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="privateitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>privateItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1254,7 +1347,7 @@
 </tr>
 <tr>
 <td><code>categories</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Source category list.</td>
 </tr>
 <tr>
@@ -1309,12 +1402,12 @@
 </tr>
 <tr>
 <td><code>notificationHistory</code></td>
-<td>array\&lt;object&gt;</td>
+<td>array&lt;object&gt;</td>
 <td>Notification history entries.</td>
 </tr>
 <tr>
 <td><code>notificationToken</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Notification token values (sensitive).</td>
 </tr>
 <tr>
@@ -1332,12 +1425,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="privatefrontitem">[🟢] privateFrontItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="privatefrontitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>privateFrontItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1376,7 +1473,7 @@
 </tr>
 <tr>
 <td><code>fronters</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Fronter identifiers.</td>
 </tr>
 <tr>
@@ -1389,13 +1486,17 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="queuedeventsitem">[🟢] queuedEventsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="queuedeventsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>queuedEventsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public event scheduler. This collection stores scheduled internal work, including repeat reminders, automated reminders, and front-change notifications.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1427,13 +1528,17 @@
 <td>string</td>
 <td>Repeat-reminder notification body copied into scheduled repeat events.</td>
 </tr>
-</tbody></table>
-<h3 id="repeatedremindersitem">[🟢] repeatedRemindersItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="repeatedremindersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>repeatedRemindersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from the public repeated-reminder validator and scheduler.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1500,12 +1605,16 @@
 <td>number</td>
 <td>Start day.</td>
 </tr>
-</tbody></table>
-<h3 id="reportsitem">[🟢] reportsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="reportsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>reportsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1532,12 +1641,16 @@
 <td>object</td>
 <td>Report generation settings object.</td>
 </tr>
-</tbody></table>
-<h3 id="securitylogsitem">[🟢] securityLogsItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="securitylogsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>securityLogsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1564,12 +1677,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="serverdataitem">[🟢] serverDataItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="serverdataitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>serverDataItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1591,12 +1708,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="sharedfrontitem">[🟢] sharedFrontItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="sharedfrontitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>sharedFrontItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1643,13 +1764,17 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="socketnotificationsitem">[🟢] socketNotificationsItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="socketnotificationsitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>socketNotificationsItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from websocket notification code. These records are short-lived server delivery artifacts; the collection has a TTL index on <code>t</code> with a 100-second expiration.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1676,13 +1801,17 @@
 <td>string/date</td>
 <td>Insertion timestamp used by the TTL index.</td>
 </tr>
-</tbody></table>
-<h3 id="subscribersitem">[🟡] subscribersItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="subscribersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>subscribersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from Stripe subscription code. Treat Stripe identifiers and subscription state as sensitive operational data.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1719,12 +1848,16 @@
 <td>boolean</td>
 <td>Whether cancellation at period end is active.</td>
 </tr>
-</tbody></table>
-<h3 id="tokensitem">[🟢] tokensItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="tokensitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>tokensItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1746,12 +1879,16 @@
 <td>string</td>
 <td>Source user/system identifier.</td>
 </tr>
-</tbody></table>
-<h3 id="usageitem">[🟢] usageItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="usageitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>usageItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1773,13 +1910,17 @@
 <td>integer fields</td>
 <td>Dynamic map of endpoint label to usage count.</td>
 </tr>
-</tbody></table>
-<h3 id="undeliveredmessagesitem">[🟢] undeliveredMessagesItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="undeliveredmessagesitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>undeliveredMessagesItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from chat delivery failure handling. These records preserve failed chat-message writes when the target channel, writer member, or reply target cannot be resolved.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1826,12 +1967,16 @@
 <td>string</td>
 <td>Failure reason, observed in code as <code>channel not found</code>, <code>Member not found</code>, or <code>Reply-to not found</code>.</td>
 </tr>
-</tbody></table>
-<h3 id="usersitem">[🟢] usersItem</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="usersitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Documented record">🟢</span><span>usersItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1888,13 +2033,17 @@
 <td>string</td>
 <td>Source username.</td>
 </tr>
-</tbody></table>
-<h3 id="verifiedkeysitem">[🟡] verifiedKeysItem</h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="verifiedkeysitem">
+<summary><span class="schema-reference-summary-label"><span class="schema-reference-record-status" role="img" aria-label="Variant or special case">🟡</span><span>verifiedKeysItem</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Source-derived from email confirmation code. Inserted records contain only <code>key</code>; no <code>uid</code> is stored in the public code path, so these should normally be absent from a user export filtered by <code>{ uid }</code>.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>_id</code></td>
@@ -1906,9 +2055,14 @@
 <td>string</td>
 <td>Email-verification key already consumed.</td>
 </tr>
-</tbody></table>
-<h2 id="source-derived-nested-shapes">Source-Derived Nested Shapes</h2>
-<h3 id="private-defaultprivacysettings-and-private-defaultprivacy"><code>private[].defaultPrivacySettings</code> and <code>private[].defaultPrivacy</code></h3>
+</tbody></table></div>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="source-derived-nested-shapes" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Source-Derived Nested Shapes</span></h2>
+
+<details class="schema-reference-record" id="private-defaultprivacysettings-and-private-defaultprivacy">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span><code>private[].defaultPrivacySettings</code> and <code>private[].defaultPrivacy</code></span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>The public source contains both names:</p>
 <ul>
 <li><code>defaultPrivacySettings</code> is written by migration <code>update300</code>.
@@ -1917,38 +2071,42 @@
 </li>
 </ul>
 <p>Both names have the same practical shape:</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>members</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Default privacy bucket identifiers for new members.</td>
 </tr>
 <tr>
 <td><code>groups</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Default privacy bucket identifiers for new groups.</td>
 </tr>
 <tr>
 <td><code>customFronts</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Default privacy bucket identifiers for new custom fronts/front statuses.</td>
 </tr>
 <tr>
 <td><code>customFields</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Default privacy bucket identifiers for new custom fields.</td>
 </tr>
-</tbody></table>
-<h3 id="reports-usedsettings"><code>reports[].usedSettings</code></h3>
+</tbody></table></div>
+</div>
+</details>
+<details class="schema-reference-record" id="reports-usedsettings">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span><code>reports[].usedSettings</code></span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>The report request schemas exist in both v1 and v2. The observed export shape appears to match the v2 bucket-based report schema, with legacy <code>privacyLevel</code> values still possible from v1-era records.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-fields"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>sendTo</code></td>
@@ -1957,7 +2115,7 @@
 </tr>
 <tr>
 <td><code>cc</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>CC email addresses.</td>
 </tr>
 <tr>
@@ -1972,7 +2130,7 @@
 </tr>
 <tr>
 <td><code>members.buckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Privacy bucket identifiers used to select members.</td>
 </tr>
 <tr>
@@ -1987,7 +2145,7 @@
 </tr>
 <tr>
 <td><code>customFronts.buckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Privacy bucket identifiers used to select custom fronts.</td>
 </tr>
 <tr>
@@ -2027,12 +2185,12 @@
 </tr>
 <tr>
 <td><code>frontHistory.memberBuckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Privacy bucket identifiers for member front-history selection.</td>
 </tr>
 <tr>
 <td><code>frontHistory.customFrontBuckets</code></td>
-<td>array\&lt;string&gt;</td>
+<td>array&lt;string&gt;</td>
 <td>Privacy bucket identifiers for custom-front history selection.</td>
 </tr>
 <tr>
@@ -2040,12 +2198,14 @@
 <td>number</td>
 <td>Legacy v1 report privacy selector.</td>
 </tr>
-</tbody></table>
-<h2 id="remaining-unresolved-collections">Remaining Unresolved Collections</h2>
+</tbody></table></div>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="remaining-unresolved-collections" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 5.6 1.5c-.8 1.4-2.7 1.8-2.7 3.5m0 3h.01"/></svg><span>Remaining Unresolved Collections</span></h2>
 <p>The public backend source did not expose a reliable stored shape for these top-level collections:</p>
-<table><thead><tr>
-<th>Collection</th>
-<th>Current status</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table schema-reference-table-status"><thead><tr>
+<th scope="col">Collection</th>
+<th scope="col">Current status</th>
 </tr></thead><tbody>
 <tr>
 <td><code>cancelFeedback</code></td>
@@ -2071,8 +2231,9 @@
 <td><code>views</code></td>
 <td>No public collection usage found. Do not conflate with current <code>filters</code>, which has a separate API and collection name.</td>
 </tr>
-</tbody></table>
-<h2 id="notes">Notes</h2>
+</tbody></table></div>
+</section>
+<section class="section schema-reference-panel"><h2 id="notes" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5"/></svg><span>Notes</span></h2>
 <ul>
 <li>Some top-level collections still have unresolved item shape after checking observed data and public backend source; they are intentionally listed in the tree.
 </li>
@@ -2084,18 +2245,16 @@
 </li>
 <li>Chat messages are decrypted during export. The exported <code>chatMessages[].message</code> is plaintext when <code>iv</code> and encrypted message text are present in storage.
 </li>
-</ul>
-  </article>
+</ul></section>
+  <div class="actions schema-reference-return">
+    <a class="button" href="README.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Technical Documentation Overview</span></a>
+    <a class="button" href="/docs.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

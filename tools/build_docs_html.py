@@ -1,8 +1,11 @@
 from pathlib import Path
+from dataclasses import dataclass
+from typing import Callable
 import html
 import re
 import shutil
 from recovery_guide_layout import render_recovery_guide
+from preservation_guide_layout import render_preservation_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 WEBSITE = ROOT / "website"
@@ -10,6 +13,31 @@ DOCS = WEBSITE / "docs"
 DOCS_SOURCE = ROOT / "docs"
 
 NAV = """<header class="site-header"></header>"""
+
+@dataclass(frozen=True)
+class DocumentLayout:
+    article_class: str
+    body_class: str
+    stylesheet: str
+    render: Callable[[str], tuple[str, str]]
+    script: str = ""
+
+
+DOCUMENT_LAYOUTS = {
+    "recovery/SP data extraction instructions.html": DocumentLayout(
+        article_class="recovery-guide",
+        body_class="recovery-guide-page",
+        stylesheet="/docs/recovery/recovery-guide.css",
+        script="/docs/recovery/recovery-guide.js",
+        render=lambda body: (render_recovery_guide(body), ""),
+    ),
+    "start-here/simply-plural-shutdown.html": DocumentLayout(
+        article_class="preservation-guide",
+        body_class="preservation-guide-page",
+        stylesheet="/src/css/preservation-guide.css",
+        render=render_preservation_guide,
+    ),
+}
 
 def slugify(text):
     text = text.lower()
@@ -259,14 +287,35 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path == DOCS / "schema" / "pluralbridge-db-schema-format.html":
+        from sql_schema_layout import render_sql_schema
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_sql_schema(title, body), encoding="utf-8")
+        return
+    from schema_reference_layout import REFERENCE_FILES, render_schema_reference
+    if html_path.parent == DOCS / "schema" and html_path.name in REFERENCE_FILES:
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_schema_reference(title, body, html_path.name), encoding="utf-8")
+        return
+    if html_path == DOCS / "schema" / "README.html":
+        from schema_overview_layout import render_schema_overview
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_schema_overview(title, body), encoding="utf-8")
+        return
     html_path.parent.mkdir(parents=True, exist_ok=True)
-    is_recovery_guide = html_path == DOCS / "recovery" / "SP data extraction instructions.html"
-    guide_stylesheet = '<link rel="stylesheet" href="/docs/recovery/recovery-guide.css">\n' if is_recovery_guide else ""
-    guide_script = '<script src="/docs/recovery/recovery-guide.js"></script>\n' if is_recovery_guide else ""
-    body_attributes = ' class="recovery-guide-page"' if is_recovery_guide else ""
-    article_class = "recovery-guide" if is_recovery_guide else "card doc-page"
-    if is_recovery_guide:
-        body = render_recovery_guide(body)
+    layout = DOCUMENT_LAYOUTS.get(html_path.relative_to(DOCS).as_posix())
+    guide_stylesheet = ""
+    guide_script = ""
+    body_attributes = ""
+    article_class = "card doc-page"
+    footer = ""
+    if layout:
+        guide_stylesheet = f'<link rel="stylesheet" href="{layout.stylesheet}">\n'
+        if layout.script:
+            guide_script = f'<script src="{layout.script}"></script>\n'
+        body_attributes = f' class="{layout.body_class}"'
+        article_class = layout.article_class
+        body, footer = layout.render(body)
     html_path.write_text(f"""<!doctype html>
 <html lang="en">
 <head>
@@ -285,7 +334,7 @@ def write_html_page(title, body, html_path):
 {body}
   </article>
 </main>
-<script src="/vendor/prism/prism.js"></script>
+{footer}<script src="/vendor/prism/prism.js"></script>
 <script src="/vendor/prism/prism-autoloader.js"></script>
 <script src="/src/js/site-menu.js"></script>
 <script src="/src/js/roadmap-accordion.js"></script>

@@ -90,6 +90,7 @@
 	}
 
 	.nav > a[aria-current="page"],
+	.nav > a[aria-current="location"],
 	.nav summary[data-current="section"] {
 		color: var(--text-main);
 		font-weight: 720;
@@ -187,7 +188,8 @@
 	gap: 7px;
 }
 
-	.nav-menu-panel a[aria-current="page"] {
+	.nav-menu-panel a[aria-current="page"],
+	.nav-menu-panel a[aria-current="location"] {
 		color: var(--text-main);
 		font-weight: 720;
 		display: flex;
@@ -196,7 +198,8 @@
 		text-decoration: none;
 	}
 
-		.nav-menu-panel a[aria-current="page"]::before {
+		.nav-menu-panel a[aria-current="page"]::before,
+		.nav-menu-panel a[aria-current="location"]::before {
 			content: "•";
 			color: var(--accent);
 			font-size: 1.2rem;
@@ -206,7 +209,8 @@
 		}
 
 /* Keep the active marker while aligning all Guide icons in one column. */
-.nav-menu-panel-guides a[aria-current="page"]::before {
+.nav-menu-panel-guides a[aria-current="page"]::before,
+.nav-menu-panel-guides a[aria-current="location"]::before {
 	order: 1;
 	margin-left: auto;
 }
