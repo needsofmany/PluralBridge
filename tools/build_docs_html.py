@@ -287,6 +287,11 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path == DOCS / "system-modeling" / "README.html":
+        from system_modeling_overview_layout import render_system_modeling_overview
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_system_modeling_overview(title, body), encoding="utf-8")
+        return
     if html_path.parent == DOCS / "schema" and html_path.name in {
         "samsung-smart-switch-backup-layout.html",
         "samsung-smart-switch-photo-info-format.html",
