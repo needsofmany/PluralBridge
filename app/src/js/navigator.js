@@ -51,6 +51,7 @@ window.PluralBridge.navigator = (function () {
     let tree = null;
     let detail = null;
     let rows = [];
+    let accountDetailLoad = null;
     let expandedPathKeys = {};
     let expandedAccountId = null;
     let heldExpansion = null;
@@ -220,6 +221,16 @@ window.PluralBridge.navigator = (function () {
      * Copies the current map rows, selected path, and account id for dialogs.
      * @returns {object} A snapshot. Row text fields are strings. A missing parent path is null.
      */
+    function accountNavigationRow() {
+        const id = getAccountId();
+        return id ? { pathKey: "account:" + id, objectType: "account", nodeLabel: "My account" } : null;
+    }
+
+    function isAccountNavigationRow(row) {
+        const account = accountNavigationRow();
+        return !!(row && account && row.objectType === "account" && row.pathKey === account.pathKey);
+    }
+
     function getMapSnapshot() {
         return {
             accountId: getAccountId(),
@@ -261,6 +272,8 @@ window.PluralBridge.navigator = (function () {
                 expanded[row.parentPathKey] = true;
             }
         });
+        const account = accountNavigationRow();
+        if (account && sourceRows.some(function (row) { return row.parentPathKey == null; })) expanded[account.pathKey] = true;
         return expanded;
     }
 
@@ -303,8 +316,10 @@ window.PluralBridge.navigator = (function () {
             return;
         }
 
-        expandedPathKeys = expandAllOccurrences(sourceRows);
         expandedAccountId = accountId;
+        expandedPathKeys = expandAllOccurrences(sourceRows);
+        const account = accountNavigationRow();
+        if (account) expandedPathKeys[account.pathKey] = true;
         heldExpansion = null;
         heldAccountId = null;
         holdExpansion();
@@ -319,7 +334,7 @@ window.PluralBridge.navigator = (function () {
             expandedPathKeys = cloneExpansion(heldExpansion);
         }
 
-        if (tree && rows.length > 0) {
+        if (tree && (rows.length > 0 || accountNavigationRow())) {
             renderTree();
         }
     }
@@ -413,6 +428,7 @@ window.PluralBridge.navigator = (function () {
      * @returns {{generation: number, signal: AbortSignal}} The generation and signal for this request.
      */
     function beginRequest() {
+        accountDetailLoad = null;
         requestGeneration += 1;
         memberDetailSerial += 1;
         memberDetailInFlight = false;
@@ -528,7 +544,7 @@ window.PluralBridge.navigator = (function () {
         const label = row && row.nodeLabel ? String(row.nodeLabel) : "";
         const pathKey = row && row.pathKey ? row.pathKey : "";
         const singleMember = selectedMemberPathKey !== null ? rowByPath(selectedMemberPathKey) : null;
-        const count = singleMember && singleMember.parentPathKey === pathKey ? 1 : directMemberIds(pathKey).length;
+        const count = isAccountNavigationRow(row) ? accountMemberCount() : singleMember && singleMember.parentPathKey === pathKey ? 1 : directMemberIds(pathKey).length;
         return label + " (" + String(count) + ")";
     }
 
@@ -883,7 +899,7 @@ window.PluralBridge.navigator = (function () {
      * @returns {HTMLElement|null} The card that was appended.
      * @throws {Error} When createMemberAccordion is not a function.
      */
-    function appendMemberCard(list, row, profile, id, includeAvatar) {
+    function appendMemberCard(list, row, profile, id, includeAvatar, accountScope) {
         const createCard = resolveCreateMemberAccordion();
         if (typeof createCard !== "function") {
             throw new Error(
@@ -893,7 +909,14 @@ window.PluralBridge.navigator = (function () {
 
         const renderedAccountId = getAccountId();
         const deleteBranch = selectedBranch(row);
-        const card = createCard(profileForCard(profile, id, renderedAccountId, includeAvatar), {
+        const cardProfile = profileForCard(profile, id, renderedAccountId, includeAvatar);
+        if (accountScope) {
+            ["visibilityKnown", "visibilityInherit", "visibilityTypeId", "permission",
+                "resolvedVisibilityMode", "resolvedVisibilityTypeId", "resolvedPermissionMode",
+                "resolvedPermissionCode"].forEach(function (key) { delete cardProfile[key]; });
+        }
+        const card = createCard(cardProfile, {
+            showPlacementPolicies: !accountScope,
             allowProfileEditing: true,
             previewHeader: true,
             deleteMember: function () {
@@ -903,7 +926,7 @@ window.PluralBridge.navigator = (function () {
                 const stored = await setMemberArchiveAtAnchor(renderedAccountId, id, row, deleteBranch, isArchived);
                 // The card paints its confirmed archive state before the next frame.
                 window.requestAnimationFrame(function () {
-                    if (getAccountId() === renderedAccountId && selectedPathKey === row.pathKey) {
+                    if (getAccountId() === renderedAccountId && selectedPathKey === (accountScope || row.pathKey)) {
                         memberListVisibilityChanged();
                     }
                 });
@@ -968,6 +991,11 @@ window.PluralBridge.navigator = (function () {
                     };
                 }
 
+                if (accountScope) {
+                    saveRequest = Object.assign({}, saveRequest);
+                    ["visibilityKnown", "visibilityInherit", "visibilityTypeId", "visibilityMode",
+                        "permission", "permissionMode", "permissionCode"].forEach(function (key) { delete saveRequest[key]; });
+                }
                 const outcome = await membersApi.saveMemberProfile(renderedAccountId, id, {
                     objectType: row.objectType,
                     objectId: row.objectId,
@@ -1363,7 +1391,7 @@ window.PluralBridge.navigator = (function () {
      * @param {Array<HTMLElement>} pageCards Cards this page appended. An empty first page publishes the open report and does not request.
      * @returns {void}
      */
-    function requestFirstBatchAvatars(row, request, serial, skip, pageCards) {
+    function requestFirstBatchAvatars(row, request, serial, skip, pageCards, accountScope) {
         const avatarSkip = skip > 0 ? skip : 0;
         const loadingCards = Array.isArray(pageCards) ? pageCards.slice() : [];
         if (loadingCards.length === 0) {
@@ -1375,7 +1403,7 @@ window.PluralBridge.navigator = (function () {
 
         const pathKey = row.pathKey;
         const capturedContext = memberDetailContext;
-        if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, pathKey) || contextId !== capturedContext) {
+        if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, accountScope || pathKey) || contextId !== capturedContext) {
             endOpenedProfile(request, "avatars", "incomplete");
             return;
         }
@@ -1418,7 +1446,7 @@ window.PluralBridge.navigator = (function () {
              * @returns {void}
              */
             .then(function (images) {
-                if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, pathKey) || contextId !== capturedContext) {
+                if (serial !== memberDetailSerial || !profileResponseIsCurrent(request, accountScope || pathKey) || contextId !== capturedContext) {
                     if (request.treeProfile && request.treeProfile.avatarBrowser) {
                         request.treeProfile.avatarBrowser.phase = "incomplete";
                     }
@@ -1438,7 +1466,10 @@ window.PluralBridge.navigator = (function () {
                     return;
                 }
 
-                applyFirstBatchAvatars(images, request);
+                const pageIds = new Set(loadingCards.map(function (card) { return card.getAttribute("data-member-id"); }));
+                applyFirstBatchAvatars(accountScope ? images.filter(function (image) {
+                    return pageIds.has(normalizeGuid(image && image.memberId));
+                }) : images, request);
             })
             /**
              * Leaves the cards usable. Abort and a later failure do not start another avatar read.
@@ -1460,7 +1491,7 @@ window.PluralBridge.navigator = (function () {
                     return;
                 }
 
-                if (!profileResponseIsCurrent(request, pathKey) || contextId !== capturedContext) {
+                if (!profileResponseIsCurrent(request, accountScope || pathKey) || contextId !== capturedContext) {
                     endOpenedProfile(request, "avatars", "incomplete");
                     return;
                 }
@@ -1852,6 +1883,10 @@ window.PluralBridge.navigator = (function () {
     }
 
     function onMemberPaneNeedsMore() {
+        if (accountDetailLoad) {
+            if (memberPaneNeedsAnotherBatch()) loadNextAccountMemberPage();
+            return;
+        }
         if (!workspaceTreeEnabled() || !memberPaneNeedsAnotherBatch()) {
             return;
         }
@@ -1877,7 +1912,7 @@ window.PluralBridge.navigator = (function () {
                 return;
             }
 
-            requestNextWorkspaceMemberDetails();
+            onMemberPaneNeedsMore();
         });
     }
 
@@ -2000,6 +2035,11 @@ window.PluralBridge.navigator = (function () {
      * @returns {SVGElement|null} The icon, or null.
      */
     function createObjectIcon(objectType) {
+        if (objectType === "account") {
+            const icon = window.PluralBridge.dialogTree.dialogOutlineIcon("account");
+            icon.setAttribute("class", "member-tree-node-icon");
+            return icon;
+        }
         const svgNamespace = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(svgNamespace, "svg");
         svg.setAttribute("class", "member-tree-node-icon");
@@ -2069,7 +2109,7 @@ window.PluralBridge.navigator = (function () {
             return "";
         }
 
-        if (row.objectType === "system" || row.objectType === "group" || row.objectType === "place" || row.objectType === "member") {
+        if (row.objectType === "system" || row.objectType === "group" || row.objectType === "place" || row.objectType === "member" || row.objectType === "account") {
             return row.objectType;
         }
 
@@ -2467,7 +2507,7 @@ window.PluralBridge.navigator = (function () {
         selectedMemberPathKey = pathKey;
         const toolbar = window.PluralBridge.memberToolbar;
         if (toolbar && typeof toolbar.setAddMenuEnabled === "function") {
-            toolbar.setAddMenuEnabled(selectedMemberPathKey === null);
+            toolbar.setAddMenuEnabled(true);
         }
     }
 
@@ -2605,7 +2645,10 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function appendNode(row, level, selectedMemberId) {
-        const children = immediateChildren(rows, row.pathKey);
+        const accountNode = isAccountNavigationRow(row);
+        const children = accountNode ? rows.filter(function (child) {
+            return child.parentPathKey == null;
+        }) : immediateChildren(rows, row.pathKey);
         const hasChildren = children.length > 0;
         const isExpanded = expandedPathKeys[row.pathKey] === true;
         const nodeRow = document.createElement("div");
@@ -2648,7 +2691,7 @@ window.PluralBridge.navigator = (function () {
         }
 
         const labelText = row.nodeLabel || "";
-        if (isSelectable(row)) {
+        if (isSelectable(row) || accountNode) {
             const selectButton = document.createElement("button");
             selectButton.type = "button";
             selectButton.className = "member-system-node-button";
@@ -2657,6 +2700,8 @@ window.PluralBridge.navigator = (function () {
             if (selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
                 selectButton.classList.add("is-active");
                 selectButton.setAttribute("aria-current", "true");
+            }
+            if (!accountNode && selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
                 selectButton.setAttribute("aria-haspopup", "menu");
                 nodeRow.addEventListener("contextmenu", function (event) {
                     if (showAnchorAddMenu(row, selectButton, event.clientX, event.clientY)) {
@@ -2700,11 +2745,12 @@ window.PluralBridge.navigator = (function () {
                     touchRevealPath = null;
                 }
 
-                selectAnchor(row);
+                if (accountNode) selectAccount(row);
+                else selectAnchor(row);
             });
             nodeRow.appendChild(selectButton);
 
-            if (selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
+            if (!accountNode && selectedMemberPathKey === null && selectedPathKey === row.pathKey) {
                 const editLink = document.createElement("button");
                 editLink.type = "button";
                 editLink.className = "navigator-anchor-edit-link";
@@ -2849,11 +2895,14 @@ window.PluralBridge.navigator = (function () {
          * @param {object} row Map row.
          * @returns {void}
          */
-        rows.forEach(function (row) {
-            if (row.parentPathKey == null) {
-                appendNode(row, 0, selectedMemberId);
-            }
-        });
+        const account = accountNavigationRow();
+        if (account) {
+            appendNode(account, 0, selectedMemberId);
+        } else {
+            rows.forEach(function (row) {
+                if (row.parentPathKey == null) appendNode(row, 0, selectedMemberId);
+            });
+        }
         syncExpandAllButton();
         scheduleTruncationCheck();
     }
@@ -2867,6 +2916,130 @@ window.PluralBridge.navigator = (function () {
      * @param {boolean} [reapplyCurrent] True when a refreshed tree must load this path even if it is already selected. A click omits it.
      * @returns {void}
      */
+    // The account is a view scope only. Every member request below uses a real Anchor occurrence.
+    function accountMemberPages(workspaceMode) {
+        const pages = [];
+        rows.filter(isSelectable).forEach(function (anchor) {
+            const ids = directMemberIds(anchor.pathKey);
+            const size = workspaceMode ? memberDetailBatchSize : Math.max(1, ids.length);
+            for (let skip = 0; skip < ids.length; skip += size) {
+                pages.push({ anchor: anchor, skip: skip, ids: ids.slice(skip, skip + size) });
+            }
+        });
+        return pages;
+    }
+
+    function accountMemberCount() {
+        return new Set(accountMemberPages(false).flatMap(function (page) { return page.ids; })).size;
+    }
+
+    function accountRequestIsCurrent(state) {
+        return accountDetailLoad === state && profileResponseIsCurrent(state.request, state.row.pathKey)
+            && contextId === state.context && workspaceTreeEnabled() === state.workspace;
+    }
+
+    function loadAccountMemberDetails(row) {
+        const request = beginRequest();
+        memberDetailExhausted = true;
+        memberDetailContext = contextId;
+        const section = createDetailSection(row);
+        const list = document.createElement("div");
+        list.className = "member-map-children";
+        memberCardScroller(section).appendChild(list);
+        detail.replaceChildren(section);
+        accountDetailLoad = {
+            row: row, request: request, context: contextId, workspace: workspaceTreeEnabled(),
+            pages: accountMemberPages(workspaceTreeEnabled()), next: 0, seen: new Set(),
+            busy: false, list: list
+        };
+        loadNextAccountMemberPage();
+    }
+
+    async function loadNextAccountMemberPage() {
+        const state = accountDetailLoad;
+        if (!state || state.busy || !accountRequestIsCurrent(state)) return;
+        if (state.next >= state.pages.length) {
+            if (!state.seen.size) renderDetailStatus(state.row, "No member profiles were returned.", false);
+            return;
+        }
+        state.busy = true;
+        const progress = showPagedMemberProgress();
+        let failed = false;
+        try {
+            const api = window.PluralBridge.apiClient;
+            // Continue through empty or duplicate-only pages until new cards are available.
+            while (state.next < state.pages.length && accountRequestIsCurrent(state)) {
+                const page = state.pages[state.next];
+                if (page.ids.every(function (id) { return state.seen.has(id); })) {
+                    state.next += 1;
+                    continue;
+                }
+                const anchor = page.anchor;
+                const profiles = state.workspace
+                    ? await api.readWorkspaceMemberDetails(state.context, anchor.pathKey, state.request.signal, page.skip, null, null)
+                    : await api.readAnchorMemberProfiles(anchor.objectType, anchor.anchorName, state.request.signal, anchor.objectId, selectedBranch(anchor));
+                if (!accountRequestIsCurrent(state)) return;
+                if (!Array.isArray(profiles)) throw new Error("Invalid member profile response.");
+                const byId = new Map(profiles.map(function (profile) { return [normalizeGuid(profile && profile.memberId), profile]; }));
+                const painted = [];
+                page.ids.forEach(function (id) {
+                    if (state.seen.has(id) || !byId.has(id)) return;
+                    painted.push(appendMemberCard(state.list, anchor, byId.get(id), id, !state.workspace, state.row.pathKey));
+                    state.seen.add(id);
+                });
+                if (state.workspace && painted.length) {
+                    requestFirstBatchAvatars(anchor, state.request, memberDetailSerial, page.skip, painted, state.row.pathKey);
+                }
+                state.next += 1;
+                const note = detail.querySelector(".member-detail-page-error");
+                if (note) note.remove();
+                if (painted.length) break;
+            }
+        } catch (error) {
+            failed = true;
+            if (accountRequestIsCurrent(state) && error?.name !== "AbortError") {
+                reportProfileFailure("Account member loading failed.", error);
+                const note = detail.querySelector(".member-detail-page-error") || document.createElement("p");
+                note.className = "output-note navigator-status-error member-detail-page-error";
+                note.textContent = "Member profiles could not be loaded. Scroll to retry.";
+                memberCardScroller().appendChild(note);
+            }
+        } finally {
+            removeMemberLoadProgress(progress);
+            state.busy = false;
+        }
+        if (!failed && accountRequestIsCurrent(state)) {
+            if (state.next >= state.pages.length) {
+                if (!state.seen.size) renderDetailStatus(state.row, "No member profiles were returned.", false);
+            } else if (memberPaneNeedsAnotherBatch()) {
+                loadNextAccountMemberPage();
+            }
+        }
+    }
+
+    function selectAccount(row, profileRequest, reapplyCurrent) {
+        if (!isAccountNavigationRow(row) || (selectedPathKey === row.pathKey && !reapplyCurrent)) {
+            finishTreeProfile(profileRequest, "complete");
+            return;
+        }
+        const generation = selectionGeneration;
+        const proceed = function () {
+            if (selectionGeneration !== generation || !isAccountNavigationRow(row)) return;
+            selectionGeneration += 1;
+            selectedPathKey = row.pathKey;
+            selectedAnchor = null;
+            setSelectedMemberPath(null);
+            renderTree();
+            markTreeProfile(profileRequest, "selectionDom");
+            finishTreeProfile(profileRequest, "complete");
+            revealTouchSelection(row.pathKey);
+            loadAccountMemberDetails(row);
+        };
+        const changes = window.PluralBridge.memberChanges;
+        if (changes && typeof changes.requestLeave === "function") changes.requestLeave(proceed);
+        else proceed();
+    }
+
     function selectAnchor(row, profileId, profileRequest, reapplyCurrent) {
         if (!isSelectable(row)) {
             finishTreeProfile(profileRequest, "complete");
@@ -3017,7 +3190,8 @@ window.PluralBridge.navigator = (function () {
      * @returns {void}
      */
     function refresh(preferredPathKey) {
-        startLoad(workspaceTreeEnabled() && rows.length > 0 && !!contextId, preferredPathKey);
+        const account = accountNavigationRow();
+        startLoad(workspaceTreeEnabled() && !!contextId, preferredPathKey || (account && selectedPathKey === account.pathKey ? account.pathKey : ""));
     }
 
     /**
@@ -3876,7 +4050,7 @@ window.PluralBridge.navigator = (function () {
                 }
 
                 initializeExpansionForAccount(mapAccountId(payload), rows);
-                if (rows.length === 0) {
+                if (rows.length === 0 && !accountNavigationRow()) {
                     selectedPathKey = null;
                     setSelectedMemberPath(null);
                     selectedAnchor = null;
@@ -3889,6 +4063,11 @@ window.PluralBridge.navigator = (function () {
 
                 renderTree();
                 markTreeProfile(request, "domComplete");
+                const account = accountNavigationRow();
+                if (account && (request.preferredPathKey === account.pathKey || !firstTopLevelAnchor(rows))) {
+                    selectAccount(account, request, true);
+                    return;
+                }
                 const preferred = request.preferredPathKey ? rowByPath(request.preferredPathKey) : null;
                 const retainPreferred = isSelectable(preferred);
                 const anchor = retainPreferred ? preferred : firstTopLevelAnchor(rows);

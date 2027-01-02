@@ -676,7 +676,7 @@ window.PluralBridge.members = (function () {
         }
         if (currentAccountId() === accountId) {
             // Refresh the complete workspace map, retaining the destination when it is an anchor.
-            try { await refreshSelectedAnchor(destinationType === "account" ? "" : destination.pathKey); }
+            try { await refreshSelectedAnchor(destination.pathKey); }
             catch (error) { console.warn("Anchor created; navigator refresh failed."); }
         }
         return { status: "Anchor added.", created: true, anchorId: receipt.anchorId };

@@ -7,6 +7,7 @@
  * @returns {HTMLDetailsElement} The card element.
  */
 function createMemberAccordion(member, options) {
+    const showPlacementPolicies = !options || options.showPlacementPolicies !== false;
     const allowProfileEditing = !options || options.allowProfileEditing !== false;
     /**
      * Folds a seed string into a 32-bit integer for the generated avatar hue.
@@ -1035,8 +1036,10 @@ function createMemberAccordion(member, options) {
             if (previewHeader) {
                 member.color = persistedValues.color;
                 member.fronting = persistedValues.fronting;
-                member.visibilityKnown = persistedValues.visibilityKnown;
-                member.visibilityTypeId = persistedValues.visibilityTypeId;
+                if (showPlacementPolicies) {
+                    member.visibilityKnown = persistedValues.visibilityKnown;
+                    member.visibilityTypeId = persistedValues.visibilityTypeId;
+                }
                 member.avatarObjectUrl = persistedValues.avatarObjectUrl;
             }
         }
@@ -1122,7 +1125,7 @@ function createMemberAccordion(member, options) {
      * @returns {void} Nothing is returned.
      */
     function applyPersistedPlacement(profile) {
-        if (!profile) {
+        if (!showPlacementPolicies || !profile) {
             return;
         }
 
@@ -1217,7 +1220,7 @@ function createMemberAccordion(member, options) {
         if (includeLatchedExtras && before.indexOf(frontingButton) >= 0) {
             fields.fronting = persistedValues.fronting;
         }
-        if (includeLatchedExtras && before.indexOf(sharingButton) >= 0) {
+        if (showPlacementPolicies && includeLatchedExtras && before.indexOf(sharingButton) >= 0) {
             fields.visibilityKnown = persistedValues.visibilityKnown;
             fields.visibilityInherit = persistedValues.visibilityInherit;
             fields.visibilityTypeId = persistedValues.visibilityTypeId;
@@ -1361,7 +1364,7 @@ function createMemberAccordion(member, options) {
                     applyPersistedPlacement(outcome.profile);
                     if (changes) {
                         const saved = savedProfileControls(before);
-                        if (Object.prototype.hasOwnProperty.call(outcome.profile, "placementVisibilityMode")
+                        if (showPlacementPolicies && Object.prototype.hasOwnProperty.call(outcome.profile, "placementVisibilityMode")
                             && outcome.profile.placementVisibilityMode) {
                             saved.push(sharingButton);
                         }
@@ -1667,7 +1670,7 @@ function createMemberAccordion(member, options) {
             payload.fronting = draftValues.fronting;
         }
 
-        if (changes && marked.indexOf(sharingButton) >= 0) {
+        if (showPlacementPolicies && changes && marked.indexOf(sharingButton) >= 0) {
             if (draftValues.visibilityInherit === true) {
                 payload.visibilityMode = "inherit";
                 payload.visibilityTypeId = null;
@@ -1780,6 +1783,7 @@ function createMemberAccordion(member, options) {
 
     const cardDetails = document.createElement("details");
     cardDetails.className = previewHeader ? "member-card member-card-preview" : "member-card";
+    if (!showPlacementPolicies) cardDetails.classList.add("member-card-account-scope");
 
     const summary = document.createElement("summary");
     summary.className = "member-summary";
@@ -1930,7 +1934,7 @@ function createMemberAccordion(member, options) {
     sharingLabel.classList.add("member-header-visibility");
     sharingLabel.replaceChildren(sharingControl);
     let permissionLabel = null;
-    if (previewHeader && window.PluralBridge.members && typeof window.PluralBridge.members.createPolicyDropdown === "function" && typeof window.PluralBridge.members.policyChoices === "function") {
+    if (showPlacementPolicies && previewHeader && window.PluralBridge.members && typeof window.PluralBridge.members.createPolicyDropdown === "function" && typeof window.PluralBridge.members.policyChoices === "function") {
         permissionLabel = document.createElement("span");
         permissionLabel.className = "member-sharing-label member-header-permissions";
         const permissionMenu = window.PluralBridge.members.createPolicyDropdown({
@@ -1999,7 +2003,7 @@ function createMemberAccordion(member, options) {
     }
     summary.appendChild(summaryMain);
     if (previewHeader) {
-        summary.appendChild(sharingLabel);
+        if (showPlacementPolicies) summary.appendChild(sharingLabel);
         if (permissionLabel) {
             summary.appendChild(permissionLabel);
         }
@@ -2222,6 +2226,14 @@ function createMemberAccordion(member, options) {
     settingsPane.inert = true;
     settingsPane.setAttribute("aria-hidden", "true");
 
+    const accountArchiveButton = !showPlacementPolicies && allowProfileEditing && typeof options?.setMemberArchive === "function"
+        ? document.createElement("button") : null;
+    if (accountArchiveButton) {
+        accountArchiveButton.type = "button";
+        accountArchiveButton.className = "member-profile-cancel-button member-account-archive-button";
+        accountArchiveButton.addEventListener("click", function () { changeMemberArchive(isArchived !== true); });
+        settingsPane.appendChild(accountArchiveButton);
+    }
     settingsPane.appendChild(window.PluralBridge.memberDelete.createDangerZone(
         function () { return getProfileDisplayText("displayName"); },
         allowProfileEditing && options && typeof options.deleteMember === "function" ? options.deleteMember : null));
@@ -2945,7 +2957,7 @@ function createMemberAccordion(member, options) {
         sharingList.hidden = !open;
         sharingButton.setAttribute("aria-expanded", open ? "true" : "false");
         cardDetails.classList.toggle("is-sharing-open", open);
-        paintSharing();
+        if (showPlacementPolicies) paintSharing();
         if (!open) {
             sharingList.removeAttribute("aria-activedescendant");
             return;
@@ -3092,6 +3104,10 @@ function createMemberAccordion(member, options) {
             permissionLabel.inert = locked;
             if (permissionControl) permissionControl.disabled = locked;
         }
+        if (accountArchiveButton) {
+            accountArchiveButton.textContent = isArchived === true ? "Restore Member" : "Archive Member";
+            accountArchiveButton.disabled = archiveBusy || isSaving || typeof isArchived !== "boolean";
+        }
         const deleteButton = settingsPane.querySelector(".member-settings-delete-button");
         if (deleteButton) deleteButton.disabled = locked || typeof options?.deleteMember !== "function";
         if (locked) {
@@ -3121,7 +3137,7 @@ function createMemberAccordion(member, options) {
         }
         archiveBusy = true;
         updateCardEditability();
-        paintSharing();
+        if (showPlacementPolicies) paintSharing();
         try {
             const stored = await options.setMemberArchive(next);
             if (stored !== next) throw new Error("The archive outcome could not be confirmed. Reload the map.");
@@ -3136,7 +3152,7 @@ function createMemberAccordion(member, options) {
         } finally {
             archiveBusy = false;
             updateCardEditability();
-            paintSharing();
+            if (showPlacementPolicies) paintSharing();
         }
     }
 
@@ -3148,7 +3164,7 @@ function createMemberAccordion(member, options) {
         }
         paintColor();
         paintFronting();
-        paintSharing();
+        if (showPlacementPolicies) paintSharing();
         if (typeof cardDetails.paintPermission === "function") {
             cardDetails.paintPermission();
         }
@@ -3823,7 +3839,7 @@ function createMemberAccordion(member, options) {
             isArchived = fields.isArchived;
             if (member) member.isArchived = isArchived;
             paintArchiveState();
-            if (previewHeader) paintSharing();
+            if (previewHeader && showPlacementPolicies) paintSharing();
         }
 
         const refreshControls = [];
@@ -3874,7 +3890,7 @@ function createMemberAccordion(member, options) {
             refreshControls.push(frontingButton);
         }
 
-        if (Object.prototype.hasOwnProperty.call(fields, "permission") && !surfaceIsModified(permissionControl)) {
+        if (showPlacementPolicies && Object.prototype.hasOwnProperty.call(fields, "permission") && !surfaceIsModified(permissionControl)) {
             persistedValues.permission = fields.permission;
             draftValues.permission = fields.permission;
             if (permissionControl) {
@@ -3909,7 +3925,7 @@ function createMemberAccordion(member, options) {
         const visibilitySupplied = ["visibilityKnown", "visibilityInherit", "visibilityTypeId"].some(function (key) {
             return Object.prototype.hasOwnProperty.call(fields, key);
         });
-        if (visibilitySupplied && !surfaceIsModified(sharingButton)) {
+        if (showPlacementPolicies && visibilitySupplied && !surfaceIsModified(sharingButton)) {
             /**
              * Copies one published visibility key onto the clean draft and baseline.
              *
@@ -4157,7 +4173,7 @@ function createMemberAccordion(member, options) {
                 member.visibilityKnown = draftValues.visibilityKnown;
                 member.visibilityTypeId = draftValues.visibilityTypeId;
             }
-            paintSharing();
+            if (showPlacementPolicies) paintSharing();
             return;
         }
         if (permissionControl && control === permissionControl) {

@@ -4153,3 +4153,24 @@
 	.member-add-object-dialog .member-add-dialog-tree { flex-basis: 215px; height: 215px; min-height: 215px; max-height: 215px; }
 	.member-add-object-dialog .member-add-dialog-policy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* Account scope has no placement-policy columns. */
+.member-card-preview.member-card-account-scope > .member-summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.member-card-preview.member-card-account-scope > .member-summary > .member-card-fronting {
+    grid-column: 2;
+}
+.member-card-preview.member-card-account-scope > .member-summary > .member-card-expand-icon {
+    grid-column: 3;
+}
+.member-account-archive-button {
+    width: auto;
+    min-width: 148px;
+    margin-bottom: 1rem;
+    cursor: pointer;
+}
+.member-account-archive-button:disabled {
+    cursor: default;
+}
