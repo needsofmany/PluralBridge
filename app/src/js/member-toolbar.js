@@ -563,22 +563,28 @@ window.PluralBridge.memberToolbar = (function () {
         popover.className = "member-toolbar-add-popover";
         popover.id = "member-toolbar-relationships-menu";
 
-        function createDirectionFilter(text) {
+        function createDirectionFilter(text, direction) {
             const row = document.createElement("label");
             row.className = "member-toolbar-relationship-filter";
             row.title = "Relationship direction filtering is not implemented yet.";
             const checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.checked = true;
-            checkbox.disabled = true;
+            const change = options && options.onRelationshipDirection;
+            checkbox.disabled = typeof change !== "function";
+            if (!checkbox.disabled) {
+                row.title = "";
+                checkbox.dataset.direction = direction;
+                checkbox.addEventListener("change", () => change(direction, checkbox.checked), { signal });
+            }
             row.appendChild(checkbox);
             const textLabel = document.createElement("span");
             textLabel.textContent = text;
             row.appendChild(textLabel);
             return row;
         }
-        popover.appendChild(createDirectionFilter("My relationships (me -> ?)"));
-        popover.appendChild(createDirectionFilter("Relationships to me (me <- ?)"));
+        popover.appendChild(createDirectionFilter("My relationships (me -> ?)", "outgoing"));
+        popover.appendChild(createDirectionFilter("Relationships to me (me <- ?)", "incoming"));
 
         const separator = document.createElement("div");
         separator.className = "member-toolbar-add-separator";
@@ -703,6 +709,151 @@ window.PluralBridge.memberToolbar = (function () {
         return themeButton;
     }
 
+    function createMembersSettingsButton(options) {
+        let settingsDialog = null;
+        let checkbox = null;
+        const settingsButton = document.createElement("button");
+        settingsButton.type = "button";
+        settingsButton.className = "member-toolbar-settings";
+        settingsButton.setAttribute("aria-label", "Members settings");
+        settingsButton.setAttribute("aria-haspopup", "dialog");
+        settingsButton.title = "Settings";
+        const gear = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        gear.setAttribute("class", "member-toolbar-settings-icon");
+        gear.setAttribute("viewBox", "0 0 24 24");
+        gear.setAttribute("aria-hidden", "true");
+        gear.setAttribute("focusable", "false");
+        const gearPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const teeth = [];
+        for (let tooth = 0; tooth < 8; tooth += 1) {
+            [-17, -10, 10, 17].forEach(function (offset, index) {
+                const angle = (tooth * 45 + offset) * Math.PI / 180;
+                const radius = index === 0 || index === 3 ? 7.5 : 10;
+                teeth.push((12 + radius * Math.cos(angle)).toFixed(2) + " " + (12 + radius * Math.sin(angle)).toFixed(2));
+            });
+        }
+        gearPath.setAttribute("d", "M" + teeth.join("L") + "Z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0Z");
+        gearPath.setAttribute("fill", "currentColor");
+        gearPath.setAttribute("fill-rule", "evenodd");
+        gear.appendChild(gearPath);
+        settingsButton.appendChild(gear);
+        settingsButton.addEventListener("click", function () {
+            if (!settingsDialog) {
+                settingsDialog = document.createElement("dialog");
+                settingsDialog.className = "member-tree-settings-dialog";
+                settingsDialog.setAttribute("aria-label", "Settings");
+                const dialogHeader = document.createElement("header");
+                dialogHeader.className = "member-tree-settings-dialog-heading";
+                const title = document.createElement("h2");
+                title.className = "member-tree-settings-dialog-title";
+                title.textContent = "Settings";
+                const close = document.createElement("button");
+                close.type = "button";
+                close.className = "member-tree-settings-dialog-close";
+                close.setAttribute("aria-label", "Close");
+                close.textContent = "×";
+                close.addEventListener("click", function () { settingsDialog.close(); });
+                dialogHeader.appendChild(title);
+                dialogHeader.appendChild(close);
+                const setting = document.createElement("label");
+                setting.className = "member-tree-settings-option";
+                const text = document.createElement("span");
+                text.textContent = "Show archived members in members list";
+                checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.autofocus = true;
+                checkbox.addEventListener("change", function () {
+                    options.setShowArchived(checkbox.checked);
+                });
+                setting.appendChild(text);
+                setting.appendChild(checkbox);
+                settingsDialog.appendChild(dialogHeader);
+                settingsDialog.appendChild(setting);
+                settingsDialog.addEventListener("close", function () {
+                    if (settingsButton.isConnected) settingsButton.focus({ preventScroll: true });
+                });
+                // The toolbar owns this dialog independently of tree visibility.
+                settingsButton.closest(".member-toolbar").appendChild(settingsDialog);
+            }
+            checkbox.checked = options.getShowArchived();
+            if (!settingsDialog.open) settingsDialog.showModal();
+        });
+        return settingsButton;
+    }
+
+    function createNavigatorHeader(options) {
+        const header = document.createElement("div");
+        header.className = "member-systems-header";
+
+        const heading = document.createElement("h3");
+        heading.className = "member-systems-title";
+        heading.textContent = "Plural map navigator";
+
+        function createPinIcon(isPinned) {
+            const svgNamespace = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(svgNamespace, "svg");
+            svg.setAttribute("class", "member-systems-pin-icon");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("aria-hidden", "true");
+            svg.setAttribute("focusable", "false");
+
+            if (!isPinned) {
+                svg.classList.add("is-unpinned");
+            }
+
+            const path = document.createElementNS(svgNamespace, "path");
+            path.setAttribute("fill", "currentColor");
+            path.setAttribute("d", "M16 3c.6 0 1 .4 1 1v1.5l1.7 1.7c.4.4.4 1 0 1.4L17 10.3V14l2 2v1H13v4l-1 1-1-1v-4H5v-1l2-2v-3.7L5.3 8.6a1 1 0 0 1 0-1.4L7 5.5V4c0-.6.4-1 1-1h8z");
+            svg.appendChild(path);
+
+            return svg;
+        }
+
+        const pinButton = document.createElement("button");
+        pinButton.type = "button";
+        pinButton.className = "member-systems-pin-button";
+        pinButton.setAttribute("aria-pressed", String(options.pinned));
+        pinButton.setAttribute("aria-label", options.pinned ? "Unpin panel" : "Pin panel");
+        pinButton.title = options.pinned ? "Unpin panel" : "Pin panel";
+        pinButton.appendChild(createPinIcon(options.pinned));
+
+        pinButton.addEventListener("click", options.onPin);
+        
+        header.appendChild(heading);
+
+        const headerActions = document.createElement("div");
+        headerActions.className = "member-systems-header-actions";
+
+        if (typeof options.onExpandAll === "function") {
+            const expandAllButton = document.createElement("button");
+            expandAllButton.type = "button";
+            expandAllButton.className = "member-systems-expand-all";
+            expandAllButton.setAttribute("aria-label", "Expand all");
+            expandAllButton.title = "Expand all";
+            const initialIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            initialIcon.setAttribute("class", "member-tree-chevron");
+            initialIcon.setAttribute("viewBox", "0 0 24 24");
+            initialIcon.setAttribute("aria-hidden", "true");
+            initialIcon.setAttribute("focusable", "false");
+            const initialPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            initialPath.setAttribute("d", "M9 5.5 16.5 12 9 18.5");
+            initialPath.setAttribute("fill", "none");
+            initialPath.setAttribute("stroke", "currentColor");
+            initialPath.setAttribute("stroke-width", "1.75");
+            initialPath.setAttribute("stroke-linecap", "round");
+            initialPath.setAttribute("stroke-linejoin", "round");
+            initialIcon.appendChild(initialPath);
+            expandAllButton.appendChild(initialIcon);
+            expandAllButton.addEventListener("click", options.onExpandAll);
+            headerActions.appendChild(expandAllButton);
+        }
+
+        headerActions.appendChild(pinButton);
+        header.appendChild(headerActions);
+        return header;
+
+    }
+
     /**
      * Builds the member toolbar, including Settings, the tree toggle, Add menu, Relationship Editor, planned presentation button, and theme button.
      *
@@ -769,6 +920,8 @@ window.PluralBridge.memberToolbar = (function () {
 
     return {
         createMemberToolbar: createMemberToolbar,
+        createMembersSettingsButton: createMembersSettingsButton,
+        createNavigatorHeader: createNavigatorHeader,
         createThemeToolbarButton: createThemeToolbarButton,
         releaseAddMenuHandlers: releaseAddMenuHandlers,
         openAnchorAddMenu: openAnchorAddMenu,

@@ -88,38 +88,48 @@ window.PluralBridge.navigatorDemo = (function () {
         const root = element("section", "app-page pb-navigator-demo");
         root.setAttribute("aria-label", "Navigator Demo");
         const header = element("header", "app-page-header pb-demo-header");
-        header.append(element("h2", "output-heading", "Navigator Demo"), element("span", "pb-demo-sample", "Sample data"));
+        header.append(element("h2", "output-heading member-page-title", "Members"), element("span", "pb-demo-sample", "Sample data"));
         const body = element("div", "app-page-body pb-demo-body");
         const workspace = element("div", "pb-demo-workspace");
-        const nav = element("aside", "pb-demo-nav");
+        const nav = element("aside", "member-systems-panel pb-demo-nav");
         nav.setAttribute("aria-label", "Plural map navigator");
-        const navHeader = element("div", "pb-demo-nav-header");
-        navHeader.appendChild(element("h3", "pb-demo-nav-title", "Plural map navigator"));
-        const navControls = element("div", "pb-demo-nav-controls");
-        const relationshipFilter = element("details", "pb-demo-relationship-filter");
-        const filterSummary = element("summary", "pb-demo-filter-button", "Relationships");
-        const filterOptions = element("div", "pb-demo-filter-options");
-        filterOptions.setAttribute("role", "group");
-        filterOptions.setAttribute("aria-label", "Relationship directions");
-        function directionCheckbox(direction, labelText) {
-            const label = element("label", "pb-demo-filter-option");
-            const input = element("input", "pb-demo-filter-checkbox");
-            input.type = "checkbox";
-            input.checked = true;
-            input.dataset.direction = direction;
-            label.append(input, element("span", "", labelText));
-            filterOptions.appendChild(label);
-            listen(input, "change", () => paintRelationshipVisibility());
-            return input;
-        }
-        const outgoingFilter = directionCheckbox("outgoing", "My relationships (me -> ?)");
-        const incomingFilter = directionCheckbox("incoming", "Relationships to me (me <- ?)");
-        relationshipFilter.append(filterSummary, filterOptions);
-        listen(relationshipFilter, "keydown", event => {
-            if (event.key === "Escape" && relationshipFilter.open) {
-                relationshipFilter.open = false;
-                filterSummary.focus();
-                event.preventDefault();
+        const shared = window.PluralBridge.memberToolbar;
+        let pinned = true, panelOpen = true, showArchived = false;
+        const directions = { outgoing: true, incoming: true };
+        const settings = shared.createMembersSettingsButton({
+            getShowArchived: () => showArchived,
+            setShowArchived: value => {
+                showArchived = value;
+                cards.classList.toggle("hide-archived-members", !value);
+            }
+        });
+        const toolbar = shared.createMemberToolbar({
+            settingsButton: settings,
+            isSystemPanelOpen: true,
+            memberActionsEnabled: false,
+            toggleSystemPanel: () => {
+                if (panelOpen) { pinned = false; panelOpen = false; }
+                else panelOpen = true;
+                syncPanel();
+            },
+            onRelationshipDirection: (direction, checked) => {
+                directions[direction] = checked;
+                paintRelationshipVisibility();
+            }
+        });
+        const navHeader = shared.createNavigatorHeader({
+            pinned,
+            onPin: () => {
+                pinned = !pinned;
+                panelOpen = pinned;
+                syncPanel();
+            },
+            onExpandAll: () => {
+                const all = Object.keys(objects).filter(id => children(id).length);
+                const collapse = all.every(id => expanded.has(id));
+                expanded.clear();
+                if (!collapse) all.forEach(id => expanded.add(id));
+                paintTree();
             }
         });
         const modeControls = element("div", "pb-demo-mode");
@@ -128,8 +138,6 @@ window.PluralBridge.navigatorDemo = (function () {
         const treeButton = button("pb-demo-mode-button", "Tree", () => setMode("tree"));
         const graphButton = button("pb-demo-mode-button", "Graph", () => setMode("graph"));
         modeControls.append(treeButton, graphButton);
-        navControls.append(relationshipFilter, modeControls);
-        navHeader.append(navControls);
         const tree = element("div", "pb-demo-tree");
         const graphPanel = element("div", "pb-demo-graph-panel");
         const graph = element("div", "pb-demo-graph");
@@ -140,7 +148,7 @@ window.PluralBridge.navigatorDemo = (function () {
         const legend = element("div", "pb-demo-legend");
         legend.append(element("span", "", "→ Relationship"), element("span", "", "┄ Membership / containment"));
         graphPanel.append(graph, legend);
-        nav.append(navHeader, tree, graphPanel);
+        nav.append(navHeader, modeControls, tree, graphPanel);
         const divider = button("pb-demo-divider");
         divider.setAttribute("role", "separator");
         divider.setAttribute("aria-orientation", "vertical");
@@ -154,13 +162,13 @@ window.PluralBridge.navigatorDemo = (function () {
         content.append(title, cards);
         workspace.append(nav, divider, content);
         body.append(workspace);
-        root.append(header, body);
+        root.append(header, toolbar, body);
         host.appendChild(root);
 
         let selected = "a", mode = "graph", percent = 38, observer = null, dragging = null;
         const expanded = new Set(["a", "b", "c", "group"]);
         // Fronting belongs to the sample member, not an occurrence or a view.
-        const fronting = new Set();
+        const memberCards = window.PluralBridge.demoMemberCards.create(objects, paintMemberColor);
         // Repaint only selection state when a selection changes, so a keyboard-focused node remains focused.
         function paintSelection() {
             for (const node of root.querySelectorAll("[data-demo-object]")) {
@@ -169,7 +177,7 @@ window.PluralBridge.navigatorDemo = (function () {
         }
         function select(id) { selected = id; paintSelection(); paintRelationshipVisibility(); renderCards(); }
         function paintRelationshipVisibility() {
-            const outgoing = outgoingFilter.checked, incoming = incomingFilter.checked;
+            const { outgoing, incoming } = directions;
             for (const row of tree.querySelectorAll(".pb-demo-tree-relation")) {
                 row.hidden = row.dataset.direction === "outgoing" ? !outgoing : !incoming;
             }
@@ -181,7 +189,14 @@ window.PluralBridge.navigatorDemo = (function () {
             }
         }
         function applyMemberColor(node, id) {
-            if (objects[id].kind === "member") node.style.setProperty("--pb-demo-member-color", objects[id].color);
+            if (objects[id].kind === "member") node.style.setProperty("--pb-demo-member-color", memberCards.getColor(id));
+        }
+        function paintMemberColor(id) {
+            // Update every occurrence in place without touching selection,
+            // graph geometry, focus or tree expansion.
+            for (const node of root.querySelectorAll("[data-demo-object]")) {
+                if (node.dataset.demoObject === id) applyMemberColor(node, id);
+            }
         }
         function icon(id) {
             const treeApi = window.PluralBridge.dialogTree;
@@ -220,42 +235,18 @@ window.PluralBridge.navigatorDemo = (function () {
                 if (expanded.has(id)) descendants.forEach(child => add(child, level + 1));
             }
             roots.forEach(id => add(id, 0));
+            const expand = navHeader.querySelector(".member-systems-expand-all");
+            const allExpanded = Object.keys(objects).filter(id => children(id).length).every(id => expanded.has(id));
+            const label = allExpanded ? "Collapse all" : "Expand all";
+            expand.setAttribute("aria-label", label);
+            expand.title = label;
+            expand.querySelector(".member-tree-chevron").classList.toggle("is-expanded", allExpanded);
             paintSelection();
             paintRelationshipVisibility();
         }
         function renderCards() {
             title.textContent = heading(selected);
-            cards.replaceChildren();
-            memberIds(selected).forEach(id => {
-                const card = element("article", "pb-demo-card"), name = element("div", "pb-demo-member");
-                applyMemberColor(card, id);
-                const avatar = element("img", "pb-demo-avatar");
-                avatar.src = objects[id].avatar;
-                avatar.alt = "";
-                avatar.width = 48;
-                avatar.height = 48;
-                name.appendChild(avatar);
-                name.appendChild(element("span", "", objects[id].name));
-                const controls = element("div", "pb-demo-policies");
-                for (const label of ["Visible to", "Permissions"]) {
-                    const policy = element("div", "pb-demo-policy");
-                    policy.append(element("span", "", label), element("strong", "", "Inherit"));
-                    controls.appendChild(policy);
-                }
-                const toggle = button("pb-demo-fronting", undefined, () => {
-                    fronting.has(id) ? fronting.delete(id) : fronting.add(id);
-                    paintFronting();
-                });
-                function paintFronting() {
-                    const active = fronting.has(id);
-                    toggle.textContent = active ? "Fronting" : "Not fronting";
-                    toggle.setAttribute("aria-pressed", String(active));
-                    toggle.setAttribute("aria-label", objects[id].name + ": " + toggle.textContent);
-                }
-                paintFronting();
-                controls.appendChild(toggle);
-                card.append(name, controls); cards.appendChild(card);
-            });
+            memberCards.render(cards, memberIds(selected));
         }
         let previousGraphWidth = 0;
         function paintGraph() {
@@ -288,6 +279,28 @@ window.PluralBridge.navigatorDemo = (function () {
             paintSelection();
             paintRelationshipVisibility();
         }
+        function syncPanel() {
+            nav.hidden = !panelOpen;
+            divider.hidden = !panelOpen || !pinned;
+            workspace.classList.toggle("pb-demo-nav-hidden", !panelOpen);
+            workspace.classList.toggle("pb-demo-nav-overlay", panelOpen && !pinned);
+            const pin = navHeader.querySelector(".member-systems-pin-button");
+            const label = pinned ? "Unpin panel" : "Pin panel";
+            pin.setAttribute("aria-pressed", String(pinned));
+            pin.setAttribute("aria-label", label);
+            pin.title = label;
+            pin.querySelector(".member-systems-pin-icon").classList.toggle("is-unpinned", !pinned);
+            shared.setTreeToggleVisible(toolbar.querySelector(".member-toolbar-tree-toggle"), panelOpen);
+            if (panelOpen && mode === "graph") paintGraph();
+        }
+        listen(document, "pointerdown", event => {
+            if (panelOpen && !pinned && !nav.contains(event.target) && !toolbar.contains(event.target)) {
+                panelOpen = false; syncPanel();
+            }
+        });
+        listen(document, "keydown", event => {
+            if (event.key === "Escape" && panelOpen && !pinned) { panelOpen = false; syncPanel(); }
+        });
         function setMode(next) {
             mode = next;
             tree.hidden = mode !== "tree"; graphPanel.hidden = mode !== "graph";
@@ -319,11 +332,11 @@ window.PluralBridge.navigatorDemo = (function () {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault(); setWidth(percent + (event.key === "ArrowLeft" ? -2 : 2));
         });
-        dispose = () => { controller.abort(); if (observer) observer.disconnect(); root.remove(); };
+        dispose = () => { controller.abort(); shared.releaseAddMenuHandlers(); if (observer) observer.disconnect(); root.remove(); };
         if (typeof ResizeObserver === "function") {
             observer = new ResizeObserver(() => setWidth(percent)); observer.observe(workspace); observer.observe(graph);
         } else listen(window, "resize", () => setWidth(percent));
-        paintTree(); renderCards(); setWidth(percent); setMode(mode);
+        paintTree(); renderCards(); setWidth(percent); setMode(mode); syncPanel();
         return root;
     }
 

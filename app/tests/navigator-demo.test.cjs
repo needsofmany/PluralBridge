@@ -7,18 +7,34 @@ const crypto = require('node:crypto');
 const repo = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
 const script = read('app/src/js/navigator-demo.js');
+const adapter = read('app/src/js/demo-member-cards.js');
 
 // DOM test adapter for the actual demo module. No HTTP or database are present.
 class Node {
     constructor(tag) {
         this.tag = tag; this.children = []; this.attrs = {}; this.dataset = {}; this.listeners = {};
         this.className = ''; this.textContent = ''; this.hidden = false;
-        this.style = { setProperty: (key, value) => { this.style[key] = value; } };
+        this.style = { setProperty: (key, value) => { this.style[key] = value; }, removeProperty: key => { delete this.style[key]; } };
+        this.classList = {
+            contains: c => this.className.split(' ').includes(c),
+            add: c => { if (!this.classList.contains(c)) this.className += ' '+c; },
+            remove: c => { this.className = this.className.split(' ').filter(x=>x!==c).join(' '); },
+            toggle: (c, force = !this.classList.contains(c)) => { force ? this.classList.add(c) : this.classList.remove(c); return force; }
+        };
     }
     append(...nodes) { for (const node of nodes) this.appendChild(node); }
     appendChild(node) { node.parent = this; this.children.push(node); return node; }
     replaceChildren(...nodes) { for (const child of this.children) child.parent = null; this.children = []; this.append(...nodes); }
     setAttribute(key,value) { this.attrs[key] = String(value); if (key === 'class') this.className = String(value); }
+    removeAttribute(key) { delete this.attrs[key]; }
+    get isConnected() { return Boolean(this.parent); }
+    contains(node) { return node === this || this.children.some(n=>n.contains(node)); }
+    closest(selector) { return this.classList.contains(selector.slice(1)) ? this : this.parent?.closest(selector); }
+    focus() {}
+    replaceWith(node) { const i=this.parent.children.indexOf(this); this.parent.children[i]=node; node.parent=this.parent; this.parent=null; }
+    insertBefore(node, sibling) { node.parent=this; this.children.splice(this.children.indexOf(sibling),0,node); }
+    showModal() { this.open=true; }
+    close() { this.open=false; this.fire("close"); }
     getAttribute(key) { return this.attrs[key] ?? null; }
     addEventListener(key,fn) { this.listeners[key] = fn; }
     querySelectorAll(selector) {
@@ -30,10 +46,10 @@ class Node {
     setPointerCapture(id) { this.pointerCapture = id; }
     getBoundingClientRect() { return {left: 10, width: this.clientWidth}; }
     get clientWidth() {
-        if (this.className === 'pb-demo-workspace') return this.fakeWidth ?? 800;
+        if (this.classList.contains('pb-demo-workspace')) return this.fakeWidth ?? 800;
         if (this.className === 'pb-demo-graph') {
             let p=this.parent;
-            while (p && p.className!=='pb-demo-workspace') { if (p.hidden) return 0; p=p.parent; }
+            while (p && !p.classList.contains('pb-demo-workspace')) { if (p.hidden) return 0; p=p.parent; }
             return p ? Math.max(1, Math.floor(p.clientWidth * parseFloat(p.style['--pb-demo-width'] || '38') / 100) - 18) : 0;
         }
         return 800;
@@ -42,13 +58,40 @@ class Node {
 }
 function setup() {
     const host = new Node('main'), observers = [], window = new Node('window');
-    window.PluralBridge = {dialogTree:{dialogOutlineIcon:()=>new Node('svg')}};
+    window.PluralBridge = {dialogTree:{dialogOutlineIcon:()=>new Node('svg')},
+        createMemberAccordion(member, options) {
+            assert.equal(options.previewHeader, true);
+            assert.equal(options.allowProfileEditing, true);
+            assert.match(member.memberId, /^demo-navigator-/);
+            assert.equal(member.visibilityInherit, true);
+            assert.equal(member.permission, "inherit");
+            assert.equal(typeof options.saveProfile, "function");
+            assert.equal(typeof options.saveFronting, "function");
+            assert.equal(options.loadNotes, undefined);
+            assert.equal(options.deleteMember, undefined);
+            const card = new Node("details"); card.className = "member-card member-card-preview";
+            card.member = member; card.options = options;
+            const name = new Node("span"); name.className = "member-name"; name.textContent = member.displayName;
+            const avatar = new Node("img"); avatar.className = "member-avatar-image"; avatar.src = member.avatarObjectUrl; avatar.alt = "";
+            const toggle = new Node("button"); toggle.className = "member-card-fronting";
+            const paint = active => { toggle.textContent = active ? "Fronting" : "Not fronting"; toggle.setAttribute("aria-pressed", active); };
+            paint(member.fronting);
+            toggle.addEventListener("click", async () => { const result = await options.saveFronting(toggle.getAttribute("aria-pressed") !== "true"); paint(result.fronting); });
+            card.append(name, avatar, toggle); return card;
+        }
+    };
     class ResizeObserver {
         constructor(cb) { this.callback=cb; this.nodes=[]; observers.push(this); }
         observe(node) { this.nodes.push(node); }
         disconnect() { this.disconnected=true; }
     }
-    const context = vm.createContext({window, document:{createElement:t=>new Node(t), createElementNS:(_,t)=>new Node(t)}, AbortController, ResizeObserver, fetch(){throw Error('Demo must not call HTTP');}});
+    const document = new Node('document');
+    document.createElement = t=>new Node(t); document.createElementNS = (_,t)=>new Node(t);
+    let theme = 'light', subscriber;
+    window.PluralBridge.theme = {get:()=>theme,toggle:()=>{theme=theme==='light'?'dark':'light'; subscriber?.();},subscribe:fn=>{subscriber=fn;return ()=>{subscriber=null;}}};
+    const context = vm.createContext({window, document, AbortController, ResizeObserver, fetch(){throw Error('Demo must not call HTTP');}});
+    vm.runInContext(read('app/src/js/member-toolbar.js'),context);
+    vm.runInContext(adapter,context);
     vm.runInContext(script,context);
     const api=window.PluralBridge.navigatorDemo, root=api.render(host);
     return {api,root,host,observers,find:c=>root.querySelector('.'+c),all:c=>root.querySelectorAll('.'+c),
@@ -61,7 +104,7 @@ test('demo starts in graph mode with the sample cards and every labeled edge; no
     assert.equal(t.find('pb-demo-tree').hidden,true);
     assert.equal(t.find('pb-demo-graph-panel').hidden,false);
     assert.equal(t.find('pb-demo-selection').textContent,'Place: Central Hub');
-    assert.deepEqual(t.all('pb-demo-member').map(n=>n.querySelector('span').textContent),['Elizabeth','Carrie Ann']);
+    assert.deepEqual(t.all('member-name').map(n=>n.textContent),['Elizabeth','Carrie Ann']);
     assert.equal(t.all('pb-demo-graph-node').length,8);
     assert.deepEqual(t.all('pb-demo-graph-node').filter(n=>n.dataset.kind==='member').map(n=>n.textContent),['Elizabeth','Carrie Ann','Heather','Margaret']);
     assert.equal(t.all('pb-demo-tree-relation').length,10);
@@ -75,10 +118,10 @@ test('demo starts in graph mode with the sample cards and every labeled edge; no
 });
 
 test('relationship dropdown independently filters tree rows and directional graph edges without altering selection or layout',()=>{
-    const t=setup(), controls=t.find('pb-demo-nav-controls');
-    assert.equal(controls.children[0].className,'pb-demo-relationship-filter');
-    assert.equal(controls.children[1].className,'pb-demo-mode');
-    const [outgoing,incoming]=t.all('pb-demo-filter-checkbox');
+    const t=setup();
+    assert.ok(t.find('member-toolbar-relationships-menu'));
+    assert.ok(t.find('pb-demo-mode'));
+    const [outgoing,incoming]=t.root.querySelectorAll('input').filter(n=>n.dataset.direction);
     assert.equal(outgoing.parent.querySelector('span').textContent,'My relationships (me -> ?)');
     assert.equal(incoming.parent.querySelector('span').textContent,'Relationships to me (me <- ?)');
     const toggle=(input,checked)=>{input.checked=checked;input.fire('change');};
@@ -145,7 +188,7 @@ test('demo anchor types and renamed anchors stay consistent in both views',()=>{
 
 test('Harmony and Primaries have reciprocal trust statements with independently filtered arrows and tree labels',()=>{
     const t=setup();
-    const [outgoing,incoming]=t.all('pb-demo-filter-checkbox');
+    const [outgoing,incoming]=t.root.querySelectorAll('input').filter(n=>n.dataset.direction);
     const toggle=(input,checked)=>{input.checked=checked;input.fire('change');};
     const trustLabels=()=>t.all('pb-demo-label-relationship').filter(n=>n.textContent==='trusts'&&n.style.display!=='none');
     const directions=()=>trustLabels().map(n=>[n.dataset.from,n.dataset.to]);
@@ -184,7 +227,7 @@ test('each sample member has the same distinct color on its graph node, tree occ
         assert.match(color,/^#[0-9A-F]{6}$/i);
         colors.add(color);
         graph.fire('click');
-        assert.equal(t.find('pb-demo-card').style['--pb-demo-member-color'],color);
+        assert.equal(t.find('member-card').member.color,color);
         assert.ok(t.all('pb-demo-tree-node').filter(n=>n.dataset.demoObject===id).every(n=>n.style['--pb-demo-member-color']===color));
     }
     assert.equal(colors.size,4);
@@ -196,7 +239,7 @@ test('tree and graph share selection and cards; tree expansion and member aliase
     const t=setup();
     t.all('pb-demo-graph-node').find(n=>n.dataset.demoObject==='b').fire('click');
     assert.equal(t.find('pb-demo-selection').textContent,'System: The Harbor');
-    assert.deepEqual(t.all('pb-demo-member').map(n=>n.querySelector('span').textContent),['Heather']);
+    assert.deepEqual(t.all('member-name').map(n=>n.textContent),['Heather']);
     t.byName('Tree').fire('click');
     assert.equal(t.find('pb-demo-tree').hidden,false);
     assert.equal(t.all('pb-demo-tree-node').find(n=>n.dataset.demoObject==='b').getAttribute('aria-pressed'),'true');
@@ -235,14 +278,11 @@ test('physical splitter, keyboard adjustments and bounds resize the graph; obser
     assert.equal(newRoot.querySelector('.pb-demo-selection').textContent,'Place: Central Hub');
 });
 
-test('sample Fronting toggles independently, stays third in the card, and survives navigation and aliases',()=>{
+test('sample Fronting toggles independently, stays third in the card, and survives navigation and aliases',async()=>{
     const t=setup();
-    const controls=t.all('pb-demo-policies')[0];
-    assert.deepEqual(controls.children.slice(0,2).map(n=>n.querySelector('span').textContent),['Visible to','Permissions']);
-    assert.equal(controls.children[2].className,'pb-demo-fronting');
-    const toggles=()=>t.all('pb-demo-fronting');
+    const toggles=()=>t.all('member-card-fronting');
     assert.deepEqual(toggles().map(n=>n.textContent),['Not fronting','Not fronting']);
-    toggles()[0].fire('click');
+    await toggles()[0].fire('click');
     assert.deepEqual(toggles().map(n=>n.getAttribute('aria-pressed')),['true','false']);
     assert.equal(toggles()[0].textContent,'Fronting');
     t.all('pb-demo-graph-node').find(n=>n.dataset.demoObject==='b').fire('click');
@@ -250,13 +290,13 @@ test('sample Fronting toggles independently, stays third in the card, and surviv
     t.byName('Tree').fire('click');
     t.all('pb-demo-tree-node').find(n=>n.dataset.demoObject==='group').fire('click');
     assert.deepEqual(toggles().map(n=>n.getAttribute('aria-pressed')),['true','false']);
-    toggles()[1].fire('click');
+    await toggles()[1].fire('click');
     t.all('pb-demo-tree-node').find(n=>n.dataset.demoObject==='a').fire('click');
     assert.deepEqual(toggles().map(n=>n.textContent),['Fronting','Fronting']);
-    toggles()[0].fire('click');
+    await toggles()[0].fire('click');
     assert.deepEqual(toggles().map(n=>n.textContent),['Not fronting','Fronting']);
     t.api.unmount(); const reopened=t.api.render(t.host);
-    assert.ok(reopened.querySelectorAll('.pb-demo-fronting').every(n=>n.getAttribute('aria-pressed')==='false'));
+    assert.ok(reopened.querySelectorAll('.member-card-fronting').every(n=>n.getAttribute('aria-pressed')==='false'));
 });
 
 test('the four demo cards use their matching embedded avatars without image requests',()=>{
@@ -269,7 +309,7 @@ test('the four demo cards use their matching embedded avatars without image requ
         ['rainbow','Margaret','a51da33532e37e8d2481e3d589e329536d85a4ca696df4e182eac39302e24ec0']
     ]) {
         t.all('pb-demo-graph-node').find(n=>n.dataset.demoObject===id).fire('click');
-        const member=t.find('pb-demo-member'), avatar=member.querySelector('img');
+        const member=t.find('member-card'), avatar=member.querySelector('img');
         assert.equal(member.querySelector('span').textContent,name);
         assert.match(avatar.src,/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/);
         const bytes=Buffer.from(avatar.src.split(',')[1],'base64');
@@ -277,13 +317,11 @@ test('the four demo cards use their matching embedded avatars without image requ
         assert.equal(bytes.toString('ascii',8,12),'WEBP');
         assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha);
         assert.equal(avatar.alt,'');
-        assert.equal(avatar.width,48);
-        assert.equal(avatar.height,48);
         images.set(id,avatar.src);
     }
     t.byName('Tree').fire('click');
     t.all('pb-demo-tree-node').find(n=>n.dataset.demoObject==='group').fire('click');
-    assert.deepEqual(t.all('pb-demo-avatar').map(n=>n.src),[images.get('mommy'),images.get('yes')]);
+    assert.deepEqual(t.all('member-avatar-image').map(n=>n.src),[images.get('mommy'),images.get('yes')]);
 });
 
 test('splitter focus does not outline the full divider and only marks its small grip',()=>{
@@ -326,7 +364,7 @@ test('Developer route opens demo locally and bypasses API',async()=>{
 
 test('Developer entry, loader, authenticated static allowlists and served mirrors are synchronized',()=>{
     const html=read('app/src/index.html'), shell=read('app/src/js/shell.js'), loader=read('app/src/js/app.js');
-    assert.match(html,/id="nav-developer-heading"[\s\S]*?data-contract="navigatorDemo"/);
+    assert.match(html,/id="nav-demo-heading"[\s\S]*?data-contract="navigatorDemo"/);
     assert.match(html,/href="\.\/css\/navigator-demo\.css"/);
     assert.match(shell,/const developerContracts = new Set\(\[[\s\S]*?"navigatorDemo"[\s\S]*?\]\)/);
     assert.ok(loader.indexOf('"js/navigator-demo.js"')<loader.indexOf('"js/legacy-app.js"'));
@@ -335,11 +373,90 @@ test('Developer entry, loader, authenticated static allowlists and served mirror
     assert.match(program,/allowedBrowserJsFiles[\s\S]*?"navigator-demo\.js"[\s\S]*?\};/);
     assert.match(program,/allowedBrowserCssFiles[\s\S]*?"navigator-demo\.css"[\s\S]*?\};/);
     const served='api/PluralBridge.Api/PluralBridge.Api/wwwroot/app/';
-    for (const [source,destination] of [['index.html','index.html'],['js/app.js','app.js'],['js/legacy-app.js','js/legacy-app.js'],['js/shell.js','js/shell.js'],['js/navigator-demo.js','js/navigator-demo.js'],['css/navigator-demo.css','css/navigator-demo.css']]) {
+    for (const [source,destination] of [['index.html','index.html'],['js/app.js','app.js'],['js/legacy-app.js','js/legacy-app.js'],['js/shell.js','js/shell.js'],['js/navigator-demo.js','js/navigator-demo.js'],['js/member-toolbar.js','js/member-toolbar.js'],['js/demo-member-cards.js','js/demo-member-cards.js'],['css/navigator-demo.css','css/navigator-demo.css']]) {
         assert.deepEqual(fs.readFileSync(path.join(repo,'app/src',source)),fs.readFileSync(path.join(repo,served,destination)));
     }
     const css=read('app/src/css/navigator-demo.css');
-    assert.match(css,/\.pb-demo-policies\s*\{[^}]*grid-template-columns: minmax\(0,2fr\) minmax\(0,2fr\) minmax\(92px,1fr\)/);
-    assert.match(css,/@container \(max-width: 360px\)\s*\{\s*\.pb-navigator-demo \.pb-demo-policies\s*\{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
-    assert.match(css,/\.pb-demo-avatar\s*\{[^}]*object-fit: cover;/);
+    assert.match(css,/\.pb-demo-cards > \.member-card/);
+    assert.doesNotMatch(css,/\.pb-demo-policies|\.pb-demo-avatar/);
+    assert.ok(loader.indexOf('"js/demo-member-cards.js"') < loader.indexOf('"js/navigator-demo.js"'));
+    assert.match(program,/"demo-member-cards\.js"/);
+});
+
+test('shared card adapter provides synthetic data, local save callbacks and no deletion', async () => {
+    const t=setup();
+    const cards=t.all('member-card');
+    assert.equal(cards.length,2);
+    assert.equal(cards[0].open,false);
+    assert.equal(cards[1].open,false);
+    assert.ok(cards.every(c=>c.member.description && c.member.pronouns));
+    const result=await cards[1].options.saveProfile({displayName:"Sample edit"});
+    assert.equal(result.saved,true);
+    assert.equal(result.persisted,false);
+    assert.equal(cards[1].options.deleteMember,undefined);
+});
+
+test('all demo cards start collapsed including a single selected member', () => {
+    const t=setup();
+    assert.ok(t.all('member-card').every(card=>card.open===false));
+    t.all('pb-demo-graph-node').find(n=>n.dataset.demoObject==='mommy').fire('click');
+    assert.equal(t.all('member-card').length,1);
+    assert.equal(t.find('member-card').open,false);
+});
+
+test('saved color repaints every matching tree and graph node in place and follows selection', async () => {
+    const t=setup(), color="#2A88CC";
+    const matching=()=>t.root.querySelectorAll('[data-demo-object]').filter(node=>node.dataset.demoObject==='mommy');
+    const nodes=matching();
+    assert.ok(nodes.length>=3);
+    const original=nodes[0].style['--pb-demo-member-color'];
+    assert.notEqual(original,color);
+    const other=t.all('pb-demo-graph-node').find(n=>n.dataset.demoObject==='yes');
+    const otherColor=other.style['--pb-demo-member-color'];
+    const card=t.all('member-card')[0];
+    assert.equal((await card.options.saveProfile({displayName:"Preview"})).saved,true);
+    assert.equal(nodes[0].style['--pb-demo-member-color'],original);
+    assert.equal((await card.options.saveProfile({color:"invalid"})).saved,false);
+    assert.equal(nodes[0].style['--pb-demo-member-color'],original);
+    assert.equal((await card.options.saveProfile({color})).saved,true);
+    assert.deepEqual(matching(),nodes);
+    assert.ok(nodes.every(node=>node.style['--pb-demo-member-color']===color));
+    assert.equal(other.style['--pb-demo-member-color'],otherColor);
+    assert.equal(t.find('member-card'),card);
+    t.byName('Tree').fire('click');
+    t.all('pb-demo-tree-node').find(n=>n.dataset.demoObject==='group').fire('click');
+    assert.equal(t.find('member-card').member.color,color);
+    assert.ok(t.all('member-card').every(card=>card.open===false));
+    t.api.unmount();
+    const reopened=t.api.render(t.host);
+    assert.equal(reopened.querySelector('.member-card').member.color,original);
+});
+
+test('shared Members toolbar and navigator header manage local panel, expansion, theme and settings', () => {
+    const t=setup(), tree=t.find('member-toolbar-tree-toggle'), pin=t.find('member-systems-pin-button'), expand=t.find('member-systems-expand-all');
+    assert.equal(t.find('member-page-title').textContent,'Members');
+    assert.equal(t.find('member-systems-title').textContent,'Plural map navigator');
+    assert.equal(pin.getAttribute('aria-pressed'),'true');
+    assert.equal(tree.getAttribute('aria-label'),'Hide Tree');
+    assert.equal(expand.getAttribute('aria-label'),'Collapse all');
+    expand.fire('click'); assert.equal(expand.getAttribute('aria-label'),'Expand all');
+    assert.equal(t.all('pb-demo-tree-node').length,3);
+    expand.fire('click'); assert.equal(expand.getAttribute('aria-label'),'Collapse all');
+    pin.fire('click'); assert.equal(t.find('pb-demo-nav').hidden,true);
+    assert.equal(tree.getAttribute('aria-label'),'Show Tree');
+    tree.fire('click'); assert.equal(t.find('pb-demo-nav').hidden,false);
+    assert.ok(t.find('pb-demo-workspace').classList.contains('pb-demo-nav-overlay'));
+    pin.fire('click'); assert.equal(pin.getAttribute('aria-pressed'),'true');
+    assert.equal(t.find('pb-demo-divider').hidden,false);
+    tree.fire('click'); assert.equal(t.find('pb-demo-nav').hidden,true);
+    const theme=t.find('member-toolbar-theme');
+    assert.equal(theme.querySelector('.member-toolbar-label').textContent,'Dark');
+    theme.fire('click'); assert.equal(theme.querySelector('.member-toolbar-label').textContent,'Light');
+    assert.ok(t.find('member-toolbar-add-menu').querySelectorAll('button').every(n=>n.disabled));
+    assert.ok(t.find('member-toolbar-presentation').disabled);
+    t.find('member-toolbar-settings').fire('click');
+    const dialog=t.find('member-tree-settings-dialog');
+    assert.equal(dialog.open,true);
+    const checkbox=dialog.querySelector('input'); checkbox.checked=true; checkbox.fire('change');
+    assert.equal(t.find('pb-demo-cards').classList.contains('hide-archived-members'),false);
 });

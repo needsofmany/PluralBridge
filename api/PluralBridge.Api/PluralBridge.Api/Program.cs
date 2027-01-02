@@ -215,6 +215,7 @@ var allowedBrowserJsFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase
 	"members.js",
 	"developer-tools.js",
 	"navigator.js",
+	"demo-member-cards.js",
 	"navigator-demo.js",
 	"settings-demo-dialog.js",
 	"user-settings-demo.js",
