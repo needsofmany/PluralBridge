@@ -2,18 +2,32 @@
 .pb-navigator-demo { color: var(--pb-text-strong); font: 13px/1.35 "Segoe UI", Arial, sans-serif; }
 .pb-navigator-demo *, .pb-navigator-demo *::before, .pb-navigator-demo *::after { box-sizing: border-box; }
 .pb-navigator-demo [hidden] { display: none !important; }
-.pb-navigator-demo .pb-demo-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 4px 6px; }
+.pb-navigator-demo .pb-demo-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 4px 6px; }
 .pb-navigator-demo .pb-demo-header h2 { margin: 0; }
 .pb-navigator-demo .pb-demo-sample { font-size: 12px; color: var(--pb-text-muted); }
-.pb-navigator-demo .pb-demo-body { padding: 8px; border-radius: 8px; background: var(--pb-surface-inset); }
-.pb-navigator-demo .pb-demo-workspace { display: grid; grid-template-columns: minmax(0,var(--pb-demo-width,38%)) 12px minmax(0,1fr); align-items: stretch; width: 100%; min-width: 0; }
-.pb-navigator-demo .pb-demo-nav { width: 100%; max-width: none; max-height: none; min-width: 0; margin: 0; overflow: visible; }
+/* The shared app-page frame supplies the available height. The demo body
+   distributes that height to two independent scrollers, rather than scrolling. */
+.pb-navigator-demo .pb-demo-body {
+    flex: 1 1 0; min-height: 0; overflow: hidden;
+    padding: 8px; border-radius: 8px; background: var(--pb-surface-inset);
+}
+.pb-navigator-demo .pb-demo-workspace {
+    display: grid; flex: 1 1 0; grid-template-columns: minmax(0,var(--pb-demo-width,38%)) 12px minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr); align-items: stretch; width: 100%; min-width: 0; min-height: 0;
+    position: relative; overflow: hidden;
+}
+.pb-navigator-demo .pb-demo-nav {
+    display: flex; flex-direction: column; width: 100%; max-width: none; max-height: none;
+    min-width: 0; min-height: 0; margin: 0; overflow: hidden;
+}
+.pb-navigator-demo .pb-demo-nav > .member-systems-header,
+.pb-navigator-demo .pb-demo-mode,
+.pb-navigator-demo .pb-demo-selection { flex: 0 0 auto; }
 .pb-navigator-demo .pb-demo-selection { font-size: 14px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
-.pb-navigator-demo .pb-demo-workspace { position: relative; }
 .pb-navigator-demo .pb-demo-workspace.pb-demo-nav-hidden,
 .pb-navigator-demo .pb-demo-workspace.pb-demo-nav-overlay { grid-template-columns: minmax(0, 1fr); }
 .pb-navigator-demo .pb-demo-nav-overlay .pb-demo-nav {
-    position: absolute; z-index: 4; top: 0; left: 0;
+    position: absolute; z-index: 4; top: 0; bottom: 0; left: 0;
     width: var(--pb-demo-width, 38%); max-width: 100%; min-width: min(240px, 100%);
     box-shadow: 0 6px 18px #0004;
 }
@@ -24,11 +38,30 @@
 .pb-navigator-demo .pb-demo-mode-button { padding: 4px 9px; border: 0; border-radius: 0; color: var(--pb-text-strong); background: transparent; white-space: nowrap; }
 .pb-navigator-demo .pb-demo-mode-button[aria-pressed="true"] { background: var(--pb-button-bg); color: var(--pb-button-text); }
 .pb-navigator-demo .pb-demo-mode-button:hover:not([aria-pressed="true"]) { background: var(--pb-accent-12); }
+/* Only the active navigator content and cards can scroll. The navigator
+   header, mode selector, graph account scope and member heading remain fixed. */
+.pb-navigator-demo .pb-demo-tree,
+.pb-navigator-demo .pb-demo-graph-scroll,
+.pb-navigator-demo .pb-demo-cards {
+    flex: 1 1 0; min-height: 0; min-width: 0;
+    overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; scrollbar-gutter: stable;
+    padding: 4px;
+}
+.pb-navigator-demo .pb-demo-tree > * { flex: 0 0 auto; }
 .pb-navigator-demo .pb-demo-tree { display: flex; flex-direction: column; gap: 2px; }
+.pb-navigator-demo .pb-demo-tree:focus-visible,
+.pb-navigator-demo .pb-demo-graph-scroll:focus-visible,
+.pb-navigator-demo .pb-demo-cards:focus-visible {
+    outline: 2px solid var(--pb-focus); outline-offset: -2px;
+}
 .pb-navigator-demo .pb-demo-row { display: flex; align-items: center; gap: 2px; padding-left: var(--indent); min-width: 0; }
 .pb-navigator-demo .pb-demo-twisty, .pb-navigator-demo .pb-demo-tree-spacer { flex: 0 0 16px; width: 16px; }
 .pb-navigator-demo .pb-demo-twisty { background: transparent; color: var(--pb-text-muted); border: 0; border-radius: 4px; padding: 2px 0; }
-.pb-navigator-demo .pb-demo-tree-node { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 4px; text-align: left; padding: 4px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--pb-text-strong); }
+.pb-navigator-demo .pb-demo-tree-node { display: flex; min-width: 0; align-items: center; gap: 4px; text-align: left; padding: 4px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--pb-text-strong); }
+/* Tree buttons fill the remaining width of a horizontal tree row.
+   The shared button appearance carries no vertical flex sizing. */
+.pb-navigator-demo .pb-demo-row > .pb-demo-tree-node { flex: 1 1 auto; }
 .pb-navigator-demo .pb-demo-tree-node span { overflow-wrap: anywhere; min-width: 0; }
 .pb-navigator-demo .pb-demo-tree-node svg { width: 17px; height: 17px; min-width: 17px; flex: 0 0 auto; }
 .pb-navigator-demo .pb-demo-tree-node[aria-pressed="true"] { background: var(--pb-accent-16); border-color: var(--pb-accent-45); }
@@ -39,11 +72,14 @@
 .pb-navigator-demo .pb-demo-divider:focus, .pb-navigator-demo .pb-demo-divider:focus-visible, .pb-navigator-demo .pb-demo-divider:hover:focus-visible { outline: none; box-shadow: none; }
 /* Keyboard focus marks the small handle, never the entire height of the divider. */
 .pb-navigator-demo .pb-demo-divider:focus-visible .pb-demo-grip { background: var(--pb-focus); width: 4px; }
-.pb-navigator-demo .pb-demo-content { min-width: 0; container-type: inline-size; }
+.pb-navigator-demo .pb-demo-content {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    overflow: hidden; container-type: inline-size;
+}
 .pb-navigator-demo .pb-demo-selection { padding: 4px 2px 8px; }
 /* The shared member-card component owns all card presentation and editors.
    The demo only owns the placement of the card list within its navigator. */
-.pb-navigator-demo .pb-demo-cards { display: grid; gap: 8px; min-width: 0; }
+.pb-navigator-demo .pb-demo-cards { display: grid; gap: 8px; align-content: start; grid-auto-rows: max-content; }
 .pb-navigator-demo .pb-demo-cards > .member-card { min-width: 0; max-width: 100%; margin: 0; }
 @container (max-width: 720px) {
     .pb-navigator-demo .member-card-preview > .member-summary {
@@ -60,7 +96,10 @@
     .pb-navigator-demo .member-card-profile-content > .member-profile-color-row { grid-column: 1; grid-row: 2; }
     .pb-navigator-demo .member-card-profile-content > .member-profile-field-row { grid-column: 1; grid-row: 3; }
 }
-.pb-navigator-demo .pb-demo-graph-panel { overflow-x: auto; padding: 3px; }
+.pb-navigator-demo .pb-demo-graph-panel {
+    display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+}
+.pb-navigator-demo .pb-demo-graph-scroll { overflow-x: auto; }
 .pb-navigator-demo .pb-demo-graph { position: relative; height: 510px; width: 100%; min-width: 320px; }
 .pb-navigator-demo .pb-demo-graph > svg { width: 100%; height: 100%; position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .pb-navigator-demo .pb-demo-edge { stroke: var(--pb-text-faint); fill: none; stroke-width: 1.4; }
@@ -76,3 +115,20 @@
 .pb-navigator-demo .pb-demo-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 5px 0; font-size: 11px; color: var(--pb-text-muted); }
 .pb-navigator-demo .pb-demo-graph-node[data-kind="member"],
 .pb-navigator-demo .pb-demo-tree-node[data-kind="member"] { border-left: 6px solid var(--pb-demo-member-color); }
+
+/* Newly created anchors carry their chosen color in both navigator views. */
+.pb-navigator-demo .pb-demo-graph-node.pb-demo-colored-anchor,
+.pb-navigator-demo .pb-demo-tree-node.pb-demo-colored-anchor {
+    border-left: 6px solid var(--pb-demo-anchor-color);
+}
+
+/* Account scope is selectable in either view, but is not a map relationship. */
+.pb-navigator-demo .pb-demo-tree-node[data-kind="account"] {
+    font-weight: 600;
+}
+.pb-navigator-demo .pb-demo-graph-account {
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 0 0 8px;
+    border-color: var(--pb-accent-24);
+}

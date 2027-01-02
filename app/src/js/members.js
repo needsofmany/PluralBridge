@@ -1787,16 +1787,11 @@ window.PluralBridge.members = (function () {
     }
 
     /**
-     * Supplies the creation dialog with members-owned helpers and the shared dialog slot.
-     * The relationship dialog uses the same slot and cleanup. This object does not copy those helpers.
-     * readMapSnapshot, currentAccountId, and the tree, destination, icon, policy, status, and preview helpers are the existing members functions.
-     * closeDialog is closeAddMemberDialog. setOpener, setController, and setDialog write the slot. The three avatar methods read or write its URL lists.
-     * @returns {object} The host passed to addObjectDialog.present.
+     * Composes the shared presentation helpers with caller-owned data and lifetime
+     * services. The production account and isolated demo use the same dialogs.
      */
-    function addObjectDialogHost() {
+    function composeAddObjectDialogHost(services) {
         return {
-            readMapSnapshot: readMapSnapshot,
-            currentAccountId: currentAccountId,
             createTreeExpansion: createTreeExpansion,
             accountDestinationRow: accountDestinationRow,
             containingAnchor: containingAnchor,
@@ -1814,6 +1809,14 @@ window.PluralBridge.members = (function () {
             createPolicyDropdown: createPolicyDropdown,
             policyChoices: policyChoices,
             paintInheritanceHint: paintInheritanceHint,
+            ...services
+        };
+    }
+
+    function addObjectDialogHost() {
+        return composeAddObjectDialogHost({
+            readMapSnapshot: readMapSnapshot,
+            currentAccountId: currentAccountId,
             closeDialog: closeAddMemberDialog,
             createAnchor: createAnchor,
             saveAnchorEdit: saveAnchorEdit,
@@ -1824,7 +1827,77 @@ window.PluralBridge.members = (function () {
             avatarUrlIsCommitted: function (url) { return Boolean(addMemberDialogCommittedUrls[url]); },
             commitAvatarUrl: function (url) { addMemberDialogCommittedUrls[url] = true; },
             trackAvatarUrl: function (url) { addMemberDialogOwnedUrls.push(url); }
-        };
+        });
+    }
+
+    /**
+     * A separate Add-item dialog lifetime for an in-memory workspace.
+     * It receives all data operations explicitly and never reads the live navigator,
+     * account, developer switches, or API client.
+     */
+    function createAddItemSession(services) {
+        let epoch = 0, controller = null, dialog = null, opener = null, disposed = false;
+        const owned = new Set(), committed = new Set();
+        function close(returnFocus = true) {
+            epoch += 1;
+            const previousOpener = opener;
+            opener = null;
+            if (controller) controller.abort();
+            controller = null;
+            if (dialog) {
+                if (dialog.open) dialog.close();
+                dialog.remove();
+                dialog = null;
+            }
+            for (const url of owned) if (!committed.has(url)) URL.revokeObjectURL(url);
+            owned.clear();
+            if (returnFocus) focusAddMemberOpener(previousOpener);
+        }
+        function open(mode, trigger) {
+            if (disposed || !["member", "system", "group", "place"].includes(mode)) return;
+            close(false);
+            opener = trigger;
+            const scheduled = epoch;
+            window.setTimeout(() => {
+                if (disposed || scheduled !== epoch) return;
+                const active = () => !disposed && scheduled === epoch;
+                const host = composeAddObjectDialogHost({
+                    readMapSnapshot: services.readMapSnapshot,
+                    currentAccountId: services.currentAccountId,
+                    createMember: request => {
+                        if (!active()) return { error: true, status: "The demo dialog is closed." };
+                        const outcome = services.createMember(request);
+                        if (outcome.created && request.avatarObjectUrl && owned.has(request.avatarObjectUrl)) {
+                            committed.add(request.avatarObjectUrl);
+                        }
+                        return outcome;
+                    },
+                    createAnchor: (kind, request) => active()
+                        ? services.createAnchor(kind, request)
+                        : { error: true, status: "The demo dialog is closed." },
+                    closeDialog: () => { if (active()) close(); },
+                    setOpener: value => { opener = value; },
+                    setController: value => { controller = value; },
+                    setDialog: value => { dialog = value; },
+                    avatarUrlIsCommitted: url => committed.has(url),
+                    trackAvatarUrl: url => owned.add(url)
+                });
+                try {
+                    if (mode === "member") window.PluralBridge.addMemberDialog.present(host, trigger);
+                    else window.PluralBridge.addObjectDialog.present(host, trigger, mode);
+                } catch (error) {
+                    close();
+                    window.alert("Add item could not open. " + error.message);
+                }
+            }, 0);
+        }
+        function dispose() {
+            disposed = true;
+            close(false);
+            for (const url of committed) URL.revokeObjectURL(url);
+            committed.clear();
+        }
+        return { open, dispose };
     }
 
     /**
@@ -1988,6 +2061,7 @@ window.PluralBridge.members = (function () {
         releaseAddMenuHandlers: releaseAddMenuHandlers,
         setTreeToggleVisible: setTreeToggleVisible,
         openAddMemberDialog: openAddMemberDialog,
+        createAddItemSession: createAddItemSession,
         openAnchorEditor: openAnchorEditor,
         createPolicyDropdown: createPolicyDropdown,
         policyChoices: policyChoices,

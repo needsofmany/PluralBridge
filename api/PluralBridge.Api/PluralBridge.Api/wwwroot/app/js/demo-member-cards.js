@@ -1,5 +1,5 @@
 /** Synthetic-data adapter for the existing member-card presentation.
- * No API, storage, or database access. Step 1: card presentation and local drafts.
+ * No API, storage, or database access. The map owns the synthetic records.
  * The production navigator continues to supply its own persistence callbacks.
  */
 window.PluralBridge = window.PluralBridge || {};
@@ -11,21 +11,12 @@ window.PluralBridge.demoMemberCards = (function () {
         circuit: { pronouns: "they/them", description: "Enjoys puzzles and organizing projects at The Harbor." },
         rainbow: { pronouns: "she/her", description: "Enjoys music, colorful artwork and quiet time at Harmony." }
     };
-    function create(objects, onColorChanged) {
-        const fronting = new Set();
-        // One saved color per synthetic member for the life of this navigator,
-        // shared by the card, tree aliases and graph nodes.
-        const colors = new Map();
-        function getColor(id) {
-            return colors.has(id) ? colors.get(id) : objects[id].color;
+    function create(objects, onMemberChanged) {
+        // Profile values and fronting share the same in-memory record as the map.
+        for (const [id, profile] of Object.entries(profiles)) {
+            Object.assign(objects[id], profile);
         }
-        function saveColor(id, color) {
-            if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return false;
-            if (getColor(id).toLowerCase() === color.toLowerCase()) return true;
-            colors.set(id, color);
-            if (typeof onColorChanged === "function") onColorChanged(id);
-            return true;
-        }
+        function getColor(id) { return objects[id].color; }
         function render(host, ids) {
             const makeCard = window.PluralBridge.createMemberAccordion;
             if (typeof makeCard !== "function") throw new Error("Shared member-card component is unavailable.");
@@ -33,7 +24,7 @@ window.PluralBridge.demoMemberCards = (function () {
             ids.forEach(id => {
                 const source = objects[id];
                 if (!source || source.kind !== "member") return;
-                const profile = profiles[id] || {};
+                const profile = source;
                 // A prefixed synthetic key cannot collide with a real account member.
                 // Fresh profile objects keep demo drafts isolated from navigator fixtures.
                 const member = {
@@ -44,10 +35,10 @@ window.PluralBridge.demoMemberCards = (function () {
                     color: getColor(id),
                     avatarObjectUrl: source.avatar,
                     visibilityKnown: true,
-                    visibilityInherit: true,
-                    visibilityTypeId: null,
-                    permission: "inherit",
-                    fronting: fronting.has(id),
+                    visibilityInherit: !source.visibility || source.visibility === "inherit",
+                    visibilityTypeId: source.visibility && source.visibility !== "inherit" ? Number(source.visibility) : null,
+                    permission: source.permission || "inherit",
+                    fronting: source.fronting === true,
                     isArchived: false
                 };
                 const card = makeCard(member, {
@@ -56,18 +47,28 @@ window.PluralBridge.demoMemberCards = (function () {
                     // Explicitly provide a local save path so the shared card
                     // can never fall back to its legacy API client.
                     saveProfile: async request => {
-                        const includesColor = Object.prototype.hasOwnProperty.call(request, "color");
-                        if (includesColor && !saveColor(id, request.color)) {
+                        const has = key => Object.prototype.hasOwnProperty.call(request, key);
+                        if (has("color") && !/^#[0-9a-f]{6}$/i.test(request.color || "")) {
                             return { saved: false, status: "Select a valid member color." };
                         }
-                        return {
-                            saved: true, persisted: false,
-                            status: includesColor ? "Demo color saved." : "Preview saved in this card."
-                        };
+                        if (has("displayName") && !String(request.displayName || "").trim()) {
+                            return { saved: false, status: "Name is required." };
+                        }
+                        if (has("displayName")) source.name = request.displayName.trim();
+                        for (const field of ["pronouns", "description", "color", "permission"]) {
+                            if (has(field)) source[field] = request[field];
+                        }
+                        if (has("visibilityMode")) source.visibility = request.visibilityMode === "explicit"
+                            ? String(request.visibilityTypeId) : "inherit";
+                        if (has("avatarImageBase64")) source.avatar = request.avatarImageBase64
+                            ? "data:" + request.avatarContentType + ";base64," + request.avatarImageBase64 : "";
+                        if (has("fronting")) source.fronting = request.fronting === true;
+                        if (typeof onMemberChanged === "function") onMemberChanged(id);
+                        return { saved: true, persisted: false, status: "Demo profile saved." };
                     },
                     saveFronting: async next => {
-                        if (next === true) fronting.add(id); else fronting.delete(id);
-                        return { saved: true, fronting: next === true };
+                        source.fronting = next === true;
+                        return { saved: true, fronting: source.fronting };
                     },
                     // Notes are deliberately deferred to the shared demo data
                     // model; the existing tab remains available for review.
