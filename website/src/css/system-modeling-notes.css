@@ -1,0 +1,37 @@
+/* Shared layout for standalone System Modeling and SME working notes. */
+.system-modeling-notes-page .model-note-content { display: grid; gap: 18px; }
+.system-modeling-notes-page .model-note-panel { min-width: 0; margin: 0; }
+.system-modeling-notes-page .model-note-heading { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 14px; font-size: clamp(1.45rem, 3.2vw, 1.85rem); line-height: 1.3; }
+.system-modeling-notes-page .model-note-subtitle { margin: 0 0 14px; color: var(--text-main); font-size: clamp(1.08rem, 2.2vw, 1.3rem); line-height: 1.45; }
+.model-note-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
+.model-note-panel p, .model-note-panel li, .model-note-panel blockquote { font-size: 1rem; line-height: 1.58; overflow-wrap: anywhere; }
+.model-note-panel p { margin: 0 0 12px; }
+.model-note-panel p:last-child { margin-bottom: 0; }
+.model-note-panel ul, .model-note-panel ol { margin: 8px 0 12px; padding-left: 24px; }
+.model-note-panel li + li { margin-top: 6px; }
+.model-note-panel li ul, .model-note-panel li ol { margin-top: 6px; margin-bottom: 6px; }
+.model-note-panel h3, .model-note-panel h4 { margin: 18px 0 10px; font-size: 1.08rem; line-height: 1.45; }
+.model-note-panel h3:first-child, .model-note-panel h4:first-child { margin-top: 0; }
+.system-modeling-notes-page .model-note-topic { padding: 0; }
+.model-note-topic > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 30px; cursor: pointer; list-style: none; border-radius: inherit; }
+.model-note-topic > summary::-webkit-details-marker { display: none; }
+.model-note-topic > summary::marker { content: ''; }
+.model-note-topic > summary:hover { background: var(--panel-soft); }
+.model-note-summary-label { display: flex; align-items: flex-start; gap: 12px; min-width: 0; font-size: clamp(1.18rem, 2.5vw, 1.45rem); font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
+.model-note-topic > summary > .model-note-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.model-note-topic[open] > summary > .model-note-icon { transform: rotate(90deg); }
+.model-note-body { margin: 0 30px; padding: 16px 0 24px; border-top: 1px solid var(--line-soft); min-width: 0; }
+.model-note-topic > summary:focus-visible, .model-note-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.model-note-panel .model-note-code { margin: 12px 0 18px; padding: 16px; border-radius: 10px; border: 1px solid var(--line-soft); background: #0e151f; color: #e8edf5; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-ligatures: none; min-width: 0; }
+.model-note-code code { color: inherit; background: transparent; padding: 0; font: inherit; white-space: inherit; text-shadow: none; }
+.model-note-panel p code, .model-note-panel li code { white-space: normal; overflow-wrap: anywhere; }
+.model-note-panel blockquote { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(12, 22, 34, .4); border-radius: 0 8px 8px 0; }
+.model-note-return { margin: 0; flex-wrap: wrap; }
+.model-note-return .button { gap: 8px; white-space: normal; }
+.model-note-return .model-note-icon { width: 18px; height: 18px; flex-basis: 18px; }
+@media (max-width: 760px) {
+  .system-modeling-notes-page .model-note-intro { padding: 22px; }
+  .model-note-topic > summary { padding: 20px 22px; }
+  .model-note-body { margin: 0 22px; }
+  .model-note-panel .model-note-code { font-size: .85rem; padding: 12px; }
+}

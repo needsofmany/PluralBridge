@@ -6,18 +6,18 @@
   <title>PluralBridge Direction Note — PluralBridge Documentation</title>
   <meta name="description" content="PluralBridge Direction Note. PluralBridge documentation published by Needs of the Many.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
 </head>
-<body>
+<body class="system-modeling-notes-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-direction-note">PluralBridge Direction Note</h1>
-<h2 id="reference-model-for-plural-data-portability-and-system-self-modeling">Reference Model for Plural Data Portability and System Self-Modeling</h2>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-direction-note"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>PluralBridge Direction Note</span></h1>
+<h2 class="model-note-subtitle" id="reference-model-for-plural-data-portability-and-system-self-modeling">Reference Model for Plural Data Portability and System Self-Modeling</h2>
 <p><strong>Created: 2026-07-01 02:07 PM PT</strong></p>
 <p>This note captures one strategic design idea in progress: PluralBridge as a 🌱 reference model for 🧬 user-defined structure, 🛡️ consent boundaries, and source fidelity. It is a standalone 📝 direction note intended to preserve thinking while design work is active. It is not a final driver, commitment, or roadmap.</p>
-<h2 id="start-here">Start Here</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="start-here" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2Z"/><path d="M12 6v15"/></svg><span role="heading" aria-level="2">Start Here</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>This note is for strategic framing: why PluralBridge should preserve meaning, not just store records.
 </li>
@@ -26,7 +26,9 @@
 <li>Use it to sanity-check whether implementation choices protect 🧬 user-authored structure and 🛡️ consent boundaries.
 </li>
 </ul>
-<h2 id="quick-concept-key">Quick Concept Key</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="quick-concept-key" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span role="heading" aria-level="2">Quick Concept Key</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>🌱 <strong>Reference model</strong> = reusable design primitives others can adopt.
 </li>
@@ -37,7 +39,9 @@
 <li>📝 <strong>Working note</strong> = strategic idea capture, not a launch roadmap.
 </li>
 </ul>
-<h2 id="what-this-note-is-not">What This Note Is Not</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="what-this-note-is-not" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">What This Note Is Not</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>Not a public claim that PluralBridge is already a standard.
 </li>
@@ -46,18 +50,24 @@
 <li>Not a final product commitment list.
 </li>
 </ul>
-<h2 id="purpose">Purpose</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="purpose" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">Purpose</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>This note captures the larger design implication that emerged from the Focused System Context discussion.</p>
 <p>This is separate from the technical spine note. The purpose here is to preserve the strategic and philosophical direction while it is fresh.</p>
 <p>The idea is that PluralBridge may be doing something more important than creating another replacement app. If we get the spine right, PluralBridge can establish a 🌱 reference model for how plural apps should preserve, model, protect, and move System data.</p>
-<h2 id="radical-shift">Radical Shift</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="radical-shift" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Radical Shift</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The direction is changing from:</p>
 <p>An app that stores members, fronts, notes, groups, and avatars.</p>
 <p>To:</p>
 <p>A user-authored System modeling platform with privacy, consent, focus, import fidelity, and relationship semantics built into the spine.</p>
 <p>That is a radically different target.</p>
 <p>It means PluralBridge is not simply trying to recreate Simply Plural features. It is trying to define safer primitives for plural data portability and System self-modeling.</p>
-<h2 id="why-this-matters">Why This Matters</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="why-this-matters" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Why This Matters</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Current and past apps appear to focus mostly on surface objects:</p>
 <ul>
 <li>members
@@ -93,7 +103,9 @@
 </li>
 </ul>
 <p>That deeper layer is where a standard can emerge.</p>
-<h2 id="the-standard-is-not-an-ontology">The Standard Is Not an Ontology</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="the-standard-is-not-an-ontology" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">The Standard Is Not an Ontology</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge should not claim authority over what Systems are.</p>
 <p>The standard is not:</p>
 <p>PluralBridge defines what a System must be.</p>
@@ -101,7 +113,9 @@
 <p>PluralBridge preserves the user's 🧬 ontology.</p>
 <p>PluralBridge should provide a model flexible enough for Systems to define themselves.</p>
 <p>The app should not force Systems into a rigid hierarchy, single-root worldview, clinical framework, or one official model of plurality.</p>
-<h2 id="core-standard-setting-principles">Core Standard-Setting Principles</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="core-standard-setting-principles" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Core Standard-Setting Principles</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Preserve the user's 🧬 ontology.</p>
 <p>Keep access separate from structure.</p>
 <p>Keep focus separate from fronting.</p>
@@ -115,7 +129,9 @@
 <p>Do not infer authority from hierarchy.</p>
 <p>Do not infer legitimacy from relationship shape.</p>
 <p>Do not overwrite source meaning just to make the import easier.</p>
-<h2 id="reference-model-ambition">Reference Model Ambition</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="reference-model-ambition" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span role="heading" aria-level="2">Reference Model Ambition</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge should become the 🌱 reference model for plural data portability and System self-modeling.</p>
 <p>The goal is not only to replace Simply Plural functionality.</p>
 <p>The goal is to define safer primitives for:</p>
@@ -141,7 +157,9 @@
 <li>therapist/professional-facing outputs without professional gatekeeping
 </li>
 </ul>
-<h2 id="spine-level-implication">Spine-Level Implication</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="spine-level-implication" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Spine-Level Implication</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge's spine must not merely support the first app release.</p>
 <p>It must establish the primitives future plural apps should be able to preserve:</p>
 <ul>
@@ -164,13 +182,17 @@
 </ul>
 <p>The first browser release can still be simple.</p>
 <p>The important thing is that the underlying model must not close off the larger direction.</p>
-<h2 id="what-differentiates-pluralbridge">What Differentiates PluralBridge</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="what-differentiates-pluralbridge" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">What Differentiates PluralBridge</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The differentiator is not simply that PluralBridge has more features.</p>
 <p>The differentiator is that PluralBridge does not force a System into the app's worldview.</p>
 <p>PluralBridge should preserve the System's own model as much as possible.</p>
 <p>This affects trust.</p>
 <p>Users may not immediately notice the architecture, but they will feel it when the app does not corner them into explaining themselves to the software.</p>
-<h2 id="comparison-to-other-apps">Comparison to Other Apps</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="comparison-to-other-apps" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Comparison to Other Apps</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>It is probably not useful to say publicly that other platforms are less capable unless there is a direct feature comparison.</p>
 <p>Internally, however, this is where PluralBridge can go beyond the existing app category.</p>
 <p>Most apps are likely to focus on replacing obvious Simply Plural surface features:</p>
@@ -187,7 +209,9 @@
 </li>
 </ul>
 <p>PluralBridge can aim higher by preserving the underlying meaning and letting Systems model themselves without losing privacy or control.</p>
-<h2 id="community-and-open-source-meaning">Community and Open Source Meaning</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="community-and-open-source-meaning" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Community and Open Source Meaning</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>This direction also changes the public meaning of the project.</p>
 <p>PluralBridge should be seen as:</p>
 <ul>
@@ -208,7 +232,9 @@
 <p>The point is to raise the floor for everyone.</p>
 <p>If another app can preserve important data points correctly, that helps the community.</p>
 <p>If PluralBridge discovers a safer or more faithful modeling pattern, sharing that knowledge strengthens the whole ecosystem.</p>
-<h2 id="strategic-framing">Strategic Framing</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="strategic-framing" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Strategic Framing</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The larger claim should be handled carefully.</p>
 <p>Publicly, PluralBridge should not sound grandiose or self-congratulatory.</p>
 <p>The work should prove the claim.</p>
@@ -222,23 +248,23 @@
 </li>
 </ul>
 <p>That is the real opportunity.</p>
-<h2 id="short-form">Short Form</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="short-form" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Short Form</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge should not merely store plural data.</p>
 <p>PluralBridge should preserve plural meaning.</p>
 <p>The app should not define Systems for users.</p>
 <p>The app should give Systems the primitives to define themselves.</p>
-<p>If the spine gets this right, PluralBridge can become the 🌱 reference model for plural data portability, System focus, flexible relationships, 🛡️ privacy, 🛡️ consent, and import fidelity.</p>
-  </article>
+<p>If the spine gets this right, PluralBridge can become the 🌱 reference model for plural data portability, System focus, flexible relationships, 🛡️ privacy, 🛡️ consent, and import fidelity.</p></div></details>
+  <div class="actions model-note-return">
+    <a class="button" href="README.html"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>System Modeling Overview</span></a>
+    <a class="button" href="/docs.html#system-modeling"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

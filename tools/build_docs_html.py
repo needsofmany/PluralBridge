@@ -287,6 +287,12 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path.parent == DOCS / "system-modeling":
+        from system_modeling_notes_layout import NOTE_FILES, render_system_modeling_note
+        if html_path.name in NOTE_FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_system_modeling_note(title, body, html_path.name), encoding="utf-8")
+            return
     if html_path == DOCS / "system-modeling" / "README.html":
         from system_modeling_overview_layout import render_system_modeling_overview
         html_path.parent.mkdir(parents=True, exist_ok=True)
