@@ -4,208 +4,224 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge Documentation</title>
-  <meta name="description" content="PluralBridge documentation with start-here links and public schema references for outside developers.">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="PluralBridge documentation: data preservation and recovery, application export formats, data stores, System modeling, API contracts and project resources.">
+  <link rel="stylesheet" href="src/css/style.css">
+  <link rel="stylesheet" href="src/css/docs.css">
+  <link rel="stylesheet" href="src/css/project-documentation.css">
+  <link rel="stylesheet" href="src/css/system-modeling-versions.css">
 </head>
-<body>
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="index.html">
-            <img class="brand-logo" src="assets/images/pluralbridge-nav-logo.png" alt="" aria-hidden="true">
-            <span class="brand-text">
-                <span class="brand-title">PluralBridge</span>
-                <span class="brand-subtitle">Needs of the Many</span>
-            </span>
-        </a>
-        <nav class="nav" aria-label="Main navigation">
-            <a href="index.html">Home</a>
-            <a href="start-here.html">Start Here</a>
-            <a href="export-now.html">Data Recovery</a>
-            <details class="nav-menu">
-                <summary data-current="section">Guides</summary>
-                <div class="nav-menu-panel">
-                    <a href="docs.html" aria-current="page">Documentation Home</a>
-                    <a href="safety.html">Safety</a>
-                    <a href="developer-workflow.html">Help Build</a>
-                    <a href="simply-plural-shutdown.html">Shutdown Info</a>
-                </div>
-            </details>
-            <details class="nav-menu">
-                <summary>Projects</summary>
-                <div class="nav-menu-panel">
-                    <a href="browser-app.html">What PluralBridge Is Building</a>
-                </div>
-            </details>
-            <details class="nav-menu">
-                <summary>Community</summary>
-                <div class="nav-menu-panel">
-                    <a href="https://github.com/needsofmany/PluralBridge/discussions">Discussions</a>
-                    <a href="https://pluralpedia.org/w/PluralBridge">Pluralpedia</a>
-                    <a href="https://mastodon.social/@needsofthemany">Mastodon</a>
-                    <a class="github-link" href="https://github.com/needsofmany/PluralBridge">GitHub</a>
-                </div>
-            </details>
-            <details class="nav-menu">
-                <summary>About</summary>
-                <div class="nav-menu-panel">
-                    <a href="about.html">About PluralBridge</a>
-                    <a href="contact.html">Contact Us</a>
-                </div>
-            </details>
-            <span class="nav-preview-disabled" aria-disabled="true" title="Preview coming after account setup, import review, and member profiles are ready">Preview</span>
-        </nav>
-    </div>
-</header>
+<body class="docs-home-page">
+<header class="site-header"></header>
 
 <div class="privacy-banner is-collapsed" role="note">
     <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Simply Plural exports may contain sensitive account, token, note, message, friend, avatar, and System data. Treat export files as private backups. Do not post them publicly or attach them to support requests.</div>
     <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
 </div>
 
-<main class="page">
-    <section class="hero">
-        <p class="eyebrow">Documentation</p>
-        <h1>PluralBridge Documentation</h1>
-        <p class="lede">
-            Start-here guides plus public schema references for outside developers.
-        </p>
-        <p>
-            PluralBridge is published by Needs of the Many. It is independent and has no affiliation with Simply Plural, Apparyllis, or the Simply Plural development team.
-        </p>
+<main class="docs-home-content">
+    <section class="section docs-home-panel">
+        <h1 class="docs-home-heading"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2ZM12 6v15"/></svg><span>PluralBridge Documentation</span></h1>
+        <p>This is the central resource for understanding PluralBridge, recovering and preserving your data, exploring our architecture and participating in the development of our applications.</p>
+        <p>We make our technical documentation publicly available to encourage transparency, interoperability and collaboration across the plural community.</p>
+        <ul class="docs-home-links">
+            <li><a href="docs/schema/README.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2ZM12 6v15"/></svg><span>Technical documentation overview</span></a></li>
+        </ul>
     </section>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="start-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">Start here</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><span class="start-link-icon icon-shutdown" aria-hidden="true"></span><a href="docs/start-here/simply-plural-shutdown.html">Simply Plural shutdown and data preservation</a></li>
-          <li><span class="start-link-icon icon-recovery" aria-hidden="true"></span><a href="export-now.html">Data Recovery overview</a></li>
-          <li><span class="start-link-icon icon-building" aria-hidden="true"></span><a href="browser-app.html">What PluralBridge Is Building</a></li>
-          <li><span class="start-link-icon icon-safety" aria-hidden="true"></span><a href="safety.html">Safety</a></li>
-          <li><span class="start-link-icon icon-help-build" aria-hidden="true"></span><a href="developer-workflow.html">Help Build</a></li>
-          <li><span class="start-link-icon icon-contact" aria-hidden="true"></span><a href="contact.html">Contact Us</a></li>
-        </ul>
-      </div>
-    </section>
+<details class="section docs-home-topic" id="start-here">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Start Here</span>
+                <span class="docs-home-topic-description">Learn about PluralBridge, our development efforts, data recovery resources and the principles that guide our work.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="simply-plural-shutdown.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v10M6.3 5.3a9 9 0 1 0 11.4 0"/></svg><span>Application shutdowns and data preservation</span></a></li>
+                <li><a href="docs/start-here/simply-plural-shutdown.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Simply Plural shutdown and data preservation</span></a></li>
+                <li><a href="export-now.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 3"/></svg><span>Data Recovery overview</span></a></li>
+                <li><a href="browser-app.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>What PluralBridge Is Building</span></a></li>
+                <li><a href="safety.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Safety</span></a></li>
+                <li><a href="developer-workflow.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg><span>Help Build</span></a></li>
+                <li><a href="contact.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Contact Us</span></a></li>
+            </ul>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-           <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-           <span class="schema-topic-icon" aria-hidden="true"></span>
-           <span class="docs-topic-label">File &amp; Database Format Guides</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><span class="overview-chip" aria-hidden="true">i</span><a href="docs/schema/README.html">Schema docs overview (README)</a></li>
-          <li><span class="sp-chip" aria-hidden="true">&amp;</span><a href="docs/schema/simply-plural-export-format.html">Simply Plural export format (observed)</a></li>
-          <li><span class="sp-chip" aria-hidden="true">&amp;</span><a href="docs/schema/json-viewer.html?v=2&amp;file=simply_plural_last_export.inferred.schema.json">Simply Plural export inferred schema JSON</a></li>
-          <li><span class="db-chip" aria-hidden="true"></span><a href="docs/schema/pluralbridge-db-schema-format.html">PluralBridge working DB schema format (observed)</a></li>
-          <li><span class="db-chip" aria-hidden="true"></span><a href="docs/schema/sql-viewer.html?v=4">SQL schema snapshot (script.sql)</a></li>
-          <li><span class="db-chip" aria-hidden="true"></span><a href="docs/schema/diagram-viewer.html?v=3">PluralBridge DB schema diagram</a></li>
-          <li><span class="json-chip" aria-hidden="true">{ }</span><a href="docs/schema/simply-plural-export-format-updated-from-pluralkit.html">Updated export format notes</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="file-formats">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3H7c-2 0-2 2-2 4v3c0 1-1 2-3 2 2 0 3 1 3 2v3c0 2 0 4 2 4h2m6-18h2c2 0 2 2 2 4v3c0 1 1 2 3 2-2 0-3 1-3 2v3c0 2 0 4-2 4h-2"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Application Export Formats (JSON)</span>
+                <span class="docs-home-topic-description">Technical specifications and observed JSON structures supporting data migration and interoperability across plurality applications.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>PluralBridge — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li><a href="docs/schema/simply-plural-export-format.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Simply Plural — JSON export format</span></a></li>
+                <li><a href="docs/schema/samsung-smart-switch-simply-db-format.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Simply Plural — internal simply.db JSON format</span></a></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>PluralKit — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>BerryTree — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>InteriPlural — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Ourcana — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Octocon — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li class="docs-home-pending"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Plural Star — JSON export format</span><span class="docs-home-pending-status">Documentation pending</span></li>
+                <li><a href="https://pluralport.com/format/"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>PluralPort — official JSON format specification</span><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h6v6m0-6-9 9M19 13v6H5V5h6"/></svg></a></li>
+                <li><a href="docs/schema/simply-plural-export-format-updated-from-pluralkit.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Updated Simply Plural export format notes</span></a></li>
+            </ul>
+            <div class="actions docs-home-actions">
+                <a class="button docs-home-button" href="docs/schema/simply_plural_last_export.inferred.schema.json" download><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download Simply Plural export inferred JSON schema</span></a>
+                <a class="button docs-home-button" href="docs/schema/samsung_smart_switch_simply_db.inferred.schema.json" download><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download simply.db inferred JSON schema</span></a>
+            </div>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="phone-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">Mobile Data Recovery &amp; Forensics</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><img class="mfgr-icon samsung" src="https://cdn.simpleicons.org/samsung/1428A0" alt="" aria-hidden="true"><a href="docs/schema/samsung-smart-switch-simply-db-format.html">Samsung Smart Switch simply.db format (observed)</a></li>
-          <li><img class="mfgr-icon samsung" src="https://cdn.simpleicons.org/samsung/1428A0" alt="" aria-hidden="true"><a href="docs/schema/json-viewer.html?v=2&amp;file=samsung_smart_switch_simply_db.inferred.schema.json">Samsung Smart Switch simply.db inferred schema JSON</a></li>
-          <li><img class="mfgr-icon samsung" src="https://cdn.simpleicons.org/samsung/1428A0" alt="" aria-hidden="true"><a href="docs/schema/samsung-smart-switch-backup-layout.html">Samsung Smart Switch backup layout (sanitized)</a></li>
-          <li><img class="mfgr-icon samsung" src="https://cdn.simpleicons.org/samsung/1428A0" alt="" aria-hidden="true"><a href="docs/schema/samsung-smart-switch-photo-info-format.html">Samsung Smart Switch PHOTO_INFO format (sanitized)</a></li>
-          <li><img class="mfgr-icon samsung" src="https://cdn.simpleicons.org/samsung/1428A0" alt="" aria-hidden="true"><a href="docs/schema/samsung-smart-switch-sp-recovery.html">Samsung Smart Switch SP recovery notes (sanitized)</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="data-store">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">PluralBridge Data Store</span>
+                <span class="docs-home-topic-description">Technical references describing our data store architecture, data structures, storage implementations and relationships between stored objects.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="docs/schema/pluralbridge-db-schema-format.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>PluralBridge SQL Server schema (working reference)</span></a></li>
+                <li><a href="docs/schema/diagram-viewer.html?v=3"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>PluralBridge data store relationship diagram</span></a></li>
+            </ul>
+            <div class="actions docs-home-actions">
+                <a class="button docs-home-button" href="docs/schema/script.sql" download><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download SQL Server schema script (snapshot)</span></a>
+            </div>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="system-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">System Modeling</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><span class="system-link-icon icon-system-overview" aria-hidden="true"></span><a href="docs/system-modeling/README.html">System modeling overview</a></li>
-          <li><span class="system-link-icon icon-system-focus" aria-hidden="true"></span><a href="docs/system-modeling/pluralbridge_focused_system_context_spine_note.html">Focused System Context spine note</a></li>
-          <li><span class="system-link-icon icon-system-structure" aria-hidden="true"></span><a href="docs/system-modeling/pluralbridge_structural_model_examples.html">Structural model examples</a></li>
-          <li><span class="system-link-icon icon-system-privilege" aria-hidden="true"></span><a href="docs/system-modeling/pluralbridge_privilege_contribution_grant_note.html">Privilege contribution grant note</a></li>
-          <li><span class="system-link-icon icon-system-therapist" aria-hidden="true"></span><a href="docs/system-modeling/pluralbridge_therapist_concept_note.html">Therapist concept note</a></li>
-          <li><span class="system-link-icon icon-system-reference" aria-hidden="true"></span><a href="docs/system-modeling/pluralbridge_reference_model_direction_note.html">Reference model direction note</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="mobile-recovery">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Mobile Data Recovery &amp; Forensics</span>
+                <span class="docs-home-topic-description">Technical findings from our investigations into recovering application data from mobile devices and existing backups, including documented observations from Samsung Smart Switch recovery.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="docs/schema/samsung-smart-switch-simply-db-format.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Samsung Smart Switch simply.db format (observed)</span></a></li>
+                <li><a href="docs/schema/samsung-smart-switch-backup-layout.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span>Samsung Smart Switch backup layout (sanitized)</span></a></li>
+                <li><a href="docs/schema/samsung-smart-switch-photo-info-format.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-4 5 5"/></svg><span>Samsung Smart Switch PHOTO_INFO format (sanitized)</span></a></li>
+                <li><a href="docs/schema/samsung-smart-switch-sp-recovery.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>Samsung Smart Switch Simply Plural recovery notes (sanitized)</span></a></li>
+            </ul>
+            <div class="actions docs-home-actions">
+                <a class="button docs-home-button" href="docs/schema/samsung_smart_switch_simply_db.inferred.schema.json" download><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download simply.db inferred JSON schema</span></a>
+            </div>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="rest-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">Public REST API</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><span class="rest-link-icon icon-rest-reference" aria-hidden="true"></span><a href="docs/developer-guide/rest-api-with-token.html">API Endpoint Reference</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="system-modeling">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">System Modeling</span>
+                <span class="docs-home-topic-description">Explore the architectural thinking behind PluralBridge and how we represent the diverse structures, relationships and experiences of plural Systems.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="docs/system-modeling/README.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2ZM12 6v15"/></svg><span>System modeling overview</span></a></li>
+            </ul>
+            <div class="model-version-table-wrap" tabindex="0" role="region" aria-label="July and January document comparison"><table class="model-version-table"><thead><tr><th scope="col">Document</th><th scope="col">July 2026</th><th scope="col">January 2027</th></tr></thead><tbody>
+<tr><th scope="row">Architecture</th><td><a href="docs/system-modeling/pluralbridge_focused_system_context_spine_note.html">Focused System Context Spine Note</a></td><td><a href="docs/system-modeling/pluralbridge_relationship_engine_architecture.html">Relationship Engine Architecture</a></td></tr>
+<tr><th scope="row">Strategic direction</th><td><a href="docs/system-modeling/pluralbridge_reference_model_direction_note.html">Reference Model Direction Note</a></td><td><a href="docs/system-modeling/pluralbridge_reference_model_direction_2027-01.html">Updated Reference Model Direction</a></td></tr>
+<tr><th scope="row">Structural models</th><td><a href="docs/system-modeling/pluralbridge_structural_model_examples.html">Structural Model Examples</a></td><td><a href="docs/system-modeling/pluralbridge_plural_map_structural_models.html">Plural Map Structural Models</a></td></tr>
+</tbody></table></div>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="project-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">Project</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <ul>
-          <li><span class="project-link-icon icon-project-roadmap" aria-hidden="true"></span><a href="docs/project/roadmap.html">Roadmap and post-release task list</a></li>
-          <li><span class="project-link-icon icon-project-tags" aria-hidden="true"></span><a href="docs/project/tag_tasks.html">Release and tag task history</a></li>
-          <li><span class="project-link-icon icon-project-contrib" aria-hidden="true"></span><a href="docs/project/contributing.html">Contributing guide</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="subject-matter-experts">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.2-4.7 8.3-8.8 11.6-4.1-3.3-8.8-7.4-8.8-11.6a4.7 4.7 0 0 1 8.8-2.4 4.7 4.7 0 0 1 8.8 2.4Z"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Subject Matter Experts</span>
+                <span class="docs-home-topic-description">Concept notes, professional perspectives and guidance informing the design and development of PluralBridge.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <div class="model-version-table-wrap" tabindex="0" role="region" aria-label="July and January document comparison"><table class="model-version-table"><thead><tr><th scope="col">Document</th><th scope="col">July 2026</th><th scope="col">January 2027</th></tr></thead><tbody>
+<tr><th scope="row">Professional input</th><td><a href="docs/system-modeling/pluralbridge_therapist_concept_note.html">Therapist Concept Note</a></td><td><a href="docs/system-modeling/pluralbridge_therapist_concept_note_2027-01.html">Updated Therapist Concept Note</a></td></tr>
+<tr><th scope="row">Contribution permissions</th><td><a href="docs/system-modeling/pluralbridge_privilege_contribution_grant_note.html">Privilege Contribution Grant Note</a></td><td><a href="docs/system-modeling/pluralbridge_privilege_contribution_grant_note_2027-01.html">Updated Privilege Contribution Grant Note</a></td></tr>
+</tbody></table></div>
+        </div>
+    </details>
 
-    <section class="card docs-topic">
-      <h2>
-        <button type="button" class="docs-topic-toggle" aria-expanded="false">
-          <span class="docs-topic-chevron" aria-hidden="true">&gt;</span>
-          <span class="archive-topic-icon" aria-hidden="true"></span>
-          <span class="docs-topic-label">Archived references</span>
-        </button>
-      </h2>
-      <div class="docs-topic-body" hidden>
-        <p>Retained for historical context; these may not match current first-release scope.</p>
-        <ul>
-          <li><span class="archive-link-icon icon-archive-service" aria-hidden="true"></span><a href="docs/developer-guide/service-design-working-model.html">PluralBridge service design working model</a></li>
-          <li><span class="archive-link-icon icon-archive-sql" aria-hidden="true"></span><a href="docs/developer-guide/sql-server-database-build-and-load.html">SQL Server database build and load guide</a></li>
-        </ul>
-      </div>
-    </section>
+    <details class="section docs-home-topic" id="public-api">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 8 4 4-4 4m7 0h4"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">API Contracts &amp; Reference</span>
+                <span class="docs-home-topic-description">Technical references for the public API contracts, including REST endpoints, authentication, session management, request and response structures, and error handling.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="docs/developer-guide/rest-api-with-token.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>REST API endpoint reference</span></a></li>
+            </ul>
+        </div>
+    </details>
+
+<details class="section docs-home-topic" id="project">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 7v10c0-7 12-3 12-9"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Project Documentation</span>
+                <span class="docs-home-topic-description">Follow the direction of PluralBridge development, review our development history and learn how to participate in the project.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+<p>Our earlier project documents are preserved alongside their January 2027 counterparts, showing how development priorities and contributor guidance have evolved.</p>
+<div class="model-version-table-wrap" tabindex="0" role="region" aria-label="Original and January project documents"><table class="model-version-table"><thead><tr><th scope="col">Document</th><th scope="col">Earlier version</th><th scope="col">January 2027</th></tr></thead><tbody>
+<tr><th scope="row">Roadmap</th><td><a href="docs/project/roadmap.html">Roadmap and post-release task list</a></td><td><a href="docs/project/roadmap-2027-01.html">January development roadmap</a></td></tr>
+<tr><th scope="row">Release history</th><td><a href="docs/project/tag_tasks.html">Release and tag task history</a></td><td><a href="docs/project/tag-tasks-2027-01.html">January release and development history</a></td></tr>
+<tr><th scope="row">Contributing</th><td><a href="docs/project/contributing.html">Contributing guide</a></td><td><a href="docs/project/contributing-2027-01.html">January contributing guide</a></td></tr>
+</tbody></table></div>
+<p class="project-comparison-link"><a href="docs/project/roadmap-comparison.html">Roadmap comparison: original vs. current direction</a><span>Review the full side-by-side comparison, including new work, changed priorities and items proposed for removal or review.</span></p>
+        </div>
+    </details>
+
+<details class="section docs-home-topic" id="archived-references">
+        <summary class="docs-home-summary">
+            <svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/></svg>
+            <span class="docs-home-summary-text">
+                <span class="docs-home-topic-title" role="heading" aria-level="2">Archived References</span>
+                <span class="docs-home-topic-description">Earlier technical documents retained for historical context. They provide insight into the evolution of PluralBridge&#x27;s architecture and may differ from our current implementation and first-release scope.</span>
+            </span>
+            <svg class="docs-home-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+        </summary>
+        <div class="docs-home-topic-body">
+            <ul class="docs-home-links">
+                <li><a href="docs/developer-guide/service-design-working-model.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 6.5h5m-5 11h5"/></svg><span>PluralBridge service design working model</span></a></li>
+                <li><a href="docs/developer-guide/sql-server-database-build-and-load.html"><svg class="docs-home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>SQL Server database build and load guide</span></a></li>
+            </ul>
+        </div>
+    </details>
 </main>
 
-<script src="privacy-banner.js"></script>
-<script src="site-menu.js"></script>
-<script src="docs-topic-toggle.js"></script>
+<footer class="site-footer">
+    <div class="footer-inner">
+        <p>PluralBridge is an independent project by Needs of the Many.</p>
+        <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+    </div>
+</footer>
+
+<script src="src/js/privacy-banner.js"></script>
+<script src="src/js/site-menu.js"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PluralBridge Release and Development History — January 2027 — PluralBridge Documentation</title>
+  <meta name="description" content="PluralBridge Release and Development History — January 2027. PluralBridge documentation published by Needs of the Many.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
+</head>
+<body class="system-modeling-notes-page project-documentation-page">
+<header class="site-header"></header>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-release-and-development-history-january-2027">PluralBridge Release and Development History — January 2027</h1><div class="model-version-banner"><span class="model-version-badge model-version-current">January 2027 · Development update</span><p>Earlier version: <a href="tag_tasks.html">Release and tag task history</a>.</p></div>
+<p>This January update summarizes developments since the older release and tag task history. The last entry in the earlier recorded tag ledger is 0.9.0 (Expanded System Model Support). That ledger remains available in its original form, including the detailed work associated with each tag.</p>
+<p>The following development milestones describe work reviewed during the January planning exercise. They do not assign release numbers or assert that untagged branch work has shipped.</p>
+</section>
+<details class="section model-note-panel model-note-topic" id="earlier-tagged-milestones" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Earlier tagged milestones</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<ul>
+<li>Preservation tooling and documentation, including recovery research and the SQL Server datastore.
+</li>
+<li>Hosted browser and API proofs, followed by account authentication and development of application functionality.
+</li>
+<li>Account registration and email delivery, role-aware authorization and frontend build synchronization.
+</li>
+<li>Expanded System model support (0.9.0), including the nine original examples and synthetic examples.
+</li>
+</ul>
+<p>For the complete chronological record, see the <a href="tag_tasks.html">original release and tag task history</a>.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="evolution-of-the-plural-map" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Evolution of the Plural Map</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>The application moved from the earlier System-centered designs to a flexible model built from Anchors, Members and relationships. Systems are optional, and a map requires at least one Anchor. Groups are collections and Places are destinations.</p>
+<p>The original nine examples have evolved, and three new models have been added. Relationships, tree navigation, member profiles, fronting, and visibility and permissions are implemented for the intended alpha scope. Graph navigation remains in progress.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="account-security-and-application-development" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Account security and application development</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Account registration and authentication, email verification, session management, session heartbeat and expiration, and API session validation have been developed. Ongoing work includes auditing coverage, global custom-field editing, data import review and reporting.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="portability-and-synthetic-testing" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Portability and synthetic testing</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Recovery documentation has expanded to include the verified Samsung Galaxy S24+ Smart Switch path, observed internal Simply Plural data structures and related references. Additional mobile recovery research continues.</p>
+<p>Synthetic data work with Joshua Reid and Lighthouse supports deterministic fixtures, the expanded Plural Map models, relationships, and additional import/export formats. The first application import targets remain in progress.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="website-and-public-documentation" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Website and public documentation</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>The public website and technical documentation are being modernized, with shared navigation, reusable components, versioned design notes, datastore and API references, and improved user guidance. Work continues on an interactive public demonstration using synthetic records.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="release-planning-and-tag-maintenance" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Release planning and tag maintenance</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Our target is the first application alpha during January 2027. The <a href="roadmap-2027-01.html">January roadmap</a> tracks the agreed development scope.</p>
+<p>When a new public release is tagged, record its actual tag, changes, relevant pull requests, testing and release notes in the repository's tag task history. Confirm the tag and release scope at the time of release. A development milestone or a feature branch does not establish a public release.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
+</main>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
+</body>
+</html>

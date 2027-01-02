@@ -5,18 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge Privilege Contribution Grant Note — PluralBridge Documentation</title>
   <meta name="description" content="PluralBridge Privilege Contribution Grant Note. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  
 </head>
-<body>
+<body class="system-modeling-notes-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-privilege-contribution-grant-note">PluralBridge Privilege Contribution Grant Note</h1>
-<h2 id="attributed-member-contributions-using-an-roi-shaped-permission-model">Attributed Member Contributions Using an ROI-Shaped Permission Model</h2>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-privilege-contribution-grant-note"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span>PluralBridge Privilege Contribution Grant Note</span></h1><div class="model-version-banner"><span class="model-version-badge model-version-historical">July 2026 · Historical design</span><p>Preserved as originally written. For the January 2027 design, see <a href="pluralbridge_privilege_contribution_grant_note_2027-01.html">Updated Privilege Contribution Grant Note</a>.</p></div>
+<h2 class="model-note-subtitle" id="attributed-member-contributions-using-an-roi-shaped-permission-model">Attributed Member Contributions Using an ROI-Shaped Permission Model</h2>
 <p>This note captures one standalone design idea for member-to-member description contributions without silent overwrites. It proposes attributed append behavior plus explicit grant metadata for audience, scope, and duration. It is a working concept note to express and test permission behavior, not a final specification.</p>
-<h2 id="start-here">Start Here</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="start-here" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2Z"/><path d="M12 6v15"/></svg><span role="heading" aria-level="2">Start Here</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>This note explores one permission pattern: attributed contribution instead of direct overwrite.
 </li>
@@ -25,7 +27,9 @@
 <li>The guiding rule is simple: append with attribution under explicit grant; never silently rewrite someone else's canonical text.
 </li>
 </ul>
-<h2 id="quick-concept-key">Quick Concept Key</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="quick-concept-key" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span role="heading" aria-level="2">Quick Concept Key</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>✍️ <strong>DescriptionContribution</strong> = attributed text addition with metadata.
 </li>
@@ -38,7 +42,9 @@
 <li>📝 <strong>Working note</strong> = design concept in progress, not final implementation spec.
 </li>
 </ul>
-<h2 id="what-this-note-is-not">What This Note Is Not</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="what-this-note-is-not" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">What This Note Is Not</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>Not a legal ROI document.
 </li>
@@ -55,16 +61,20 @@
 <li>Member A may add a dated, attributed contribution when consent or System policy allows it.
 </li>
 </ul>
-<h2 id="example-display">Example Display</h2>
-<pre><code class="language-text">Member B description
+</div></details>
+<details class="section model-note-panel model-note-topic" id="example-display" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Example Display</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<pre class="model-note-code" tabindex="0"><code class="language-text">Member B description
 
 B’s own description text here.
 
 Contributions:
 (Member A) 2026-07-03: Added context about how B prefers to be addressed during high-stress mornings.
 (Member C) 2026-07-05: Added note that B dislikes being described as &quot;protector.&quot;</code></pre>
-<h2 id="data-shape-descriptioncontribution">Data Shape: DescriptionContribution</h2>
-<pre><code class="language-text">DescriptionContribution
+</div></details>
+<details class="section model-note-panel model-note-topic" id="data-shape-descriptioncontribution" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Data Shape: DescriptionContribution</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<pre class="model-note-code" tabindex="0"><code class="language-text">DescriptionContribution
 - targetSystemId: System Alpha
 - targetMemberId: Member B
 - authorMemberId: Member A
@@ -74,8 +84,10 @@ Contributions:
 - visibilityScope
 - source: manual / import / therapist-facing summary / migration
 - status: active / hidden / withdrawn / superseded</code></pre>
-<h2 id="data-shape-contributiongrant">Data Shape: ContributionGrant</h2>
-<pre><code class="language-text">ContributionGrant
+</div></details>
+<details class="section model-note-panel model-note-topic" id="data-shape-contributiongrant" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Data Shape: ContributionGrant</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<pre class="model-note-code" tabindex="0"><code class="language-text">ContributionGrant
 - grantor: Member B, System Alpha policy, or authorized System role
 - grantee: Member A
 - target: Member B description
@@ -85,7 +97,9 @@ Contributions:
 - expiresAt
 - revokedAt
 - purpose: optional plain-language reason</code></pre>
-<h2 id="roi-shaped-prompt-design-metaphor">ROI-Shaped Prompt (Design Metaphor)</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="roi-shaped-prompt-design-metaphor" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">ROI-Shaped Prompt (Design Metaphor)</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The ROI analogy is a design metaphor, not a legal claim.</p>
 <ul>
 <li><strong>Who may act</strong>: Member A
@@ -102,7 +116,9 @@ Contributions:
 </li>
 </ul>
 <p>This aligns with the PluralBridge principle that structure and access stay separate: parent/sibling/related/focused System relationships should not automatically grant visibility or editing power. Access should come from explicit permission, membership, consent, or policy.</p>
-<h2 id="therapist-question-concrete-modes">Therapist Question: Concrete Modes</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="therapist-question-concrete-modes" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.2-4.7 8.3-8.8 11.6-4.1-3.3-8.8-7.4-8.8-11.6a4.7 4.7 0 0 1 8.8-2.4 4.7 4.7 0 0 1 8.8 2.4Z"/></svg><span role="heading" aria-level="2">Therapist Question: Concrete Modes</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Scenario:</p>
 <ul>
 <li>System Alpha
@@ -119,7 +135,9 @@ Contributions:
 <li><strong>Private contribution</strong>: A’s note exists, but only A, B, or a defined audience can see it.</li>
 <li><strong>Therapist-facing contribution</strong>: A’s note can appear in a user-controlled therapist export, bounded by explicit sharing rules.</li>
 </ol>
-<h2 id="safety-boundary">Safety Boundary</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="safety-boundary" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">Safety Boundary</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge should avoid a raw shared edit field.</p>
 <ul>
 <li>Canonical description belongs to the described member or System-defined authority.
@@ -129,18 +147,16 @@ Contributions:
 <li>Every contribution has visibility, consent, and audit metadata.
 </li>
 </ul>
-<p>This preserves meaning, allows collaborative self-description, supports existing System conventions, and avoids silent rewrites by other members.</p>
-  </article>
+<p>This preserves meaning, allows collaborative self-description, supports existing System conventions, and avoids silent rewrites by other members.</p></div></details>
+  <div class="actions model-note-return">
+    <a class="button" href="README.html"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>System Modeling Overview</span></a>
+    <a class="button" href="/docs.html#subject-matter-experts"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

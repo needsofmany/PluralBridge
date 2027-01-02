@@ -1,0 +1,55 @@
+/* Shared compact footer; retains both existing independence statements. */
+.site-footer {
+    border-top: 1px solid var(--line-soft);
+    background: rgba(5, 8, 13, 0.82);
+}
+
+.footer-inner {
+    width: min(var(--max-width), calc(100% - 32px));
+    margin: 0 auto;
+    padding: 5px 0;
+    color: var(--text-soft);
+    font-size: 0.88rem;
+    line-height: 1.4;
+    display: flex;
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 14px;
+    text-align: center;
+}
+
+.footer-inner p {
+    margin: 0;
+}
+
+/* A bottom-sticky footer remains in document flow: its actual height,
+   including wrapped text, is reserved and the final content stays reachable.
+   Match the shared header's desktop breakpoint. Apply only on pages that
+   already contain the footer. */
+@media (min-width: 761px) {
+    body:has(> .site-footer) {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    body:has(> .site-footer) > main {
+        flex: 1 0 auto;
+    }
+
+    .site-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 29;
+        margin-top: auto;
+        flex-shrink: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .footer-inner {
+        flex-direction: column-reverse;
+        padding: 14px 0;
+    }
+}

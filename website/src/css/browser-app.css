@@ -1,0 +1,85 @@
+/* What PluralBridge Is Building. Shared navigation, background, panels and buttons live in style.css. */
+.building-page .building-content { display: grid; gap: 18px; }
+.building-page .building-panel { margin: 0; min-width: 0; }
+.building-page .building-heading { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 12px; line-height: 1.25; letter-spacing: -0.02em; }
+.building-page h1.building-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
+.building-page h2.building-heading { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
+.building-page h3 { font-size: 1.05rem; line-height: 1.35; margin: 0 0 8px; }
+.building-page .building-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
+.building-page .building-panel p { font-size: 1rem; line-height: 1.58; margin: 0 0 12px; }
+.building-page .building-panel p:last-child { margin-bottom: 0; }
+.building-page .building-actions { margin: 14px 0 0; gap: 10px; }
+.building-page .building-button { gap: 8px; font-size: .95rem; }
+.building-page .building-button .building-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.building-page a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.building-page .building-badge { display: inline-block; width: fit-content; border-radius: 20px; border: 1px solid; padding: 4px 10px; font-size: .85rem; font-weight: 650; line-height: 1.35; white-space: nowrap; }
+.building-page .building-badge-done { color: #a0e9bb; background: rgba(38, 105, 67, .32); border-color: rgba(134, 217, 175, .5); }
+.building-page .building-badge-progress { color: #ffda8c; background: rgba(110, 80, 35, .4); border-color: rgba(240, 202, 119, .52); }
+.building-page .building-badge-planned { color: var(--text-muted); background: var(--panel-soft); border-color: var(--line-soft); }
+.building-page .building-platforms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.building-page .building-platform { display: grid; align-content: start; gap: 8px; border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; min-width: 0; }
+.building-page .building-platform h3 { margin: 0; }
+
+/* Architecture diagram: paired transport paths converge on one contract and split at storage. */
+.building-page .building-architecture { --diagram-line: rgba(141, 214, 255, .57); margin: 18px 0; padding: 18px clamp(12px, 3vw, 26px); border: 1px solid var(--line-soft); border-radius: 14px; background: rgba(9, 17, 29, .31); }
+.building-page .building-architecture figcaption { font-weight: 700; text-align: center; color: var(--text-main); margin-bottom: 14px; }
+.building-page .building-architecture-paths { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.building-page .building-architecture-path { display: grid; grid-template-rows: 1fr auto 1fr; min-width: 0; }
+.building-page .building-architecture-node { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; min-width: 0; padding: 12px 10px; text-align: center; background: rgba(141, 214, 255, .065); border: 1px solid var(--diagram-line); border-radius: 10px; line-height: 1.35; }
+.building-page .building-architecture-node strong { font-size: 1rem; overflow-wrap: anywhere; }
+.building-page .building-architecture-node span { color: var(--text-muted); font-size: .85rem; }
+.building-page .building-architecture-node .building-icon { width: 22px; height: 22px; flex-basis: 22px; }
+.building-page .building-architecture-transport { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .82rem; color: var(--accent); text-align: center; min-height: 48px; }
+.building-page .building-architecture-transport::before, .building-page .building-architecture-transport::after { content: ''; display: block; height: 9px; border-left: 1px solid var(--diagram-line); }
+.building-page .building-architecture-join { height: 24px; position: relative; max-width: 720px; margin: 0 auto; }
+.building-page .building-architecture-join::before { content: ''; position: absolute; left: calc(25% - 4px); right: calc(25% - 4px); top: 0; height: 12px; border: solid var(--diagram-line); border-width: 0 1px 1px; }
+.building-page .building-architecture-join::after { content: ''; position: absolute; left: 50%; top: 12px; bottom: 0; border-left: 1px solid var(--diagram-line); }
+.building-page .building-architecture-core { max-width: 520px; margin: 0 auto; display: grid; }
+.building-page .building-contract-node { background: rgba(141, 214, 255, .13); }
+.building-page .building-engine-node { background: rgba(141, 214, 255, .16); border-color: var(--accent); padding: 15px 10px; }
+.building-page .building-data-node, .building-page .building-alternate-node { border-style: dashed; }
+.building-page .building-architecture-connector { height: 20px; width: 1px; margin: 0 auto; background: var(--diagram-line); }
+.building-page .building-architecture-split { height: 24px; position: relative; max-width: 780px; margin: 0 auto; }
+.building-page .building-architecture-split::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--diagram-line); }
+.building-page .building-architecture-split::after { content: ''; position: absolute; top: 12px; bottom: 0; left: calc(16.6667% - 4px); right: calc(16.6667% - 4px); border: solid var(--diagram-line); border-width: 1px 1px 0; }
+.building-page .building-architecture-stores { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; max-width: 780px; margin: 0 auto; }
+.building-page .building-architecture-stores .building-architecture-node { min-height: 50px; padding: 8px 5px; }
+
+.building-page .building-table-wrap { margin: 14px 0; min-width: 0; border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; }
+.building-page .building-status-table { border-collapse: collapse; width: 100%; font-size: .97rem; margin: 0; }
+.building-page .building-status-table th, .building-page .building-status-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.building-page .building-status-table thead th { color: var(--text-main); font-weight: 700; background: var(--panel-soft); }
+.building-page .building-status-table tbody th { font-weight: 500; color: var(--text-muted); }
+.building-page .building-status-table thead th:last-child, .building-page .building-status-table td:last-child { text-align: right; width: 1%; white-space: nowrap; }
+.building-page .building-status-table tbody tr:last-child > * { border-bottom: 0; }
+.building-page .building-objects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
+.building-page .building-object { border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px; min-width: 0; }
+.building-page .building-object h3.building-heading { gap: 8px; margin-bottom: 8px; }
+.building-page .building-object h3 .building-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.building-page .building-object-users .building-icon { color: #c4b5fd; }
+.building-page .building-object-place .building-icon { color: #86d9af; }
+.building-page .building-object-user .building-icon { color: #f0ca77; }
+.building-page .building-privacy-list { border: 1px solid var(--line-soft); border-radius: 14px; margin: 14px 0; }
+.building-page .building-privacy-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+.building-page .building-privacy-item + .building-privacy-item { border-top: 1px solid var(--line-soft); }
+.building-page .building-privacy-item h3 { margin-bottom: 5px; }
+
+@media (max-width: 760px) {
+    .building-page .building-panel { padding: 22px; }
+    .building-page .building-heading { gap: 9px; }
+    .building-page .building-platforms { gap: 8px; }
+    .building-page .building-platform { padding: 12px; }
+    .building-page .building-status-table th, .building-page .building-status-table td { padding: 9px 10px; }
+}
+@media (max-width: 540px) {
+    .building-page .building-platforms { grid-template-columns: 1fr; }
+    .building-page .building-platform { grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; }
+    .building-page .building-objects { grid-template-columns: 1fr; }
+    .building-page .building-status-table { font-size: .88rem; }
+    .building-page .building-status-table th, .building-page .building-status-table td { padding: 8px; }
+    .building-page .building-badge { font-size: .76rem; padding: 3px 7px; }
+    .building-page .building-status-table thead th:last-child { white-space: normal; }
+    .building-page .building-architecture-node strong { font-size: .87rem; }
+    .building-page .building-architecture-node span { font-size: .77rem; }
+}

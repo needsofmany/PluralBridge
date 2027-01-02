@@ -1,0 +1,29 @@
+/* Reusable canonical Plural Map examples. Uses the shared website theme. */
+.plural-map-models p { margin: 0 0 12px; line-height: 1.58; }
+.plural-map-models .plural-map-model > summary::-webkit-details-marker { display: none; }
+.plural-map-model { border-top: 1px solid var(--line-soft); }
+.plural-map-model:last-child { border-bottom: 1px solid var(--line-soft); }
+.plural-map-model summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; list-style: none; padding: 10px 4px; font-weight: 600; }
+.plural-map-model summary::before { content: "+"; color: var(--accent); font-size: 1.15rem; width: 1em; flex: 0 0 1em; text-align: center; }
+.plural-map-model[open] > summary::before { content: "−"; }
+.plural-map-model summary:hover { background: var(--panel-soft); }
+.plural-map-model-body { padding: 4px 8px 12px 28px; min-width: 0; }
+/* Canonical Plural Maps: compact, transparent graphical trees. */
+.plural-map-tree { overflow-x: auto; padding: 4px 0 8px; color: inherit; font: inherit; }
+.plural-map-tree ul { padding: 0; margin: 0; list-style: none; }
+.plural-map-tree .plural-map-root { width: max-content; min-width: 0; }
+.plural-map-tree ul ul { padding-left: 23px; }
+.plural-map-tree li { position: relative; margin: 0; padding: 0; }
+.plural-map-tree ul ul > li::before { content: ""; position: absolute; left: -15px; top: 0; height: 100%; border-left: 1px solid currentColor; opacity: .35; }
+.plural-map-tree ul ul > li::after { content: ""; position: absolute; left: -15px; top: 11px; width: 11px; border-top: 1px solid currentColor; opacity: .35; }
+.plural-map-tree ul ul > li:last-child::before { height: 11px; }
+.plural-map-node { display: inline-flex; align-items: center; gap: 7px; min-height: 23px; line-height: 1.4; white-space: nowrap; }
+.plural-map-tree .plural-map-icon { display: inline-block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.plural-map-icon-system { color: #428cf5; }
+.plural-map-icon-group { color: #25b77b; }
+.plural-map-icon-place { color: #e8a13e; }
+.plural-map-icon-member { color: #b47aeb; }
+.plural-map-icon-account, .plural-map-icon-note, .plural-map-icon-history { color: #94a3b8; }
+@media (max-width: 760px) {
+    .plural-map-model-body { padding-left: 4px; }
+}

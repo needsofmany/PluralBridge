@@ -3,207 +3,111 @@
 <head>
     <meta charset="utf-8">
     <title>Safety and Privacy — PluralBridge</title>
-    <meta name="description" content="Safety and privacy guidance for preserved Simply Plural exports, private System data, support requests, screenshots, backups, and PluralBridge import work.">
+    <meta name="description" content="Safety and privacy guidance for Plural Maps, Simply Plural exports, backups, migration, support requests and project contributors.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <meta property="og:title" content="Safety and Privacy — PluralBridge">
-    <meta property="og:description" content="Protect preserved Simply Plural exports, screenshots, backups, and private System data while PluralBridge builds the first browser-based release.">
+    <meta property="og:description" content="Protect your private information, preserve your data and retain control over how your Plural Map is shared.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/safety.html">
     <meta property="og:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Safety and Privacy — PluralBridge">
-    <meta name="twitter:description" content="Protect preserved Simply Plural exports, screenshots, backups, and private System data while PluralBridge builds the first browser-based release.">
+    <meta name="twitter:description" content="Protect your private information, preserve your data and retain control over how your Plural Map is shared.">
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/safety.css">
     <link rel="canonical" href="https://thepluralbridge.org/safety.html">
 </head>
-<body>
-    <header class="site-header">
-        <div class="header-inner">
-            <a class="brand" href="index.html">
-                <img class="brand-logo" src="assets/images/pluralbridge-nav-logo.png" alt="" aria-hidden="true">
-                <span class="brand-text">
-                    <span class="brand-title">PluralBridge</span>
-                    <span class="brand-subtitle">Needs of the Many</span>
-                </span>
-            </a>
-            <nav class="nav" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <a href="start-here.html">Start Here</a>
-                <a href="export-now.html">Data Recovery</a>
-                <details class="nav-menu">
-                    <summary data-current="section">Guides</summary>
-                    <div class="nav-menu-panel">
-                        <a href="docs.html">Documentation Home</a>
-                        <a href="safety.html" aria-current="page">Safety</a>
-                        <a href="developer-workflow.html">Help Build</a>
-                        <a href="simply-plural-shutdown.html">Shutdown Info</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>Projects</summary>
-                    <div class="nav-menu-panel">
-                        <a href="browser-app.html">What PluralBridge Is Building</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>Community</summary>
-                    <div class="nav-menu-panel">
-                        <a href="https://github.com/needsofmany/PluralBridge/discussions">Discussions</a>
-                        <a href="https://pluralpedia.org/w/PluralBridge">Pluralpedia</a>
-                        <a href="https://mastodon.social/@needsofthemany">Mastodon</a>
-                        <a class="github-link" href="https://github.com/needsofmany/PluralBridge">GitHub</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>About</summary>
-                    <div class="nav-menu-panel">
-                        <a href="about.html">About PluralBridge</a>
-                        <a href="contact.html">Contact Us</a>
-                    </div>
-                </details>
-                <span class="nav-preview-disabled" aria-disabled="true" title="Preview coming after account setup, import review, and member profiles are ready">Preview</span>
-            </nav>
-        </div>
-    </header>
+<body class="safety-page">
+    <header class="site-header"></header>
 
     <div class="privacy-banner is-collapsed" role="note">
         <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Preserved Simply Plural data is private System data. Keep exports and backups somewhere safe and under your own control. Please do not send us passwords, export files, screenshots, or private System data.</div>
         <button type="button" class="privacy-banner-toggle" aria-expanded="false">Show full reminder</button>
     </div>
 
-    <main>
-        <section class="hero">
-            <p class="eyebrow">Safety and privacy</p>
-            <h1>Keep preserved Simply Plural data private and under your control.</h1>
-            <p class="lede">
-                A Simply Plural export can contain deeply private System data. Treat exports, backups, screenshots, notes,
-                avatars, fronting history, and account details as sensitive.
-            </p>
-            <p class="lede">
-                PluralBridge is building toward import preview and member profiles in the browser. Until that path is ready,
-                the safest thing to do is protect what you saved and avoid sharing private data in public or semi-public places.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">See what PluralBridge is building</a>
-                <a class="button" href="contact.html">Contact safely</a>
-                <a class="button" href="export-now.html">Open data recovery guidance</a>
-            </div>
+    <main class="safety-content">
+        <section class="section safety-panel" aria-labelledby="safety-heading">
+            <h1 class="safety-heading" id="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><span>Safety and privacy</span></h1>
+            <p>Your Plural Map can contain deeply personal information about your identity, relationships, experiences and history.</p>
+            <p>Privacy and data ownership are foundational principles of PluralBridge. You should have control over your information, where it resides and with whom it is shared.</p>
         </section>
 
-        <section class="section notice">
-            <h2>Core safety boundary</h2>
-            <p>
-                Please do not send PluralBridge passwords, export files, screenshots, private notes,
-                member records, avatar files, fronting history, account details, database files, or other private System data.
-            </p>
-            <p>
-                Public threads, email, direct messages, GitHub issues, GitHub discussions, screenshots, paste sites, shared
-                folders, and public repositories are not safe places for private System data.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>What to protect</h2>
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v3"/></svg><span>Protecting your private information</span></h2>
+            <p>Treat the following information as sensitive:</p>
             <ul>
-                <li>Simply Plural export files.</li>
-                <li>Backups of export files.</li>
-                <li>Notes and text records.</li>
-                <li>Avatar files and image folders.</li>
+                <li>Plural Maps and Simply Plural exports.</li>
+                <li>Member profiles, custom fields, Groups and privacy settings.</li>
+                <li>Notes, journals and personal histories.</li>
+                <li>Avatars, images and screenshots.</li>
                 <li>Fronting history and timestamps.</li>
-                <li>Member profiles, custom fields, groups, privacy buckets, and related records.</li>
-                <li>Screenshots that show private System information.</li>
-                <li>Passwords, account details, or copied authentication values.</li>
-                <li>Generated database files, logs, reports, or test files made from real System data.</li>
+                <li>Passwords, authentication tokens and account details.</li>
+                <li>Backups, databases, logs and reports containing personal data.</li>
             </ul>
-        </section>
-
-        <section class="section">
-            <h2>If you already exported</h2>
-            <ul>
-                <li>Keep the export somewhere private and under your control.</li>
-                <li>Make at least one backup copy somewhere safe.</li>
-                <li>Keep the export out of GitHub repositories, public folders, screenshots, paste sites, and public support threads.</li>
-                <li>Remember where the export is stored so you can use it when PluralBridge import preview is ready.</li>
-                <li>If a helper kept a copy, decide whether that copy should be deleted or returned to you.</li>
-            </ul>
-        </section>
-
-        <section class="section">
-            <h2>How to ask for help safely</h2>
-            <p>
-                A useful support question can describe the situation without exposing private data.
-            </p>
-            <ul>
-                <li>Say which public page you were reading.</li>
-                <li>Say what kind of help you need.</li>
-                <li>Say what browser or operating system you are using if that matters.</li>
-                <li>Describe the general error or confusion without copying private records.</li>
-                <li>Ask how to describe a problem safely before sending details.</li>
-            </ul>
-            <p>
-                Do not attach exports, screenshots, notes, avatars, copied member records, logs from real data, database files,
-                passwords, tokens, or private account details.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Contributor safety rules</h2>
-            <p>
-                Contributors should use synthetic data for examples, tests, fixtures, screenshots, documentation, and pull
-                requests.
-            </p>
-            <p>
-                Do not use real System exports in public issues, discussions, commits, tests, examples, sample databases,
-                documentation, screenshots, or bug reports. Redaction must remove private values, stable identifiers, account
-                details, and anything that could expose a real System.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Future import safety</h2>
-            <p>
-                PluralBridge import work should be deliberate and reviewable. The intended direction is that users can inspect
-                a preserved Simply Plural export before anything is saved into PluralBridge.
-            </p>
-            <p>
-                Import should respect privacy, user ownership, membership boundaries, and clear control over who can see or
-                change System data.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Project boundary</h2>
-            <p>
-                PluralBridge is an independent project. It is not affiliated with Simply Plural, Apparyllis, or the Simply
-                Plural development team.
-            </p>
-            <p>
-                PluralBridge does not need your private data to prove that the project matters. Keep your data safe.
-            </p>
-            <p>
-                PluralBridge will be a free service at no cost to the plural community. Please do not send us money. 💵
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Where to go next</h2>
-            <ul>
-                <li><span class="emergency-hotline">If you or someone else is in immediate danger, call your local emergency number now (for example, 911 in the US/Canada, 112 in many EU countries, or 999 in the UK/Ireland).</span></li>
-                <li>If you are in emotional distress, contact a local crisis support service in your country.</li>
-                <li>If you already exported, keep your export private and backed up.</li>
-                <li>If you are tracking release progress, use the browser release page.</li>
-                <li>If you want to help, start with Help Build and keep real user data out of public project spaces.</li>
-            </ul>
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">See what PluralBridge is building</a>
-                <a class="button" href="developer-workflow.html">Help build PluralBridge</a>
-                <a class="button" href="contact.html">Contact safely</a>
-                <a class="button" href="start-here.html">Start here</a>
+            <div class="safety-warning" role="note">
+                <h3 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><span>Please keep your private data private</span></h3>
+                <p>Do not send Needs of the Many or PluralBridge your personal records, exports, backups, passwords or other sensitive information. Public forums, repositories, email and direct messages can expose information beyond your intended audience.</p>
             </div>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 14h18m-14 2.5h.01m4 0h.01"/></svg><span>Preserving your data</span></h2>
+            <p>Whether you have an existing Simply Plural export, recovered data or a PluralBridge export:</p>
+            <ul>
+                <li>Keep your files somewhere private and under your control.</li>
+                <li>Maintain backups in separate, secure locations.</li>
+                <li>Remember where your backups are stored.</li>
+                <li>Keep personal data out of public repositories, shared folders, paste sites and support discussions.</li>
+                <li>If someone helped you recover your data, discuss the return or deletion of any copies they retained.</li>
+            </ul>
+            <a class="button safety-button" href="export-now.html"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Data recovery guidance</a>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h14v10H8l-5 4V4Zm14 4h4v12l-4-3h-6"/></svg><span>How to ask for help safely</span></h2>
+            <p>You can help us understand a problem while protecting your privacy.</p>
+            <ul>
+                <li>Identify the page or application feature you were using.</li>
+                <li>Describe the problem and what you were trying to accomplish.</li>
+                <li>Identify your browser or operating system if relevant.</li>
+                <li>Use fictional examples to illustrate your situation.</li>
+                <li>Ask us how to describe a problem safely if you are uncertain about what to share.</li>
+            </ul>
+            <p>Avoid attaching files, screenshots, logs or records containing personal information.</p>
+            <a class="button safety-button" href="contact.html"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contact us</a>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M1 15h13m-4-4 4 4-4 4"/></svg><span>Privacy during import and migration</span></h2>
+            <p>Our approach to importing data is deliberate and reviewable. Users should be able to inspect their imported information before committing it to their Plural Map.</p>
+            <p>The import process should respect personal ownership, privacy preferences, membership boundaries and permissions.</p>
+            <p>You decide what information you bring into PluralBridge and how it is represented.</p>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg><span>Safety for project contributors</span></h2>
+            <p>Contributors should use synthetic data for development, testing, documentation, demonstrations, screenshots and bug reports.</p>
+            <p>Real System data must remain outside public issues, discussions, commits, test fixtures and sample databases.</p>
+            <p>Redaction must remove personal values, stable identifiers, account details and any other information that could identify a real System.</p>
+            <a class="button safety-button" href="developer-workflow.html"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Help build PluralBridge</a>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Our commitment to the plural community</span></h2>
+            <p>PluralBridge is an independent, free and open-source project developed by Needs of the Many.</p>
+            <p>We are committed to giving plurals the freedom to represent their worlds while retaining ownership and control of their information.</p>
+            <p>We are independent of Simply Plural, Apparyllis and their development team.</p>
+            <p>PluralBridge is intended to be a free service for the plural community. Please do not send us money.</p>
+        </section>
+
+        <section class="section safety-panel">
+            <h2 class="safety-heading"><svg class="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.2-4.7 8.3-8.8 11.6-4.1-3.3-8.8-7.4-8.8-11.6a4.7 4.7 0 0 1 8.8-2.4 4.7 4.7 0 0 1 8.8 2.4Z"/><path d="M6 12h3l2-3 2 5 2-2h3"/></svg><span>Your personal safety</span></h2>
+            <p>If you or someone else is in immediate danger, contact your local emergency services.</p>
+            <p>If you are experiencing emotional distress, consider reaching out to a crisis support service in your country.</p>
         </section>
     </main>
 
@@ -213,7 +117,7 @@
             <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
         </div>
     </footer>
-    <script src="privacy-banner.js"></script>
-    <script src="site-menu.js"></script>
+    <script src="src/js/privacy-banner.js"></script>
+    <script src="src/js/site-menu.js"></script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+/* Archived reference-specific styling; panels, code and tables use shared note styles. */
+.archive-reference-label { margin: 0 0 16px; }
+.archived-reference-page .model-note-panel img { max-width: 100%; height: auto; }
+.archived-reference-page .model-note-panel a,
+.archived-reference-page .model-note-panel table code { overflow-wrap: anywhere; }
+.archived-reference-page .model-note-panel table code { white-space: normal; }
+.archived-reference-page .model-note-panel > h2.model-note-summary-label { margin: 0; }

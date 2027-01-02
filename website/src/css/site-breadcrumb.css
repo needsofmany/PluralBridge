@@ -1,0 +1,78 @@
+/* Shared location trail: a compact second row within the existing header. */
+.site-breadcrumb {
+  border-top: 1px solid var(--line-soft);
+  background: rgba(10, 16, 26, 0.36);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.site-breadcrumb-list {
+  box-sizing: border-box;
+  width: min(var(--max-width), calc(100% - 32px));
+  min-height: 32px;
+  margin: 0 auto;
+  padding: 4px 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+}
+
+.site-breadcrumb-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.site-breadcrumb-link,
+.site-breadcrumb-up {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-breadcrumb-link:hover,
+.site-breadcrumb-up:hover {
+  color: var(--text-main);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-breadcrumb-link:focus-visible,
+.site-breadcrumb-up:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.site-breadcrumb-up {
+  justify-content: center;
+  width: 25px;
+  height: 23px;
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.site-breadcrumb-separator { color: var(--text-soft); flex: none; }
+.site-breadcrumb-current { color: var(--text-main); font-weight: 650; }
+
+@media (max-width: 760px) {
+  .site-breadcrumb-list { padding: 7px 0; gap: 5px 8px; }
+  .site-breadcrumb-up { width: 30px; height: 30px; }
+  .site-breadcrumb-link { min-height: 30px; }
+}

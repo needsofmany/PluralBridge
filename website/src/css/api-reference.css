@@ -1,0 +1,53 @@
+/* OpenAPI-driven endpoint catalog. */
+.api-reference-content { display: grid; gap: 16px; }
+.api-reference-page .api-reference-content > .section { margin: 0; min-width: 0; }
+.api-reference-intro h1 { font-size: clamp(1.45rem, 3.2vw, 1.85rem); margin: 0 0 14px; }
+.api-reference-intro p { line-height: 1.6; }
+.api-reference-meta { color: var(--text-muted); }
+.api-reference-meta strong { color: var(--accent); }
+.api-reference-page .api-reference-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 22px; }
+.api-reference-page [hidden] { display: none !important; }
+.api-reference-controls label { font-weight: 650; }
+.api-reference-controls input { min-width: 0; flex: 1 1 220px; width: 100%; background: rgba(12, 22, 34, .6); color: var(--text-main); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; font: inherit; }
+.api-reference-controls .actions { margin: 0; }
+.api-reference-controls p { flex-basis: 100%; margin: 0; }
+.api-reference-page .api-group { padding: 0; }
+.api-group > summary, .api-endpoint > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; border-radius: inherit; }
+.api-group > summary { padding: 22px 30px; color: var(--text-main); font-size: 1.3rem; font-weight: 720; }
+.api-group-count { color: var(--text-muted); font-size: .9rem; font-weight: 500; }
+.api-reference-page summary::-webkit-details-marker { display: none; }
+.api-reference-page summary::marker { content: ''; }
+.api-reference-page summary:hover { background: var(--panel-soft); }
+.api-reference-page summary:focus-visible, .api-reference-controls :focus-visible, .api-reference-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.api-chevron { margin-left: auto; flex: none; font-size: 1.5rem; line-height: 1; color: var(--accent); }
+.api-reference-page details[open] > summary > .api-chevron { transform: rotate(90deg); }
+.api-group-body { padding: 0 30px 24px; display: grid; gap: 9px; }
+.api-endpoint { border: 1px solid var(--line-soft); border-radius: 10px; background: rgba(12, 22, 34, .36); min-width: 0; }
+.api-endpoint > summary { padding: 12px 14px; justify-content: flex-start; }
+.api-method { border-radius: 5px; min-width: 65px; padding: 4px 7px; color: #fff; font-size: .75rem; font-weight: 800; text-align: center; flex: none; background: #505a6a; }
+.api-method-get { background: #1c527c; }
+.api-method-post { background: #17613f; }
+.api-method-put { background: #88501b; }
+.api-method-patch { background: #6a457e; }
+.api-method-delete { background: #942e3d; }
+.api-endpoint-name { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.api-endpoint-name code { color: var(--text-main); background: transparent; padding: 0; white-space: normal; font-size: .9rem; }
+.api-endpoint-summary { display: block; margin-top: 3px; color: var(--text-muted); font-size: .88rem; }
+.api-endpoint-deprecated { color: #ffc184; font-size: .78rem; }
+.api-endpoint-body { margin: 0 14px; border-top: 1px solid var(--line-soft); padding: 14px 0; min-width: 0; overflow-wrap: anywhere; }
+.api-endpoint-body p { margin: 7px 0; line-height: 1.5; white-space: pre-line; }
+.api-endpoint-body h3 { margin: 16px 0 9px; font-size: 1.05rem; }
+.api-response { border-bottom: 1px solid var(--line-soft); padding: 8px 0; }
+.api-response:last-child { border-bottom: 0; }
+.api-reference-muted { color: var(--text-muted); font-size: .88rem; }
+.api-reference-table-wrap { overflow-x: auto; margin: 8px 0 14px; max-width: 100%; }
+.api-reference-table-wrap table { width: 100%; border-collapse: collapse; margin: 0; }
+.api-reference-table-wrap th, .api-reference-table-wrap td { padding: 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); font-size: .88rem; overflow-wrap: anywhere; }
+.api-reference-table-wrap th { background: rgba(72, 108, 133, .28); }
+@media (max-width: 760px) {
+  .api-group > summary { padding: 18px; }
+  .api-group-body { padding: 0 16px 18px; }
+  .api-endpoint > summary { padding: 10px 8px; gap: 8px; }
+  .api-method { min-width: 52px; font-size: .7rem; }
+  .api-reference-controls .actions { flex-wrap: wrap; }
+}

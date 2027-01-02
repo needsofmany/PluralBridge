@@ -1,107 +1,143 @@
-# API Endpoint Reference
+# REST API Endpoint Reference
 
-This page documents the current PluralBridge API surface in Swagger-style groups.
+Generated from the PluralBridge OpenAPI contract.
 
-Click an endpoint in the table to expand usage and programming examples for that row.
+Refresh with `py -3 tools/update_api_reference.py` while the API is running.
 
-Base behavior:
+The [OpenAPI contract](pluralbridge-api.openapi.json) contains the declared schemas.
 
-- Response format: JSON
-- Correlation header supported: `X-Correlation-ID`
-- Protected endpoints require authenticated session/cookie unless noted otherwise
-- Route parameters:
-  - `{systemId}` = system GUID
-  - `{memberId}` = member GUID
+Missing authentication metadata does not establish anonymous access.
 
 ## Account
 
-Base route: `/api/account`
-
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| POST | `/api/account/register` | Anonymous | Start account registration. |
-| POST | `/api/account/verify-registration` | Anonymous | Verify registration with code. |
-| POST | `/api/account/login` | Anonymous | Sign in and create session. |
-| POST | `/api/account/forgot-username` | Anonymous | Start username recovery flow. |
-| POST | `/api/account/forgot-password` | Anonymous | Start password reset flow. |
-| POST | `/api/account/reset-password` | Anonymous | Complete password reset with code. |
-| POST | `/api/account/change-password` | Anonymous | Change password using validated request flow. |
-| PUT | `/api/account/profile` | Protected | Update account profile values. |
-| PUT | `/api/account/contact` | Protected | Update account contact destination. |
-| POST | `/api/account/verify-contact` | Protected | Verify contact update with code. |
+| POST | `/api/account/change-password` | Not declared in OpenAPI |  |
+| PUT | `/api/account/contact` | Not declared in OpenAPI |  |
+| POST | `/api/account/continue` | Not declared in OpenAPI |  |
+| POST | `/api/account/forgot-password` | Not declared in OpenAPI |  |
+| POST | `/api/account/forgot-username` | Not declared in OpenAPI |  |
+| POST | `/api/account/login` | Not declared in OpenAPI |  |
+| PUT | `/api/account/profile` | Not declared in OpenAPI |  |
+| POST | `/api/account/register` | Not declared in OpenAPI |  |
+| POST | `/api/account/resend-registration-code` | Not declared in OpenAPI |  |
+| POST | `/api/account/reset-password` | Not declared in OpenAPI |  |
+| POST | `/api/account/verify-contact` | Not declared in OpenAPI |  |
+| POST | `/api/account/verify-registration` | Not declared in OpenAPI |  |
 
-## Me
+## Anchor Creation
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/me` | Protected | Return current access context, resolved system, proof metadata, and table counts. |
+| POST | `/api/me/anchors` | Not declared in OpenAPI |  |
 
-## Source Systems
+## Anchor Edit Read
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/source-systems` | Protected | List source application families present in imported data. |
-
-## Systems
-
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/systems` | Protected | List systems visible to current account context. |
-
-## Members
-
-Base route: `/api/systems/{systemId}/members`
-
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/systems/{systemId}/members` | Protected | List members for one system. |
-| GET | `/api/systems/{systemId}/members/{memberId}` | Protected | Get one member by id. |
-| POST | `/api/systems/{systemId}/members` | Protected | Create one member in the current system context. |
-| PUT | `/api/systems/{systemId}/members/{memberId}` | Protected | Update one member in the current system context. |
-
-## Front History
-
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| GET | `/api/systems/{systemId}/front-history` | Protected | Return front-history rows for one system context. |
+| POST | `/api/me/anchors/edit/read` | Not declared in OpenAPI |  |
 
 ## Custom Fields
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/custom-fields` | Protected | Return custom-field definitions/values for one system. |
+| GET | `/api/systems/{systemId}/custom-fields` | Not declared in OpenAPI |  |
 
-## Privacy Buckets
+## Front History
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/privacy-buckets` | Protected | Return privacy bucket data for one system. |
+| GET | `/api/systems/{systemId}/front-history` | Not declared in OpenAPI |  |
 
 ## Import Batches
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/import-batches` | Protected | Return import batch metadata for one system. |
+| GET | `/api/systems/{systemId}/import-batches` | Not declared in OpenAPI |  |
 
 ## Import Metadata
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/import-metadata` | Protected | Return import metadata rows for one system. |
+| GET | `/api/systems/{systemId}/import-metadata` | Not declared in OpenAPI |  |
+
+## Me
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/Me` | Not declared in OpenAPI |  |
+| GET | `/api/Me/anchor-member-profiles` | Not declared in OpenAPI |  |
+| PUT | `/api/Me/anchor-member-profiles/{memberId}` | Not declared in OpenAPI |  |
+| POST | `/api/Me/anchor-members` | Not declared in OpenAPI |  |
+| GET | `/api/Me/members/{memberId}/avatar` | Not declared in OpenAPI |  |
+| PUT | `/api/Me/members/{memberId}/fronting` | Not declared in OpenAPI |  |
+| GET | `/api/Me/plural-map` | Not declared in OpenAPI |  |
+
+## Member Notes
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/me/members/{memberId}/notes` | Not declared in OpenAPI |  |
+| POST | `/api/me/members/{memberId}/notes` | Not declared in OpenAPI |  |
+| PUT | `/api/me/members/{memberId}/notes/{noteId}` | Not declared in OpenAPI |  |
+
+## Members
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/systems/{systemId}/members` | Not declared in OpenAPI |  |
+| POST | `/api/systems/{systemId}/members` | Not declared in OpenAPI |  |
+| GET | `/api/systems/{systemId}/members/{memberId}` | Not declared in OpenAPI |  |
+| PUT | `/api/systems/{systemId}/members/{memberId}` | Not declared in OpenAPI |  |
+
+## Privacy Buckets
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/systems/{systemId}/privacy-buckets` | Not declared in OpenAPI |  |
+
+## Relationships
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| PUT | `/api/me/relationships/dialog` | Not declared in OpenAPI |  |
+| POST | `/api/me/relationships/dialog/read` | Not declared in OpenAPI |  |
+| PUT | `/api/me/relationships/myself` | Not declared in OpenAPI |  |
+| POST | `/api/me/relationships/myself/read` | Not declared in OpenAPI |  |
+| PUT | `/api/me/relationships/other` | Not declared in OpenAPI |  |
+| POST | `/api/me/relationships/other/outgoing/read` | Not declared in OpenAPI |  |
+| POST | `/api/me/relationships/other/read` | Not declared in OpenAPI |  |
+
+## Source Id Mappings
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/systems/{systemId}/source-id-mappings` | Not declared in OpenAPI |  |
 
 ## Source Records
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/source-records` | Protected | Return source record inventory and metadata for one system. |
+| GET | `/api/systems/{systemId}/source-records` | Not declared in OpenAPI |  |
 
-## Source ID Mappings
+## Source Systems
 
-| Method | Endpoint | Auth | Purpose |
+| Method | Endpoint | Authentication | Summary |
 |---|---|---|---|
-| GET | `/api/systems/{systemId}/source-id-mappings` | Protected | Return source-to-PluralBridge id mapping rows for one system. |
+| GET | `/api/source-systems` | Not declared in OpenAPI |  |
 
-## Notes
+## Systems
 
-- API routes above are derived from current controller routes in `PluralBridge.Api`.
-- Endpoint behavior remains contract-governed and versioning rules apply as the public contract evolves.
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/systems` | Not declared in OpenAPI |  |
+
+## Workspace Tree
+
+| Method | Endpoint | Authentication | Summary |
+|---|---|---|---|
+| GET | `/api/me/workspace-tree` | Not declared in OpenAPI |  |
+| DELETE | `/api/me/workspace-tree/{contextId}` | Not declared in OpenAPI |  |
+| GET | `/api/me/workspace-tree/{contextId}/member-avatars` | Not declared in OpenAPI |  |
+| GET | `/api/me/workspace-tree/{contextId}/member-details` | Not declared in OpenAPI |  |
+

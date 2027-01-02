@@ -5,32 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contributing to PluralBridge — PluralBridge Documentation</title>
   <meta name="description" content="Contributing to PluralBridge. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
 </head>
-<body>
+<body class="system-modeling-notes-page project-documentation-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="contributing-to-pluralbridge">Contributing to PluralBridge</h1>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="contributing-to-pluralbridge">Contributing to PluralBridge</h1><div class="model-version-banner"><span class="model-version-badge model-version-historical">Earlier version · Historical record</span><p>Preserved in its original form. Read the <a href="contributing-2027-01.html">January contributing guide</a> for the January 2027 update.</p></div>
 <p>Thanks for your interest in contributing.</p>
 <p>This guide explains how to propose work, where discussions happen, and the privacy/safety boundaries required for this project.</p>
-<h2 id="quick-start">Quick Start</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="quick-start" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Quick Start</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ol>
 <li>Start from <code>dev</code> and create a focused feature branch.</li>
 <li>Keep changes small, testable, and scoped to one coherent goal.</li>
 <li>Open a pull request into <code>dev</code> with summary + test notes.</li>
 <li>Never include real export data, tokens, or private user/System details.</li>
 </ol>
-<h2 id="license-for-contributions">License for Contributions</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="license-for-contributions" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">License for Contributions</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>By submitting a pull request, patch, or other contribution to this repository, you agree that your contribution is provided under the same license as this project:</p>
 <p>GNU General Public License, version 3 or, at your option, any later version (GPL-3.0-or-later).</p>
-<h2 id="different-backgrounds-shared-workflow">Different Backgrounds, Shared Workflow</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="different-backgrounds-shared-workflow" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Different Backgrounds, Shared Workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>PluralBridge may attract contributors from several worlds: professional software development, open-source maintenance, plural-community support, documentation, data preservation, security, accessibility, and user advocacy.</p>
 <p>Those backgrounds do not all use the same habits or vocabulary. A professional developer may be new to GitHub Discussions, public issue triage, or open-source maintainer norms. An experienced open-source contributor may be new to the privacy, safety, and release-stability requirements of a project preserving sensitive plural System data.</p>
 <p>This workflow exists so contributors do not have to guess. It explains where conversations happen, how work becomes accepted, when maintainers need to decide, and how PluralBridge protects users while still welcoming outside help.</p>
-<h2 id="where-project-discussions-happen">Where Project Discussions Happen</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="where-project-discussions-happen" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Where Project Discussions Happen</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Use these channels by purpose:</p>
 <ul>
 <li><strong>GitHub Discussions</strong>: design proposals, broad questions, feature ideas, governance conversation before work is scoped (<a href="https://github.com/needsofmany/PluralBridge/discussions">https://github.com/needsofmany/PluralBridge/discussions</a>).
@@ -44,7 +48,8 @@
 </ul>
 <p>Project decisions that affect code, documentation, privacy posture, release behavior, supported workflows, or public messaging should be captured in GitHub so future contributors can see the reasoning.</p>
 <p>Security-sensitive or privacy-sensitive reports should use the project security reporting path instead of public discussion.</p>
-<h2 id="branch-workflow">Branch Workflow</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="branch-workflow" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Branch Workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>PluralBridge uses a small branch structure so production stays stable, development stays reviewable, and active work stays isolated.</p>
 <h3 id="branch-roles">Branch roles</h3>
 <table><thead><tr>
@@ -146,7 +151,8 @@
 </ol>
 <h3 id="maintainer-authority-and-delegation">Maintainer authority and delegation</h3>
 <p>PluralBridge welcomes outside contributions, but contribution access is not the same thing as production authority. Maintainers are responsible for protecting the project's privacy posture, public trust, release stability, and community safety.</p>
-<h2 id="deployment-workflow">Deployment Workflow</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="deployment-workflow" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Deployment Workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="web-and-rest-service-deployment">Web and REST service deployment</h3>
 <p>For website and REST service work, use GitHub pull requests and Cloudflare preview deployments so changes can be inspected before they merge forward.</p>
 <p><strong>Pull request checklist</strong></p>
@@ -173,10 +179,12 @@
 <li>Follow the deployment or preview link shown in the check details.</li>
 </ol>
 <p>The preview URL is generated by Cloudflare after the branch is pushed and the pull request check runs. Contributors do not need Cloudflare dashboard access to find it.</p>
-<h2 id="client-application-workflow-current-state">Client Application Workflow (Current State)</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="client-application-workflow-current-state" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Client Application Workflow (Current State)</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>For Windows, Linux, macOS, Android, and iOS client work, the release workflow is still TBD.</p>
 <p>The project will need an automated build process that runs when client code is committed and pushed.</p>
-<h2 id="contributor-expectations">Contributor Expectations</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="contributor-expectations" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Contributor Expectations</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Contributors should keep changes small, reviewable, and safe.</p>
 <p>Expected behavior:</p>
 <ul>
@@ -191,7 +199,8 @@
 <li>Update documentation when behavior, commands, website pages, or user-facing workflows change.
 </li>
 </ul>
-<h2 id="contributor-privacy-rules">Contributor Privacy Rules</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="contributor-privacy-rules" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Contributor Privacy Rules</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>PluralBridge works with sensitive preservation data. Contributors must keep real user and System data out of public project work.</p>
 <p>Do not include any of the following in issues, pull requests, commits, examples, screenshots, logs, fixtures, documentation, or support discussions:</p>
 <ul>
@@ -224,7 +233,8 @@
 </ul>
 <p>Use synthetic test data or carefully redacted examples. Redaction must remove private values, stable identifiers, tokens, account data, and anything that could expose a real System.</p>
 <p>Official Simply Plural exports should be treated as secret-bearing private backup files. They may contain account, token, security, private, note, message, friend, avatar-reference, report, usage, and System data.</p>
-<h2 id="project-independence-boundaries">Project Independence Boundaries</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="project-independence-boundaries" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Project Independence Boundaries</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>PluralBridge is an independent preservation and continuity project. It is not affiliated with Simply Plural or Apparyllis.</p>
 <p>Contributors must not copy or import Simply Plural or Apparyllis private implementation materials.</p>
 <p>Do not contribute work based on:</p>
@@ -243,7 +253,8 @@
 </li>
 </ul>
 <p>Interoperability work should stay focused on user-owned exported data, documented/public API behavior, local preservation, validation, migration, and future compatible interfaces where feasible.</p>
-<h2 id="plural-community-conduct">Plural Community Conduct</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="plural-community-conduct" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Plural Community Conduct</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>PluralBridge serves plural Systems and people preserving sensitive personal records. Contributors should reduce friction and protect user agency.</p>
 <p>Expected conduct:</p>
 <ul>
@@ -260,7 +271,8 @@
 <li>Keep explanations practical, calm, and privacy-preserving.
 </li>
 </ul>
-<h2 id="current-ways-developers-can-help">Current Ways Developers Can Help</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="current-ways-developers-can-help" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Current Ways Developers Can Help</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Useful contribution areas include:</p>
 <ul>
 <li>official Simply Plural export inspection and normalization using synthetic fixtures
@@ -284,7 +296,8 @@
 <li>safe synthetic sample data shaped like Simply Plural data without exposing real System data
 </li>
 </ul>
-<h2 id="developer-notes">Developer Notes</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="developer-notes" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Developer Notes</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>Preserve existing copyright and license notices.
 </li>
@@ -293,7 +306,8 @@
 <li>Update documentation when behavior changes.
 </li>
 </ul>
-<h2 id="pull-requests">Pull Requests</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="pull-requests" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Pull Requests</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Please include:</p>
 <ul>
 <li>a clear description of the change
@@ -303,7 +317,8 @@
 <li>any testing performed
 </li>
 </ul>
-<h2 id="privacy-and-safety">Privacy and Safety</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="privacy-and-safety" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Privacy and Safety</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>This section is a quick summary. The authoritative policy is in <strong>Contributor Privacy Rules</strong> above.</p>
 <ul>
 <li>Never include real exported Simply Plural data in pull requests, issues, examples, screenshots, test fixtures, or documentation.
@@ -312,18 +327,10 @@
 </li>
 <li>Use synthetic fixtures and strongly redacted examples only.
 </li>
-</ul>
-  </article>
+</ul></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

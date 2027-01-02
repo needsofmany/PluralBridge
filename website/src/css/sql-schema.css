@@ -1,0 +1,15 @@
+/* SQL catalog-specific layout layered on the shared schema reference theme. */
+.sql-schema-page .sql-schema-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.sql-schema-page .sql-schema-actions .button { gap: 8px; white-space: normal; max-width: 100%; }
+.sql-schema-page .sql-schema-actions .schema-reference-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.sql-schema-page .sql-schema-columns th:nth-child(1) { width: 32%; }
+.sql-schema-page .sql-schema-columns th:nth-child(2) { width: 22%; }
+.sql-schema-page .sql-schema-columns th:nth-child(3) { width: 14%; }
+.sql-schema-page .schema-reference-details-body .schema-reference-table-wrap { margin: 10px 0 18px; }
+.sql-schema-page .schema-reference-details-body p { margin-top: 12px; }
+.sql-schema-page .schema-reference-details-body ul { list-style: disc; }
+@media (max-width: 760px) {
+    .sql-schema-page .sql-schema-columns th:nth-child(1) { width: 30%; }
+    .sql-schema-page .sql-schema-columns th:nth-child(2) { width: 24%; }
+    .sql-schema-page .sql-schema-columns th:nth-child(3) { width: 17%; }
+}
