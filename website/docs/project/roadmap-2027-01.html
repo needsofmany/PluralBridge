@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PluralBridge Roadmap and Development Plan — January 2027 — PluralBridge Documentation</title>
+  <meta name="description" content="PluralBridge Roadmap and Development Plan — January 2027. PluralBridge documentation published by Needs of the Many.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
+</head>
+<body class="system-modeling-notes-page project-documentation-page">
+<header class="site-header"></header>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-roadmap-and-development-plan-january-2027">PluralBridge Roadmap and Development Plan — January 2027</h1><div class="model-version-banner"><span class="model-version-badge model-version-current">January 2027 · Development update</span><p>Earlier version: <a href="roadmap.html">Roadmap and post-release task list</a>.</p></div>
+<p>Our original roadmap began with data preservation following the Simply Plural shutdown. The project now encompasses a comprehensive Plural Map application, data portability and interoperability, and an architecture intended to support both hosted and standalone applications.</p>
+<p>This is our January assessment of the first public application alpha. Development estimates reflect the agreed scope of that release. Future enhancements and technical debt are tracked separately. Our target remains January 2027.</p>
+</section>
+<details class="section model-note-panel model-note-topic" id="first-alpha-release" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">First alpha release</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Capability</th>
+<th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>Recovery documentation and scripts</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Public schema documentation</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span>; modernization continues</td>
+</tr>
+<tr>
+<td>Account registration and authentication</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Account security and session management</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Systems, Groups and Places</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Member profiles</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Tree navigation</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Visibility and permissions</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Fronting</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Graph navigation</td>
+<td><span class="model-note-status model-note-status-progress">50% complete</span></td>
+</tr>
+<tr>
+<td>Data import and review</td>
+<td><span class="model-note-status model-note-status-progress">50% complete</span></td>
+</tr>
+<tr>
+<td>Custom fields</td>
+<td><span class="model-note-status model-note-status-progress">80% complete</span>; map-level global editing remains</td>
+</tr>
+<tr>
+<td>Consent and audit trails</td>
+<td><span class="model-note-status model-note-status-progress">50% complete</span>; extend existing auditing coverage</td>
+</tr>
+<tr>
+<td>Reporting, including Fronting History</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Interactive public demonstration</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+<p>The alpha is intended to provide a browser-based application backed by the PluralBridge API and SQL Server. The twelve documented Plural Map examples reflect our flexible Anchor model: a map requires at least one Anchor, and a System is optional.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="architecture-and-application-platforms" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Architecture and application platforms</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Workstream</th>
+<th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>Hosted browser application and REST API</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span>; authorized read/write operations exist</td>
+</tr>
+<tr>
+<td>SQL Server datastore</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span> for current application</td>
+</tr>
+<tr>
+<td>Separate public application contract, Relationship Engine and data layer</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span>; incremental decoupling, interface definitions TBD</td>
+</tr>
+<tr>
+<td>Native Android application</td>
+<td><span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Native iOS application</td>
+<td><span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Native in-process contract interface for local-only use</td>
+<td><span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>SQLite and alternative datastore implementations</td>
+<td><span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+</tbody></table>
+<p>Native clients should be able to use the Relationship Engine through a native interface for local-only operation. The REST API supports HTTPS access. The data-layer boundary will enable Azure SQL Server, SQLite and alternative datastores. The specific interfaces and native implementation technologies remain design work.</p>
+<p>The original console client and Win32 viewer proposals, separate Windows builds, compatibility-style service routes, and AWS expansion are subjects for roadmap review. They are outside the stated first-alpha scope.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="data-preservation-import-and-interoperability" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Data preservation, import and interoperability</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>The data-preservation work remains part of PluralBridge's foundation. Public format documentation distinguishes the Simply Plural official JSON export from the observed internal simply.db structure.</p>
+<table><thead><tr>
+<th>Workstream</th>
+<th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>Initial import formats: Simply Plural, PluralKit and PluralPort</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span>; import and review workflow</td>
+</tr>
+<tr>
+<td>PluralBridge JSON application export</td>
+<td><span class="model-note-status project-status-planned">Planned</span>; synthetic format exists</td>
+</tr>
+<tr>
+<td>Simply Plural internal data recovery/import</td>
+<td><span class="model-note-status project-status-planned">Planned</span> for importer; observed format documented</td>
+</tr>
+<tr>
+<td>BerryTree, InteriPlural, Ourcana, Octocon and Plural Star import formats</td>
+<td><span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Preservation of source data, identifiers and provenance</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Synthetic data generator and additional formats</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Samsung Galaxy S24+ structured recovery</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span> for the verified path; avatar mapping in progress</td>
+</tr>
+<tr>
+<td>Google Pixel 10a and Apple iPhone 16 recovery research</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+<p>Work with Joshua Reid and Lighthouse, and conversations about other plural-tool formats, support this effort. Collaboration and format research are distinct from completed application importers. The <a href="/synthetic-data-generator.html">Synthetic Data Generator</a> page tracks intended format support.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="security-privacy-and-validation" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Security, privacy and validation</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Registration, email verification, account authentication, session management, automatic heartbeat, idle session expiration, visibility and permissions are implemented for the agreed alpha scope. Passkeys and other authentication enhancements are outside that scope.</p>
+<p>Auditing uses existing infrastructure; extending coverage remains work in progress. Contract tests, privacy-safe synthetic fixtures, importer validation, and documentation updates remain active priorities. User data and consent must remain central to both hosted and standalone implementations.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="documentation-community-and-contributor-opportunities" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Documentation, community and contributor opportunities</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>The public website, documentation collection, demonstration, technical references and developer resources support our development and community outreach. We welcome technical refactoring, testing, accessibility review, privacy-conscious design feedback, documentation and interoperability contributions.</p>
+<p>Current work includes the documentation generator, API endpoint reference, datastore schemas, application export format references and recovery guides. Professional and community feedback informs our design decisions. See <a href="/developer-workflow.html">Help Build PluralBridge</a> for contribution opportunities.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="after-alpha" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">After alpha</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Further work includes native applications, standalone data storage, documented application contracts and datastore interfaces, additional interoperability formats, enhanced reporting and auditing, and maintenance of supported API versions. Specific sequencing depends on the remaining alpha work and contributor participation.</p>
+<p>The <a href="roadmap-comparison.html">roadmap comparison</a> retains the full earlier-to-current review, including proposals for removal or further evaluation. The prior roadmap remains available as a historical document.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
+</main>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
+</body>
+</html>

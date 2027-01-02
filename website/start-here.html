@@ -3,72 +3,30 @@
 <head>
     <meta charset="utf-8">
     <title>Start Here — PluralBridge</title>
-    <meta name="description" content="Start here for post-shutdown PluralBridge guidance: protect your Simply Plural export, follow the first browser-based release, or help build the project.">
+    <meta name="description" content="Find your way around PluralBridge: explore Plural Maps, data portability, recovery, privacy and opportunities to contribute.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <meta property="og:title" content="Start Here — PluralBridge">
-    <meta property="og:description" content="Post-shutdown PluralBridge guidance: protect your Simply Plural export, follow the first browser-based release, or help build the project.">
+    <meta property="og:description" content="Explore PluralBridge, learn about data portability and recovery, find privacy guidance, or contribute to the project.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://thepluralbridge.org/start-here.html">
     <meta property="og:image" content="https://thepluralbridge.org/images/background.jpg">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Start Here — PluralBridge">
-    <meta name="twitter:description" content="Post-shutdown PluralBridge guidance: protect your Simply Plural export, follow the first browser-based release, or help build the project.">
+    <meta name="twitter:description" content="Explore PluralBridge, learn about data portability and recovery, find privacy guidance, or contribute to the project.">
     <meta name="twitter:image" content="https://thepluralbridge.org/images/background.jpg">
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/data-format-support.css">
+    <script src="src/js/data-format-support.js" defer></script>
+    <link rel="stylesheet" href="src/css/start-here.css">
+    <link rel="stylesheet" href="src/css/plural-map-models.css">
+    <script src="src/js/plural-map-models.js" defer></script>
     <link rel="canonical" href="https://thepluralbridge.org/start-here.html">
 </head>
-<body>
-    <header class="site-header">
-        <div class="header-inner">
-            <a class="brand" href="index.html">
-                <img class="brand-logo" src="assets/images/pluralbridge-nav-logo.png" alt="" aria-hidden="true">
-                <span class="brand-text">
-                    <span class="brand-title">PluralBridge</span>
-                    <span class="brand-subtitle">Needs of the Many</span>
-                </span>
-            </a>
-            <nav class="nav" aria-label="Main navigation">
-                <a href="index.html">Home</a>
-                <a href="start-here.html" aria-current="page">Start Here</a>
-                <a href="export-now.html">Data Recovery</a>
-                <details class="nav-menu">
-                    <summary>Guides</summary>
-                    <div class="nav-menu-panel">
-                        <a href="docs.html">Documentation Home</a>
-                        <a href="safety.html">Safety</a>
-                        <a href="developer-workflow.html">Help Build</a>
-                        <a href="simply-plural-shutdown.html">Shutdown Info</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>Projects</summary>
-                    <div class="nav-menu-panel">
-                        <a href="browser-app.html">What PluralBridge Is Building</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>Community</summary>
-                    <div class="nav-menu-panel">
-                        <a href="https://github.com/needsofmany/PluralBridge/discussions">Discussions</a>
-                        <a href="https://pluralpedia.org/w/PluralBridge">Pluralpedia</a>
-                        <a href="https://mastodon.social/@needsofthemany">Mastodon</a>
-                        <a class="github-link" href="https://github.com/needsofmany/PluralBridge">GitHub</a>
-                    </div>
-                </details>
-                <details class="nav-menu">
-                    <summary>About</summary>
-                    <div class="nav-menu-panel">
-                        <a href="about.html">About PluralBridge</a>
-                        <a href="contact.html">Contact Us</a>
-                    </div>
-                </details>
-                <span class="nav-preview-disabled" aria-disabled="true" title="Preview coming after account setup, import review, and member profiles are ready">Preview</span>
-            </nav>
-        </div>
-    </header>
+<body class="start-here-page">
+    <header class="site-header"></header>
 
     <div class="privacy-banner is-collapsed" role="note">
         <div class="privacy-banner-text"><strong>Privacy reminder:</strong> Preserved Simply Plural data is private System data. Keep exports and backups somewhere safe and under your own control. Please do not send us tokens, passwords, export files, screenshots, or private System data.</div>
@@ -76,97 +34,339 @@
     </div>
 
     <main>
-        <section class="hero">
-            <p class="eyebrow">Start here</p>
-            <h1>Simply Plural shut down. PluralBridge is building the next place to land.</h1>
-            <p class="lede">
-                If you already exported your Simply Plural data, keep it private and backed up. PluralBridge is now focused
-                on the first browser-based release: sign in, review a Simply Plural export before saving it, and work with
-                member profiles in the browser.
+        <section class="section start-here-panel" aria-labelledby="start-here-heading">
+            <h1 id="start-here-heading">Getting started with PluralBridge</h1>
+            <p class="start-here-intro">
+                Whether you are exploring your plurality, looking for a new home for your existing data or
+                interested in contributing to PluralBridge, this is a good place to begin.
             </p>
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">See what PluralBridge is building</a>
-                <a class="button" href="safety.html">Protect your export</a>
-                <a class="button" href="developer-workflow.html">Help build PluralBridge</a>
-            </div>
-        </section>
-
-        <section class="section notice">
-            <h2>If you already exported, hold onto that file.</h2>
-            <p>
-                Your Simply Plural export may be the most complete copy of your System data now. Keep it private, keep a backup,
-                and keep it somewhere you control while PluralBridge builds the first browser-based release.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>What PluralBridge is building now</h2>
-            <ul>
-                <li>A free, open-source browser-based release for plural Systems affected by the Simply Plural shutdown.</li>
-                <li>A safe path to review a Simply Plural export before anything is saved into PluralBridge.</li>
-                <li>A place to view, add, and update member profiles after preserved data has somewhere to land.</li>
-            </ul>
-        </section>
-
-        <section class="section">
-            <h2>What comes next</h2>
-            <ul>
-                <li>PluralBridge is working toward the first browser-based release.</li>
-                <li>The import path will let users review a Simply Plural export before saving it.</li>
-                <li>Users should keep exported files private and backed up while that work continues.</li>
-            </ul>
-        </section>
-
-        <section class="grid" aria-label="Start here paths">
-            <article class="card">
-                <h3>1. I already exported</h3>
-                <p>Keep your Simply Plural export private, backed up, and somewhere you control while the browser release is being built.</p>
-                <p><a href="safety.html">Read safety notes</a></p>
-            </article>
-
-            <article class="card">
-                <h3>2. I want to know what is being built</h3>
-                <p>PluralBridge is working toward a browser-based release with sign-in, import preview, and member profiles.</p>
-                <p><a href="browser-app.html">See what PluralBridge is building</a></p>
-            </article>
-
-            <article class="card">
-                <h3>3. I want to help</h3>
-                <p>Developers, reviewers, security-minded folks, documentation helpers, and careful testers can help move the bridge forward.</p>
-                <p><a href="developer-workflow.html">Help build PluralBridge</a></p>
-            </article>
-        </section>
-
-        <section class="section">
-            <h2>If you missed the export window</h2>
-            <p>
-                PluralBridge cannot promise recovery of data that was never exported. The project is focused on helping
-                preserved data move forward safely. Watch the public site and project updates for any new information, and
-                avoid sending private account details, screenshots, or System data through email, public threads, or direct messages.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>What to do now</h2>
-            <p>
-                If you have a Simply Plural export, keep it private and backed up. PluralBridge is building the first
-                browser-based release so Systems can review preserved data before saving it, then work with member profiles
-                in a clearer place.
-            </p>
-        </section>
-
-        <section class="section">
-            <h2>Where to go next</h2>
-            <p>
-                If you already exported, start with safety. If you want to follow what PluralBridge is building, start with
-                the browser release page. If you want to help build, review, test, document, or think through security and
-                privacy, start with Help Build.
-            </p>
-            <div class="actions">
-                <a class="button primary" href="browser-app.html">See what PluralBridge is building</a>
-                <a class="button" href="safety.html">Protect your export</a>
-                <a class="button" href="developer-workflow.html">Help build PluralBridge</a>
-                <a class="button" href="export-now.html">Open export guidance</a>
+            <div class="start-paths" aria-label="Start here paths">
+                <details class="start-path-item" name="start-paths">
+                    <summary class="start-path">
+                        <svg class="start-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg>
+                        <span class="start-path-copy">
+                            <span class="start-path-title">I'm new to PluralBridge: tell me what to do</span>
+                            <span class="start-path-description">Discover Plural Maps, explore the application and learn how PluralBridge can help you organize your world.</span>
+                        </span>
+                        <svg class="start-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                    </summary>
+                    <div class="start-path-body">
+                        <ol class="start-steps">
+                            <li>
+                                <h3>Create your account</h3>
+                                <p>Start by creating your private PluralBridge account. This is where you will build and manage your own Plural Map.</p>
+                                <div class="start-shots">
+                                    <figure class="start-shot">
+                                        <a href="images/login.png" class="start-shot-trigger" aria-label="Enlarge PluralBridge sign-in screen">
+                                            <img src="images/login.png" alt="PluralBridge sign-in screen" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <h3>Decide how you want to organize your world</h3>
+                                <p>PluralBridge allows you to organize your world using Systems, Groups and Places, collectively referred to as Anchors.</p>
+                                <p>Take a look at our sample Plural Maps. Start by picking a model that best describes your plurality, then build upon that model as you develop your own Plural Map.</p>
+                                <div data-plural-map-models>
+                                    <noscript>Enable JavaScript to view the 12 sample Plural Maps.</noscript>
+                                </div>
+                            </li>
+                            <li>
+                                <h3>Add your Members</h3>
+                                <p>Create profiles for your Members, whether you refer to them as alters, headmates, parts or by another term. Place them within the Anchors that reflect how you understand your plurality.</p>
+                                <div class="start-shots">
+                                    <figure class="start-shot">
+                                        <a href="images/add-member.png" class="start-shot-trigger" aria-label="Enlarge Add Member dialog">
+                                            <img src="images/add-member.png" alt="Add Member dialog" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <h3>Describe your relationships</h3>
+                                <p>Describe how your Members and Anchors relate to one another. These relationships help you express the connections that exist within your world.</p>
+                                <div class="start-shots start-shots-pair">
+                                    <figure class="start-shot">
+                                        <a href="images/plural-tree.png" class="start-shot-trigger" aria-label="Enlarge Plural Map tree">
+                                            <img src="images/plural-tree.png" alt="Plural Map tree" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                    <figure class="start-shot">
+                                        <a href="images/relationship-editor.png" class="start-shot-trigger" aria-label="Enlarge Relationship editor">
+                                            <img src="images/relationship-editor.png" alt="Relationship editor" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <h3>Begin exploring your Plural Map</h3>
+                                <p>Explore the structure you have created using the tree navigator and graph views. Switch between them as you develop a better understanding of your Plural Map.</p>
+                                <div class="start-shots start-shots-pair">
+                                    <figure class="start-shot">
+                                        <a href="images/navigator-tree.png" class="start-shot-trigger" aria-label="Enlarge Tree navigator">
+                                            <img src="images/navigator-tree.png" alt="Tree navigator" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                    <figure class="start-shot">
+                                        <a href="images/navigator-graph.png" class="start-shot-trigger" aria-label="Enlarge Graph navigator">
+                                            <img src="images/navigator-graph.png" alt="Graph navigator" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </details>
+                <details class="start-path-item" name="start-paths">
+                    <summary class="start-path">
+                        <svg class="start-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v12c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+                        <span class="start-path-copy">
+                            <span class="start-path-title">I'm moving from another application</span>
+                            <span class="start-path-description">Learn about data imports, supported formats and bringing your existing records into PluralBridge.</span>
+                        </span>
+                        <svg class="start-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                    </summary>
+                    <div class="start-path-body">
+                        <ol class="start-steps">
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Export your existing data</h3>
+                                        <p>PluralBridge is being designed to support interoperability with other plurality applications.</p>
+                                        <div class="data-format-support" data-format-view="import-summary"></div>
+                                        <p>If you intend to migrate to PluralBridge, export your data from your existing application and retain the original file.</p>
+                                    </div>
+                                    <img class="start-export-image" src="images/data-export-mobile.png" alt="" loading="lazy">
+                                </div>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Export data from your mobile device</h3>
+                                        <p>Some applications retain information locally on your mobile device. Depending on the application and operating system, this information may be recoverable even when its online services are unavailable.</p>
+                                        <p>We have successfully recovered Simply Plural data using Samsung Smart Switch and continue to explore recovery methods for other devices and applications.</p>
+                                    </div>
+                                    <img class="start-export-image" src="images/export-data-mobile-phone.png" alt="" loading="lazy">
+                                </div>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Bringing your data into PluralBridge</h3>
+                                        <p>Our import workflow is designed to let you review your existing records, including Members, Groups, custom fields and fronting history, before bringing them into your Plural Map.</p>
+                                        <p>We honor your existing archive settings when importing your data, provided your source application supports archiving.</p>
+                                        <p>You can then build upon your imported information, adding Anchors and relationships as your understanding of your plural world evolves.</p>
+                                        <p><strong>Your existing data is the starting point for your new Plural Map.</strong></p>
+                                    </div>
+                                    <img class="start-export-image" src="images/import-data.png" alt="" loading="lazy">
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </details>
+                <details class="start-path-item" name="start-paths">
+                    <summary class="start-path">
+                        <svg class="start-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-6M13 3v6h6"/><path d="m13 3 6 6"/><circle cx="10" cy="14" r="3"/><path d="m12 16 3 3"/></svg>
+                        <span class="start-path-copy">
+                            <span class="start-path-title">I need to recover my Simply Plural data</span>
+                            <span class="start-path-description">Explore recovery options if you were unable to obtain an export before the shutdown. If you do not uninstall Simply Plural, you may still be able to recover your data after the shutdown.</span>
+                        </span>
+                        <svg class="start-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                    </summary>
+                    <div class="start-path-body">
+                        <ol class="start-steps start-recovery-steps">
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>You already have a Simply Plural export</h3>
+                                        <p>Keep your original export private and retain backup copies. This file can be used when importing your data into a compatible application.</p>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/sp-member-page-android.png" class="start-shot-trigger" aria-label="Enlarge Simply Plural member list">
+                                            <img src="images/sp-member-page-android.png" alt="Anonymized Simply Plural member list on Android" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>You need to recover your Simply Plural data</h3>
+                                        <p>If Simply Plural still contains data on your mobile device, recovery may be possible.</p>
+                                        <ul>
+                                            <li>Do not uninstall Simply Plural.</li>
+                                            <li>Do not clear its application data.</li>
+                                            <li>Do not factory-reset your device.</li>
+                                        </ul>
+                                        <p><a href="export-now.html">View our Simply Plural recovery instructions and tools</a>.</p>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/recover-sp-db.png" class="start-shot-trigger" aria-label="Enlarge recovered Simply Plural data example">
+                                            <img src="images/recover-sp-db.png" alt="Example recovered Simply Plural JSON with synthetic identifiers" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                </details>
+                <details class="start-path-item" name="start-paths">
+                    <summary class="start-path">
+                        <svg class="start-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.4 7.5 8 9 4.6-1.5 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span class="start-path-copy">
+                            <span class="start-path-title">I have questions about privacy</span>
+                            <span class="start-path-description">Learn about data ownership, privacy, security and sharing your information.</span>
+                        </span>
+                        <svg class="start-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                    </summary>
+                    <div class="start-path-body">
+                        <ol class="start-steps">
+                            <li>
+                                <h3>Your data belongs to you</h3>
+                                <p>Your Plural Map represents your world. You decide what information you record and who you wish to share it with. PluralBridge uses documented, open data formats so you can take your information with you.</p>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Visibility: Who can see your information?</h3>
+                                        <p>Visibility defines the intended audience for information within your Plural Map.</p>
+                                        <ul>
+                                            <li><strong>Not set:</strong> No visibility policy has been assigned to this item.</li>
+                                            <li><strong>Inherit:</strong> Use the visibility policy of the surrounding Anchor.</li>
+                                            <li><strong>Only you:</strong> Keep this information private to your account.</li>
+                                            <li><strong>Trusted friends:</strong> Share with friends you have designated as trusted.</li>
+                                            <li><strong>All friends:</strong> Share with everyone you have designated as a friend.</li>
+                                            <li><strong>Selected people:</strong> Choose specific individuals who may see this information.</li>
+                                            <li class="start-visibility-break"><strong>Archive:</strong> Retain an item and its history while marking it as archived.</li>
+                                            <li><strong>Restore:</strong> Return an archived item to active status. This replaces Archive when the item is archived.</li>
+                                            <li class="start-visibility-break"><strong>Therapists:</strong> Share with people you identify as your therapists.</li>
+                                            <li><strong>Physicians:</strong> Share with people you identify as your physicians.</li>
+                                            <li><strong>Family members:</strong> Share with people you identify as family.</li>
+                                            <li><strong>Partners:</strong> Share with people you identify as partners.</li>
+                                            <li><strong>Caregivers:</strong> Share with people you identify as caregivers.</li>
+                                        </ul>
+                                        <p>PluralBridge supports one-to-one relationships. Visibility and permissions can be defined independently for individual relationships. Archive and Restore are status actions available through the visibility menu.</p>
+                                    </div>
+                                    <figure class="start-shot start-visibility-shot">
+                                        <a href="images/visibility.png" class="start-shot-trigger" aria-label="Enlarge Visibility choices">
+                                            <img src="images/visibility.png" alt="Visibility choices" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Permissions: What are people allowed to do?</h3>
+                                        <p>Permissions operate independently of visibility. You can distinguish between someone who may view your information and someone who has authority to modify or manage it.</p>
+                                        <p>Our permission model provides the following choices:</p>
+                                        <ul>
+                                            <li><strong>Not set:</strong> No permission policy has been assigned to this item.</li>
+                                            <li><strong>Inherit:</strong> Use the permission policy of the surrounding Anchor.</li>
+                                            <li><strong>Viewer:</strong> Read the information.</li>
+                                            <li><strong>Editor:</strong> Read and modify the information.</li>
+                                            <li><strong>Manager:</strong> All access except delete.</li>
+                                            <li><strong>Owner:</strong> Exercise the highest level of control within the assigned scope.</li>
+                                        </ul>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/permissions.png" class="start-shot-trigger" aria-label="Enlarge Permission choices">
+                                            <img src="images/permissions.png" alt="Permission choices" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <h3>Inheriting privacy settings</h3>
+                                <p>By default, visibility and permissions are set to Inherit. You can set a policy once and let it flow down through the tree.</p>
+                                <div class="start-export-row start-inheritance-row">
+                                    <div>
+                                        <p><strong>Example 1: Everyone is set to Inherit by default.</strong></p>
+                                        <p>Set the visibility of Group: Household to <strong>Only you</strong>.</p>
+                                        <ul>
+                                            <li>Members A, E, I and O inherit Only you from Household.</li>
+                                            <li>System: The Harbor inherits Only you from Household.</li>
+                                            <li>Members W and Y inherit Only you from The Harbor.</li>
+                                        </ul>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/inherit-default.png" class="start-shot-trigger" aria-label="Enlarge default inheritance example">
+                                            <img src="images/inherit-default.png" alt="All descendants inherit the Household visibility setting" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                                <div class="start-export-row start-inheritance-row">
+                                    <div>
+                                        <p><strong>Example 2: Set System: The Harbor to Trusted friends.</strong></p>
+                                        <ul>
+                                            <li>Members W and Y now inherit Trusted friends from The Harbor.</li>
+                                            <li>Members A, E, I and O continue to inherit Only you from Household.</li>
+                                        </ul>
+                                        <p>The same inheritance principle applies to permissions.</p>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/inherit-complex.png" class="start-shot-trigger" aria-label="Enlarge Trusted friends inheritance example">
+                                            <img src="images/inherit-complex.png" alt="Members A, E, I and O inherit Household visibility while W and Y inherit Trusted friends from The Harbor" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                            <li>
+                                <div class="start-export-row">
+                                    <div>
+                                        <h3>Preserving your history</h3>
+                                        <p>Archiving allows you to retain Members and their historical information when they are no longer active. You can choose whether archived Members appear in your workspace and restore them whenever appropriate.</p>
+                                    </div>
+                                    <figure class="start-shot">
+                                        <a href="images/restore.png" class="start-shot-trigger" aria-label="Enlarge Restore action for an archived Member">
+                                            <img src="images/restore.png" alt="Restore action for an archived Member" loading="lazy">
+                                        </a>
+                                        <figcaption>Click to enlarge</figcaption>
+                                    </figure>
+                                </div>
+                            </li>
+                        </ol>
+                        <p><a href="safety.html">Read our safety and privacy guidance</a>.</p>
+                    </div>
+                </details>
+                <details class="start-path-item" name="start-paths">
+                    <summary class="start-path">
+                        <svg class="start-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg>
+                        <span class="start-path-copy">
+                            <span class="start-path-title">I want to contribute</span>
+                            <span class="start-path-description">Find opportunities to participate in development, testing, documentation and community discussion.</span>
+                        </span>
+                        <svg class="start-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                    </summary>
+                    <div class="start-path-body">
+                        <div class="start-export-row">
+                            <div>
+                                <h3>We are Needs of the Many</h3>
+                                <p>We are an independent collective of developers who believe that people deserve the freedom to describe their own worlds, in their own terms. We want to give people a whiteboard for their world, a place to make sense of their identities, relationships and experiences while retaining ownership of their information.</p>
+                            </div>
+                            <img class="start-export-image" src="images/contribute.png" alt="" loading="lazy">
+                        </div>
+                        <p>PluralBridge grew out of the loss felt by the plural community when Simply Plural announced its shutdown. We saw how deeply personal information could become difficult to access when an application disappears. That experience strengthened our commitment to data portability and free, open-source software.</p>
+                        <p>Our family of Bridge projects includes PluralBridge, PolyBridge, NoShameBridge and MyWorkBridge. Each serves a different community, and all share our belief that individuals should have the freedom to understand their worlds, decide what to share and retain control of their own data.</p>
+                        <h3>Building something together</h3>
+                        <p>We are volunteers creating software because we believe in the people it serves. PluralBridge is released under the GNU General Public License version 3.0 (GPLv3). We welcome anyone who wants to examine our source code, improve it and share those improvements under the terms of the license.</p>
+                        <p>Perhaps you are a developer who enjoys a good architectural challenge, or someone with an understanding of plurality and ideas about how software could better reflect your experience. You may enjoy testing, writing documentation, exploring data formats or helping other people find their way. Every thoughtful contribution helps us create software that serves the people who use it.</p>
+                        <p>We would love to hear what you think, what you would like to see and what you might enjoy working on with us.</p>
+                        <p><a href="https://github.com/needsofmany/PluralBridge">Explore our source code</a>, <a href="developer-workflow.html">learn how we work</a>, or <a href="https://github.com/needsofmany/PluralBridge/discussions">come join the conversation</a>. Learn more about <a href="https://theneedsofthemany.org/">Needs of the Many</a>.</p>
+                    </div>
+                </details>
             </div>
         </section>
     </main>
@@ -177,7 +377,12 @@
             <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
         </div>
     </footer>
-    <script src="privacy-banner.js"></script>
-    <script src="site-menu.js"></script>
+    <dialog class="start-lightbox" id="start-lightbox" aria-label="Enlarged screenshot">
+        <button type="button" class="start-lightbox-close" aria-label="Close enlarged screenshot">Close</button>
+        <img alt="">
+    </dialog>
+    <script src="src/js/privacy-banner.js"></script>
+    <script src="src/js/site-menu.js"></script>
+    <script src="src/js/start-here.js"></script>
 </body>
 </html>

@@ -1,0 +1,47 @@
+/* Contact PluralBridge: page-specific styles. Shared site chrome and
+   button primitives remain in the shared stylesheets. */
+.contact-page .contact-content { display: grid; gap: 18px; }
+.contact-page .contact-panel { margin: 0; min-width: 0; }
+.contact-page .contact-heading { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; }
+.contact-page h1.contact-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
+.contact-page h2.contact-heading { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
+.contact-page h3 { font-size: 1.05rem; line-height: 1.35; margin: 0 0 5px; }
+.contact-page .contact-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
+.contact-page .contact-icon-gold { color: #f0ca77; }
+.contact-page .contact-panel p { margin: 0 0 12px; font-size: 1rem; line-height: 1.58; }
+.contact-page .contact-panel p:last-child { margin-bottom: 0; }
+.contact-page .contact-actions { margin: 14px 0 0; gap: 10px; }
+.contact-page .contact-button { gap: 8px; font-size: .95rem; text-align: center; white-space: normal; }
+.contact-page .contact-button .contact-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.contact-page a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.contact-page .contact-panel .contact-note { color: var(--text-soft); font-size: .88rem; margin-top: 14px; }
+.contact-page .contact-list { margin: 0 0 14px; padding-left: 22px; }
+.contact-page .contact-list li { line-height: 1.58; }
+.contact-page .contact-list li + li { margin-top: 4px; }
+.contact-page .contact-address-card { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line-soft); border-radius: 12px; margin: 14px 0; min-width: 0; }
+.contact-page .contact-address-card:last-child { margin-bottom: 0; }
+.contact-page .contact-address-card > .contact-icon { width: 28px; height: 28px; flex-basis: 28px; }
+.contact-page .contact-address-card > div { min-width: 0; }
+.contact-page .contact-address-card a { overflow-wrap: anywhere; }
+.contact-page .contact-table-wrap { margin: 14px 0; border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; }
+.contact-page .contact-recovery-table { width: 100%; border-collapse: collapse; margin: 0; font-size: .97rem; }
+.contact-page .contact-recovery-table th, .contact-page .contact-recovery-table td { padding: 10px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft); }
+.contact-page .contact-recovery-table thead th { color: var(--text-main); font-weight: 700; background: var(--panel-soft); }
+.contact-page .contact-recovery-table tbody th { color: var(--text-muted); font-weight: 500; }
+.contact-page .contact-recovery-table thead th:last-child, .contact-page .contact-recovery-table td:last-child { text-align: right; width: 1%; white-space: nowrap; }
+.contact-page .contact-recovery-table tbody tr:last-child > * { border-bottom: 0; }
+.contact-page .contact-status { display: inline-block; border: 1px solid; border-radius: 20px; padding: 4px 10px; font-size: .85rem; line-height: 1.35; font-weight: 650; white-space: nowrap; }
+.contact-page .contact-status-confirmed { color: #a0e9bb; background: rgba(38,105,67,.32); border-color: rgba(134,217,175,.5); }
+.contact-page .contact-status-progress { color: #ffda8c; background: rgba(110,80,35,.4); border-color: rgba(240,202,119,.52); }
+@media (max-width: 760px) {
+    .contact-page .contact-panel { padding: 22px; }
+    .contact-page .contact-heading { gap: 9px; }
+    .contact-page .contact-address-card { padding: 12px; gap: 10px; }
+    .contact-page .contact-recovery-table th, .contact-page .contact-recovery-table td { padding: 9px 10px; }
+}
+@media (max-width: 540px) {
+    .contact-page .contact-recovery-table { font-size: .88rem; }
+    .contact-page .contact-recovery-table th, .contact-page .contact-recovery-table td { padding: 8px; }
+    .contact-page .contact-status { font-size: .76rem; padding: 3px 7px; }
+    .contact-page .contact-list { padding-left: 18px; }
+}

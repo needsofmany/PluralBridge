@@ -1,0 +1,83 @@
+/* Data Recovery page-specific layout. Shared chrome, panels and colors come from style.css. */
+.data-recovery-page .recovery-content {
+    display: grid;
+    gap: 18px;
+}
+.data-recovery-page .recovery-panel {
+    margin: 0;
+    min-width: 0;
+}
+.data-recovery-page .recovery-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 12px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+.data-recovery-page h1.recovery-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
+.data-recovery-page h2.recovery-heading { font-size: clamp(1.18rem, 2.5vw, 1.45rem); }
+.data-recovery-page h3 { font-size: 1.05rem; line-height: 1.35; }
+.data-recovery-page .recovery-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    color: var(--accent);
+}
+.data-recovery-page .recovery-panel p { margin: 0 0 12px; font-size: 1rem; line-height: 1.58; }
+.data-recovery-page .recovery-panel p:last-child { margin-bottom: 0; }
+.data-recovery-page .recovery-panel ul { margin: 8px 0 14px; }
+.data-recovery-page .recovery-panel li + li { margin-top: 4px; }
+.data-recovery-page .recovery-warning {
+    border: 1px solid rgba(240, 202, 119, .52);
+    border-radius: 14px;
+    background: rgba(82, 56, 24, .45);
+    padding: 16px;
+    margin-top: 16px;
+}
+.data-recovery-page .recovery-warning .recovery-icon { color: #f0ca77; }
+.data-recovery-page .recovery-warning h3 { margin-bottom: 6px; }
+.data-recovery-page .recovery-paths {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.data-recovery-page .recovery-path {
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    padding: 16px;
+    min-width: 0;
+}
+.data-recovery-page .recovery-path ul { margin-bottom: 0; }
+.data-recovery-page .recovery-path:first-child .recovery-icon { color: #86d9af; }
+.data-recovery-page .recovery-devices,
+.data-recovery-page .recovery-checklist { list-style: none; padding: 0; margin: 0; }
+.data-recovery-page .recovery-device {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+}
+.data-recovery-page .recovery-devices .recovery-device + .recovery-device { margin: 0; border-top: 1px solid var(--line-soft); }
+.data-recovery-page .recovery-device:last-child { padding-bottom: 0; }
+.data-recovery-page .recovery-brand { display: block; width: 40px; height: 32px; object-fit: contain; justify-self: center; }
+.data-recovery-page .recovery-brand-samsung { background: #fff; border-radius: 5px; padding: 3px; }
+.data-recovery-page .recovery-device-copy { display: grid; gap: 2px; }
+.data-recovery-page .recovery-device-copy strong { color: var(--text-main); }
+.data-recovery-page .recovery-device-detail { color: var(--text-muted); font-size: .94rem; }
+.data-recovery-page .recovery-available { color: #86d9af; }
+.data-recovery-page .recovery-pending { color: #f0ca77; }
+.data-recovery-page .recovery-checklist li { display: flex; align-items: flex-start; gap: 9px; }
+.data-recovery-page .recovery-checklist .recovery-icon { color: #86d9af; width: 18px; height: 18px; flex-basis: 18px; margin-top: 3px; }
+.data-recovery-page .recovery-subsection { border-top: 1px solid var(--line-soft); margin-top: 16px; padding-top: 14px; }
+.data-recovery-page .recovery-actions { margin: 14px 0; gap: 10px; }
+.data-recovery-page .recovery-button:hover { background: var(--panel-soft); border-color: var(--accent); }
+.data-recovery-page .recovery-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.data-recovery-page .recovery-button { gap: 8px; font-size: .95rem; margin-top: 3px; }
+.data-recovery-page .recovery-button .recovery-icon { width: 18px; height: 18px; flex-basis: 18px; }
+@media (max-width: 760px) {
+    .data-recovery-page .recovery-panel { padding: 22px; }
+    .data-recovery-page .recovery-paths { grid-template-columns: minmax(0, 1fr); }
+    .data-recovery-page .recovery-heading { gap: 9px; }
+}

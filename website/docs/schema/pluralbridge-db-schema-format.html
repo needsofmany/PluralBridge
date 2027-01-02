@@ -3,1375 +3,3052 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PluralBridge Working DB Schema Format (Observed) — PluralBridge Documentation</title>
-  <meta name="description" content="PluralBridge Working DB Schema Format (Observed). PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <title>PluralBridge SQL Server Data Store — PluralBridge Documentation</title>
+  <meta name="description" content="SQL Server data store catalog for the PluralBridge Alpha schema snapshot.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/schema-reference.css">
+  <link rel="stylesheet" href="/src/css/sql-schema.css">
 </head>
-<body>
+<body class="schema-reference-page sql-schema-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-working-db-schema-format-observed">PluralBridge Working DB Schema Format (Observed)</h1>
-<h2 id="scope">Scope</h2>
-<p>This documents the working SQL schema for:</p>
+<main class="schema-reference-content">
+<section class="section schema-reference-panel" id="pluralbridge-working-db-schema-format-observed"><h1 id="pluralbridge-sql-server-data-store" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>PluralBridge SQL Server Data Store</span></h1>
+</section>
+<section class="section schema-reference-panel"><h2 id="scope" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Scope</span></h2>
+<p>Alpha schema snapshot: <strong>December 31, 2026</strong> (<code>PluralBridgeAlpha</code>).</p>
+<p>This catalog documents the physical SQL Server implementation from the supplied schema script. The table groups are editorial classifications. Object references without a declared foreign key are represented by their actual columns.</p>
 <ul>
-<li><code>PluralBridgeChap2SafeSpine</code>
+<li>36 physical tables; 318 columns; 43 declared foreign keys.
+</li>
+<li>2 views; 1 function; 2 table types; 41 stored procedures.
+</li>
+<li>51 check constraints; 35 separately created indexes, in addition to primary and unique constraints.
 </li>
 </ul>
-<p>Source snapshot came from the exported schema script you provided (<code>script.sql</code>).</p>
-<h2 id="record-tree-key">Record Tree Key</h2>
-<ul>
-<li>🟢 <strong>Core table</strong>: primary domain table.
-</li>
-<li>🟠 <strong>Link/join table</strong>: relationship/association table.
-</li>
-<li>🟡 <strong>Constraint note</strong>: table participates in an important policy/model caveat.
-</li>
-</ul>
-<h2 id="schema-tree">Schema Tree</h2>
-<pre><code class="language-text">PluralBridgeChap2SafeSpine
-├─ Account + Auth
-│  ├─ 🟢 pb_accounts
-│  ├─ 🟢 pb_account_statuses
-│  ├─ 🟢 pb_account_credentials
-│  ├─ 🟢 pb_account_codes
-│  ├─ 🟢 pb_account_code_delivery_outbox
-│  └─ 🟢 pb_account_audit_events
-├─ System + Membership + Roles
-│  ├─ 🟢 pb_systems
-│  ├─ 🟢 pb_system_memberships
-│  ├─ 🟢 pb_system_membership_statuses
-│  ├─ 🟢 pb_roles
-│  ├─ 🟠 pb_system_membership_roles
-│  └─ 🟡 pb_system_relationships (single-root index conflict with multi-root goal)
-├─ Member + Fronting + Privacy
-│  ├─ 🟢 pb_members
-│  ├─ 🟢 pb_front_history
-│  ├─ 🟢 pb_custom_fields
-│  ├─ 🟢 pb_privacy_buckets
-│  ├─ 🟢 pb_visibility_scopes
-│  └─ 🟠 pb_visibility_scope_members
-├─ Groups
-│  ├─ 🟢 pb_groups
-│  └─ 🟠 pb_group_members
-├─ Import + Source Fidelity
-│  ├─ 🟢 pb_source_systems
-│  ├─ 🟢 pb_import_batches
-│  ├─ 🟢 pb_source_records
-│  └─ 🟠 pb_source_id_map
-└─ Member Write Audit
-   └─ 🟢 pb_member_write_audit</code></pre>
-<h2 id="table-types">Table Types</h2>
-<h3 id="pb-account-audit-events">[🟢] pb_account_audit_events</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>AccountAuditEventId</code></td>
-<td>uniqueidentifier</td>
-<td>Audit event identifier (PK).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Event timestamp.</td>
-</tr>
-<tr>
-<td><code>EventName</code></td>
-<td>nvarchar(100)</td>
-<td>Event name constrained by allowed values.</td>
-</tr>
-<tr>
-<td><code>Outcome</code></td>
-<td>nvarchar(30)</td>
-<td>Outcome code (<code>succeeded</code>, <code>rejected</code>, etc.).</td>
-</tr>
-<tr>
-<td><code>ReasonCode</code></td>
-<td>nvarchar(80)</td>
-<td>Reason code (<code>validation_failed</code>, etc.).</td>
-</tr>
-<tr>
-<td><code>ActorAccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Acting account (nullable FK).</td>
-</tr>
-<tr>
-<td><code>TargetAccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Target account (nullable FK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Related system (nullable).</td>
-</tr>
-<tr>
-<td><code>MembershipId</code></td>
-<td>uniqueidentifier</td>
-<td>Related membership (nullable).</td>
-</tr>
-<tr>
-<td><code>CorrelationId</code></td>
-<td>nvarchar(100)</td>
-<td>Correlation key for operation traceability.</td>
-</tr>
-<tr>
-<td><code>Source</code></td>
-<td>nvarchar(30)</td>
-<td>Source channel (<code>api</code>, <code>browser</code>, etc.).</td>
-</tr>
-<tr>
-<td><code>SafeSubject</code></td>
-<td>nvarchar(100)</td>
-<td>Safe subject label.</td>
-</tr>
-<tr>
-<td><code>SafeDetailJson</code></td>
-<td>nvarchar(max)</td>
-<td>Safe JSON detail payload (JSON constrained).</td>
-</tr>
-<tr>
-<td><code>SchemaVersion</code></td>
-<td>int</td>
-<td>Audit schema version (currently fixed to 1).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-account-code-delivery-outbox">[🟢] pb_account_code_delivery_outbox</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>OutboxId</code></td>
-<td>uniqueidentifier</td>
-<td>Outbox row identifier (PK).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account receiving code.</td>
-</tr>
-<tr>
-<td><code>CodePurpose</code></td>
-<td>nvarchar(100)</td>
-<td>Purpose (<code>registration_verification</code>, etc.).</td>
-</tr>
-<tr>
-<td><code>DestinationType</code></td>
-<td>nvarchar(50)</td>
-<td>Destination kind (email).</td>
-</tr>
-<tr>
-<td><code>DestinationNormalized</code></td>
-<td>nvarchar(320)</td>
-<td>Normalized destination value.</td>
-</tr>
-<tr>
-<td><code>PlaintextCode</code></td>
-<td>nvarchar(50)</td>
-<td>Test/development plaintext code.</td>
-</tr>
-<tr>
-<td><code>CorrelationId</code></td>
-<td>nvarchar(100)</td>
-<td>Correlation key.</td>
-</tr>
-<tr>
-<td><code>ConsumedForTestAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Marker for test consumption (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-account-codes">[🟢] pb_account_codes</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>AccountCodeId</code></td>
-<td>uniqueidentifier</td>
-<td>Account code identifier (PK).</td>
-</tr>
-<tr>
-<td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account reference (nullable FK).</td>
-</tr>
-<tr>
-<td><code>CodePurpose</code></td>
-<td>nvarchar(50)</td>
-<td>Code purpose (constrained set).</td>
-</tr>
-<tr>
-<td><code>DestinationType</code></td>
-<td>nvarchar(50)</td>
-<td>Destination type (email).</td>
-</tr>
-<tr>
-<td><code>DestinationNormalized</code></td>
-<td>nvarchar(320)</td>
-<td>Normalized destination value.</td>
-</tr>
-<tr>
-<td><code>CodeHash</code></td>
-<td>varbinary(256)</td>
-<td>Hashed code value.</td>
-</tr>
-<tr>
-<td><code>CodeHashAlgorithm</code></td>
-<td>nvarchar(50)</td>
-<td>Hash algorithm.</td>
-</tr>
-<tr>
-<td><code>CodeHashVersion</code></td>
-<td>int</td>
-<td>Hash version.</td>
-</tr>
-<tr>
-<td><code>ExpiresAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Code expiration timestamp.</td>
-</tr>
-<tr>
-<td><code>ConsumedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Consumption timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>AttemptCount</code></td>
-<td>int</td>
-<td>Attempt counter.</td>
-</tr>
-<tr>
-<td><code>MaxAttempts</code></td>
-<td>int</td>
-<td>Maximum allowed attempts.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>IssuedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Code issuance timestamp.</td>
-</tr>
-<tr>
-<td><code>LastAttemptAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last attempt timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>CorrelationId</code></td>
-<td>nvarchar(100)</td>
-<td>Correlation key.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-account-credentials">[🟢] pb_account_credentials</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>AccountCredentialId</code></td>
-<td>uniqueidentifier</td>
-<td>Credential row identifier (PK).</td>
-</tr>
-<tr>
-<td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account FK (unique index: one credential row per account).</td>
-</tr>
-<tr>
-<td><code>PasswordHash</code></td>
-<td>varbinary(256)</td>
-<td>Password hash bytes.</td>
-</tr>
-<tr>
-<td><code>PasswordHashAlgorithm</code></td>
-<td>nvarchar(50)</td>
-<td>Hash algorithm name.</td>
-</tr>
-<tr>
-<td><code>PasswordHashVersion</code></td>
-<td>int</td>
-<td>Hash version.</td>
-</tr>
-<tr>
-<td><code>PasswordChangedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Password change timestamp.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-account-statuses">[🟢] pb_account_statuses</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>AccountStatusId</code></td>
-<td>int</td>
-<td>Account status identifier (PK).</td>
-</tr>
-<tr>
-<td><code>StatusName</code></td>
-<td>nvarchar(64)</td>
-<td>Status name (unique).</td>
-</tr>
-<tr>
-<td><code>StatusDesc</code></td>
-<td>nvarchar(500)</td>
-<td>Status description.</td>
-</tr>
-<tr>
-<td><code>DisplayOrder</code></td>
-<td>int</td>
-<td>Display/order rank (positive).</td>
-</tr>
-<tr>
-<td><code>IsActive</code></td>
-<td>bit</td>
-<td>Whether status is active.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-accounts">[🟢] pb_accounts</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="actions sql-schema-actions"><a class="button" href="script.sql" download><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download SQL schema snapshot</span></a>
+<a class="button" href="diagram-viewer.html?v=4"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>View data store relationship diagram</span></a>
+<a class="button" href="PluralBridgeAlpha.webp" download><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Download supplied diagram</span></a>
+</div><p>This snapshot describes SQL Server storage. The public API contract and relationship engine are documented separately. Actual SQL constraint predicates, index options and stored procedure implementations are available in the downloadable source script.</p>
+</section>
+<section class="section schema-reference-panel"><h2 id="accounts-authentication-and-security" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Accounts, authentication and security</span></h2>
+
+<details class="schema-reference-record" id="pb-accounts">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_accounts</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account identity and verification state.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
 <td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account identifier (PK).</td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
 </tr>
 <tr>
 <td><code>Email</code></td>
-<td>nvarchar(320)</td>
-<td>Account email (unique, non-blank).</td>
+<td><code>nvarchar(320)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>DisplayName</code></td>
-<td>nvarchar(255)</td>
-<td>Account display name (nullable).</td>
+<td><code>nvarchar(255)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>AccountStatusId</code></td>
-<td>int</td>
-<td>Account status FK.</td>
+<td><code>int</code></td>
+<td>No</td>
+<td>FK</td>
 </tr>
 <tr>
 <td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Creation timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
 <tr>
 <td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>Username</code></td>
-<td>nvarchar(100)</td>
-<td>Username (nullable).</td>
+<td><code>nvarchar(100)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>NormalizedUsername</code></td>
-<td>nvarchar(100)</td>
-<td>Normalized username (nullable, unique filtered).</td>
+<td><code>nvarchar(100)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>NormalizedEmail</code></td>
-<td>nvarchar(320)</td>
-<td>Normalized email (nullable, unique filtered).</td>
+<td><code>nvarchar(320)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>IsEmailVerified</code></td>
-<td>bit</td>
-<td>Email verification state.</td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((0))</code></td>
 </tr>
 <tr>
 <td><code>LastLoginAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last login timestamp (nullable).</td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
-</tbody></table>
-<h3 id="pb-custom-fields">[🟢] pb_custom_fields</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_accounts</code> — PRIMARY KEY: <code>AccountId</code>.
+</li>
+<li><code>UQ_pb_accounts_Email</code> — UNIQUE: <code>Email</code>.
+</li>
+<li><code>FK_pb_accounts_pb_account_statuses</code> — <code>AccountStatusId</code> → <code>pb_account_statuses</code> (<code>AccountStatusId</code>).
+</li>
+<li><code>CK_pb_accounts_Email_NotBlank</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_accounts_AccountStatusId</code>.
+</li>
+<li><code>UX_pb_accounts_NormalizedEmail</code> — unique.
+</li>
+<li><code>UX_pb_accounts_NormalizedUsername</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-statuses">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_statuses</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account status lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
-<td><code>CustomFieldId</code></td>
-<td>uniqueidentifier</td>
-<td>Custom field identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>FieldName</code></td>
-<td>nvarchar(510)</td>
-<td>Field display name.</td>
-</tr>
-<tr>
-<td><code>Description</code></td>
-<td>nvarchar(max)</td>
-<td>Field description (nullable).</td>
-</tr>
-<tr>
-<td><code>FieldTypeCode</code></td>
-<td>int</td>
-<td>Field type code (nullable).</td>
-</tr>
-<tr>
-<td><code>DisplayOrderText</code></td>
-<td>nvarchar(128)</td>
-<td>Source/order text (nullable).</td>
-</tr>
-<tr>
-<td><code>SupportsMarkdown</code></td>
-<td>bit</td>
-<td>Markdown support flag (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-front-history">[🟢] pb_front_history</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>FrontHistoryId</code></td>
-<td>uniqueidentifier</td>
-<td>Front history row identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>MemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Member FK.</td>
-</tr>
-<tr>
-<td><code>StartTimeMs</code></td>
-<td>bigint</td>
-<td>Start timestamp (ms).</td>
-</tr>
-<tr>
-<td><code>EndTimeMs</code></td>
-<td>bigint</td>
-<td>End timestamp (ms, nullable).</td>
-</tr>
-<tr>
-<td><code>IsLive</code></td>
-<td>bit</td>
-<td>Live/active flag (nullable).</td>
-</tr>
-<tr>
-<td><code>IsCustom</code></td>
-<td>bit</td>
-<td>Custom front flag (nullable).</td>
-</tr>
-<tr>
-<td><code>CustomStatus</code></td>
-<td>nvarchar(510)</td>
-<td>Custom front status text (nullable).</td>
-</tr>
-<tr>
-<td><code>LastOperationTimeMs</code></td>
-<td>bigint</td>
-<td>Source operation timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-group-members">[🟠] pb_group_members</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>GroupMemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Group-member link identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>GroupId</code></td>
-<td>uniqueidentifier</td>
-<td>Group FK.</td>
-</tr>
-<tr>
-<td><code>MemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Member FK.</td>
-</tr>
-<tr>
-<td><code>SourceGroupId</code></td>
-<td>nvarchar(128)</td>
-<td>Source group identifier (nullable).</td>
-</tr>
-<tr>
-<td><code>SourceMemberId</code></td>
-<td>nvarchar(128)</td>
-<td>Source member identifier (nullable).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Link creation timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-groups">[🟢] pb_groups</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>GroupId</code></td>
-<td>uniqueidentifier</td>
-<td>Group identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>SourceGroupId</code></td>
-<td>nvarchar(128)</td>
-<td>Source group identifier (nullable).</td>
-</tr>
-<tr>
-<td><code>ParentGroupId</code></td>
-<td>uniqueidentifier</td>
-<td>Parent group FK (nullable).</td>
-</tr>
-<tr>
-<td><code>ParentSourceGroupId</code></td>
-<td>nvarchar(128)</td>
-<td>Parent source group id (nullable).</td>
-</tr>
-<tr>
-<td><code>GroupName</code></td>
-<td>nvarchar(200)</td>
-<td>Group display name.</td>
-</tr>
-<tr>
-<td><code>GroupColor</code></td>
-<td>nvarchar(32)</td>
-<td>Group color (nullable).</td>
-</tr>
-<tr>
-<td><code>GroupDesc</code></td>
-<td>nvarchar(max)</td>
-<td>Group description (nullable).</td>
-</tr>
-<tr>
-<td><code>GroupEmoji</code></td>
-<td>nvarchar(64)</td>
-<td>Group emoji (nullable).</td>
-</tr>
-<tr>
-<td><code>SupportsDescMarkdown</code></td>
-<td>bit</td>
-<td>Markdown support flag.</td>
-</tr>
-<tr>
-<td><code>SourceExists</code></td>
-<td>bit</td>
-<td>Source-existence marker.</td>
-</tr>
-<tr>
-<td><code>LastOperationTimeUnixMs</code></td>
-<td>bigint</td>
-<td>Source operation timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>LastOperationAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Source operation timestamp UTC (nullable).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-import-batches">[🟢] pb_import_batches</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>ImportBatchId</code></td>
-<td>uniqueidentifier</td>
-<td>Import batch identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SourceSystemCode</code></td>
-<td>nvarchar(64)</td>
-<td>Source system code FK.</td>
-</tr>
-<tr>
-<td><code>ImportStartedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import start timestamp.</td>
-</tr>
-<tr>
-<td><code>ImportCompletedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import completion timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportToolName</code></td>
-<td>nvarchar(510)</td>
-<td>Import tool name (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportToolVersion</code></td>
-<td>nvarchar(128)</td>
-<td>Import tool version (nullable).</td>
-</tr>
-<tr>
-<td><code>SourceExportName</code></td>
-<td>nvarchar(1000)</td>
-<td>Source export name (nullable).</td>
-</tr>
-<tr>
-<td><code>SourceExportSha256</code></td>
-<td>varbinary(32)</td>
-<td>Source export hash (nullable).</td>
-</tr>
-<tr>
-<td><code>Notes</code></td>
-<td>nvarchar(max)</td>
-<td>Import notes (nullable).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-member-write-audit">[🟢] pb_member_write_audit</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>MemberWriteAuditId</code></td>
-<td>uniqueidentifier</td>
-<td>Member write audit row id (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>System FK.</td>
-</tr>
-<tr>
-<td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account FK.</td>
-</tr>
-<tr>
-<td><code>SystemMembershipId</code></td>
-<td>uniqueidentifier</td>
-<td>Membership FK (nullable).</td>
-</tr>
-<tr>
-<td><code>MemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Member FK.</td>
-</tr>
-<tr>
-<td><code>Operation</code></td>
-<td>nvarchar(32)</td>
-<td>Operation (<code>member.add</code> or <code>member.edit</code>).</td>
-</tr>
-<tr>
-<td><code>RequestTraceId</code></td>
-<td>nvarchar(100)</td>
-<td>Request trace/correlation value (nullable).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Audit timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-members">[🟢] pb_members</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>MemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Member identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>DisplayName</code></td>
-<td>nvarchar(510)</td>
-<td>Member display name.</td>
-</tr>
-<tr>
-<td><code>Pronouns</code></td>
-<td>nvarchar(510)</td>
-<td>Pronouns text (nullable).</td>
-</tr>
-<tr>
-<td><code>Description</code></td>
-<td>nvarchar(max)</td>
-<td>Description text (nullable).</td>
-</tr>
-<tr>
-<td><code>Color</code></td>
-<td>nvarchar(64)</td>
-<td>Color value (nullable).</td>
-</tr>
-<tr>
-<td><code>IsArchived</code></td>
-<td>bit</td>
-<td>Archived flag (nullable).</td>
-</tr>
-<tr>
-<td><code>ArchivedReason</code></td>
-<td>nvarchar(max)</td>
-<td>Archive reason text (nullable).</td>
-</tr>
-<tr>
-<td><code>IsPrivate</code></td>
-<td>bit</td>
-<td>Private visibility flag (nullable).</td>
-</tr>
-<tr>
-<td><code>PreventTrusted</code></td>
-<td>bit</td>
-<td>Prevent trusted visibility flag (nullable).</td>
-</tr>
-<tr>
-<td><code>PreventsFrontNotifications</code></td>
-<td>bit</td>
-<td>Front notification suppression flag (nullable).</td>
-</tr>
-<tr>
-<td><code>ReceiveMessageBoardNotifications</code></td>
-<td>bit</td>
-<td>Message board notification flag (nullable).</td>
-</tr>
-<tr>
-<td><code>SupportsDescriptionMarkdown</code></td>
-<td>bit</td>
-<td>Markdown support flag (nullable).</td>
-</tr>
-<tr>
-<td><code>LastOperationTimeMs</code></td>
-<td>bigint</td>
-<td>Source operation timestamp (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-privacy-buckets">[🟢] pb_privacy_buckets</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>PrivacyBucketId</code></td>
-<td>uniqueidentifier</td>
-<td>Privacy bucket identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
-</tr>
-<tr>
-<td><code>BucketName</code></td>
-<td>nvarchar(510)</td>
-<td>Bucket display name.</td>
-</tr>
-<tr>
-<td><code>Description</code></td>
-<td>nvarchar(max)</td>
-<td>Bucket description (nullable).</td>
-</tr>
-<tr>
-<td><code>Color</code></td>
-<td>nvarchar(64)</td>
-<td>Bucket color (nullable).</td>
-</tr>
-<tr>
-<td><code>Icon</code></td>
-<td>nvarchar(510)</td>
-<td>Bucket icon (nullable).</td>
-</tr>
-<tr>
-<td><code>RankText</code></td>
-<td>nvarchar(128)</td>
-<td>Source rank/order text (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-<tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-roles">[🟢] pb_roles</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>RoleId</code></td>
-<td>int</td>
-<td>Role identifier (PK).</td>
-</tr>
-<tr>
-<td><code>RoleName</code></td>
-<td>nvarchar(64)</td>
-<td>Role name (unique).</td>
-</tr>
-<tr>
-<td><code>RoleDesc</code></td>
-<td>nvarchar(500)</td>
-<td>Role description.</td>
-</tr>
-<tr>
-<td><code>DisplayOrder</code></td>
-<td>int</td>
-<td>Role display order (positive).</td>
-</tr>
-<tr>
-<td><code>IsActive</code></td>
-<td>bit</td>
-<td>Role active flag.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-source-id-map">[🟠] pb_source_id_map</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>SourceIdMapId</code></td>
-<td>uniqueidentifier</td>
-<td>Mapping row identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SourceSystemCode</code></td>
-<td>nvarchar(64)</td>
-<td>Source system code FK.</td>
-</tr>
-<tr>
-<td><code>SourceEntityTypeCode</code></td>
-<td>nvarchar(128)</td>
-<td>Source entity type code.</td>
-</tr>
-<tr>
-<td><code>SourceId</code></td>
-<td>nvarchar(256)</td>
-<td>Source entity id.</td>
-</tr>
-<tr>
-<td><code>PluralBridgeEntityTypeCode</code></td>
-<td>nvarchar(128)</td>
-<td>PB entity type code.</td>
-</tr>
-<tr>
-<td><code>PluralBridgeId</code></td>
-<td>uniqueidentifier</td>
-<td>PB entity id.</td>
-</tr>
-<tr>
-<td><code>ImportBatchId</code></td>
-<td>uniqueidentifier</td>
-<td>Import batch FK.</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Mapping creation timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-source-records">[🟢] pb_source_records</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>SourceRecordId</code></td>
-<td>uniqueidentifier</td>
-<td>Source record identifier (PK).</td>
-</tr>
-<tr>
-<td><code>ImportBatchId</code></td>
-<td>uniqueidentifier</td>
-<td>Import batch FK.</td>
-</tr>
-<tr>
-<td><code>SourceSystemCode</code></td>
-<td>nvarchar(64)</td>
-<td>Source system code FK.</td>
-</tr>
-<tr>
-<td><code>SourceEntityTypeCode</code></td>
-<td>nvarchar(128)</td>
-<td>Source entity type code.</td>
-</tr>
-<tr>
-<td><code>SourceId</code></td>
-<td>nvarchar(256)</td>
-<td>Source record id (nullable).</td>
-</tr>
-<tr>
-<td><code>SourceEndpoint</code></td>
-<td>nvarchar(2000)</td>
-<td>Source endpoint/route (nullable).</td>
-</tr>
-<tr>
-<td><code>RawJson</code></td>
-<td>nvarchar(max)</td>
-<td>Raw source JSON payload (nullable).</td>
-</tr>
-<tr>
-<td><code>RawJsonSha256</code></td>
-<td>varbinary(32)</td>
-<td>Raw JSON hash (nullable).</td>
-</tr>
-<tr>
-<td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-source-systems">[🟢] pb_source_systems</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>SourceSystemCode</code></td>
-<td>nvarchar(64)</td>
-<td>Source system code (PK).</td>
-</tr>
-<tr>
-<td><code>DisplayName</code></td>
-<td>nvarchar(510)</td>
-<td>Source system display name.</td>
-</tr>
-<tr>
-<td><code>Description</code></td>
-<td>nvarchar(max)</td>
-<td>Source description (nullable).</td>
-</tr>
-<tr>
-<td><code>ApiBaseUrl</code></td>
-<td>nvarchar(2000)</td>
-<td>Source API base URL (nullable).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-system-membership-roles">[🟠] pb_system_membership_roles</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>SystemMembershipId</code></td>
-<td>uniqueidentifier</td>
-<td>Membership FK (composite PK part).</td>
-</tr>
-<tr>
-<td><code>RoleId</code></td>
-<td>int</td>
-<td>Role FK (composite PK part).</td>
-</tr>
-<tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Assignment timestamp.</td>
-</tr>
-</tbody></table>
-<h3 id="pb-system-membership-statuses">[🟢] pb_system_membership_statuses</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>MembershipStatusId</code></td>
-<td>int</td>
-<td>Membership status identifier (PK).</td>
+<td><code>AccountStatusId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>PK</td>
 </tr>
 <tr>
 <td><code>StatusName</code></td>
-<td>nvarchar(64)</td>
-<td>Status name (unique).</td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>StatusDesc</code></td>
-<td>nvarchar(500)</td>
-<td>Status description.</td>
+<td><code>nvarchar(500)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>DisplayOrder</code></td>
-<td>int</td>
-<td>Display/order rank (positive).</td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>IsActive</code></td>
-<td>bit</td>
-<td>Status active flag.</td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
 </tr>
-</tbody></table>
-<h3 id="pb-system-memberships">[🟢] pb_system_memberships</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_statuses</code> — PRIMARY KEY: <code>AccountStatusId</code>.
+</li>
+<li><code>UQ_pb_account_statuses_StatusName</code> — UNIQUE: <code>StatusName</code>.
+</li>
+<li><code>CK_pb_account_statuses_DisplayOrder_Positive</code> — check constraint.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-credentials">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_credentials</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account credential hashes and algorithm metadata.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
-<td><code>SystemMembershipId</code></td>
-<td>uniqueidentifier</td>
-<td>Membership identifier (PK).</td>
+<td><code>AccountCredentialId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
 </tr>
 <tr>
 <td><code>AccountId</code></td>
-<td>uniqueidentifier</td>
-<td>Account FK.</td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
 </tr>
 <tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>System FK.</td>
+<td><code>PasswordHash</code></td>
+<td><code>varbinary(256)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
-<td><code>MembershipStatusId</code></td>
-<td>int</td>
-<td>Membership status FK.</td>
+<td><code>PasswordHashAlgorithm</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
+<td><code>PasswordHashVersion</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
 </tr>
 <tr>
-<td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
-</tr>
-</tbody></table>
-<h3 id="pb-system-relationships">[🟡] pb_system_relationships</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
-</tr></thead><tbody>
-<tr>
-<td><code>SystemRelationshipId</code></td>
-<td>uniqueidentifier</td>
-<td>Relationship row identifier (PK).</td>
-</tr>
-<tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Child/subject system FK (unique per system).</td>
-</tr>
-<tr>
-<td><code>ParentSystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Parent system FK (nullable).</td>
-</tr>
-<tr>
-<td><code>RelationshipRank</code></td>
-<td>int</td>
-<td>Relationship ordering rank (&gt;=1).</td>
+<td><code>PasswordChangedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
 <tr>
 <td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
 <tr>
 <td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
-</tbody></table>
-<p>Constraint note:</p>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
 <ul>
-<li>Filtered unique index <code>UX_pb_system_relationships_SingleRoot</code> on <code>ParentSystemId IS NULL</code> enforces only one root row at a time, conflicting with planned multi-root support.
+<li><code>PK_pb_account_credentials</code> — PRIMARY KEY: <code>AccountCredentialId</code>.
+</li>
+<li><code>FK_pb_account_credentials_pb_accounts</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
 </li>
 </ul>
-<h3 id="pb-systems">[🟢] pb_systems</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>UX_pb_account_credentials_AccountId</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-codes">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_codes</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Verification code lifecycle.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>System identifier (PK).</td>
+<td><code>AccountCodeId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
 </tr>
 <tr>
-<td><code>SystemName</code></td>
-<td>nvarchar(510)</td>
-<td>System name (nullable).</td>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>CodePurpose</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DestinationType</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DestinationNormalized</code></td>
+<td><code>nvarchar(320)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CodeHash</code></td>
+<td><code>varbinary(256)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CodeHashAlgorithm</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CodeHashVersion</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
+</tr>
+<tr>
+<td><code>ExpiresAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ConsumedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AttemptCount</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>Default: <code>((0))</code></td>
+</tr>
+<tr>
+<td><code>MaxAttempts</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>Default: <code>((5))</code></td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>IssuedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>LastAttemptAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CorrelationId</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_codes</code> — PRIMARY KEY: <code>AccountCodeId</code>.
+</li>
+<li><code>FK_pb_account_codes_pb_accounts</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_account_codes_AttemptCount</code> — check constraint.
+</li>
+<li><code>CK_pb_account_codes_AttemptCountMaxAttempts</code> — check constraint.
+</li>
+<li><code>CK_pb_account_codes_CodePurpose</code> — check constraint.
+</li>
+<li><code>CK_pb_account_codes_DestinationType</code> — check constraint.
+</li>
+<li><code>CK_pb_account_codes_MaxAttempts</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_account_codes_AccountId_CodePurpose</code>.
+</li>
+<li><code>IX_pb_account_codes_CorrelationId</code>.
+</li>
+<li><code>IX_pb_account_codes_DestinationNormalized_CodePurpose</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-code-delivery-outbox">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_code_delivery_outbox</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Code delivery outbox.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>OutboxId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CodePurpose</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DestinationType</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DestinationNormalized</code></td>
+<td><code>nvarchar(320)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PlaintextCode</code></td>
+<td><code>nvarchar(50)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CorrelationId</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ConsumedForTestAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_code_delivery_outbox</code> — PRIMARY KEY: <code>OutboxId</code>.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_account_code_delivery_outbox_AccountId</code>.
+</li>
+<li><code>IX_pb_account_code_delivery_outbox_Destination</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-sessions">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_sessions</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account sessions and activity.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>SessionId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>Device</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Browser</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IpAddress</code></td>
+<td><code>varchar(45)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CountryCode</code></td>
+<td><code>char(2)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LastActivityAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ExpiresAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>EndedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_sessions</code> — PRIMARY KEY: <code>SessionId</code>.
+</li>
+<li><code>FK_pb_account_sessions_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-audit-events">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_audit_events</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account and object audit events.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountAuditEventId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>EventName</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Outcome</code></td>
+<td><code>nvarchar(30)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ReasonCode</code></td>
+<td><code>nvarchar(80)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ActorAccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>TargetAccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>CorrelationId</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Source</code></td>
+<td><code>nvarchar(30)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SafeSubject</code></td>
+<td><code>nvarchar(100)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SafeDetailJson</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SchemaVersion</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
+</tr>
+<tr>
+<td><code>SessionId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AnchorObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AnchorObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_audit_events</code> — PRIMARY KEY: <code>AccountAuditEventId</code>.
+</li>
+<li><code>FK_pb_account_audit_events_ActorAccount</code> — <code>ActorAccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_account_audit_events_TargetAccount</code> — <code>TargetAccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_account_audit_events_EventName</code> — check constraint.
+</li>
+<li><code>CK_pb_account_audit_events_Outcome</code> — check constraint.
+</li>
+<li><code>CK_pb_account_audit_events_ReasonCode</code> — check constraint.
+</li>
+<li><code>CK_pb_account_audit_events_SafeDetailJson</code> — check constraint.
+</li>
+<li><code>CK_pb_account_audit_events_SchemaVersion</code> — check constraint.
+</li>
+<li><code>CK_pb_account_audit_events_Source</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_account_audit_events_ActorAccountId_CreatedAtUtc</code>.
+</li>
+<li><code>IX_pb_account_audit_events_CorrelationId</code>.
+</li>
+<li><code>IX_pb_account_audit_events_CreatedAtUtc</code>.
+</li>
+<li><code>IX_pb_account_audit_events_EventName_CreatedAtUtc</code>.
+</li>
+<li><code>IX_pb_account_audit_events_TargetAccountId_CreatedAtUtc</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-settings">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_settings</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account preferences and settings.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>Pronouns</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>Description</code></td>
-<td>nvarchar(max)</td>
-<td>System description (nullable).</td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LanguageCode</code></td>
+<td><code>nvarchar(35)</code></td>
+<td>No</td>
+<td>Default: <code>(N'en')</code></td>
+</tr>
+<tr>
+<td><code>Appearance</code></td>
+<td><code>nvarchar(10)</code></td>
+<td>No</td>
+<td>Default: <code>(N'system')</code></td>
+</tr>
+<tr>
+<td><code>TimeZoneId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>Default: <code>(N'UTC')</code></td>
+</tr>
+<tr>
+<td><code>ShowArchivedMembers</code></td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((0))</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_settings</code> — PRIMARY KEY: <code>AccountId</code>.
+</li>
+<li><code>FK_pb_account_settings_Account</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-avatars">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_avatars</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account avatar assets.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>ContentType</code></td>
+<td><code>nvarchar(32)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Width</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Height</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ByteSize</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImageBytes</code></td>
+<td><code>varbinary(max)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_avatars</code> — PRIMARY KEY: <code>AccountId</code>.
+</li>
+<li><code>FK_pb_account_avatars_Account</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_account_avatars_ByteSize</code> — check constraint.
+</li>
+<li><code>CK_pb_account_avatars_ContentType</code> — check constraint.
+</li>
+<li><code>CK_pb_account_avatars_Dimensions</code> — check constraint.
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="plural-map-anchors-and-placement" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Plural map anchors and placement</span></h2>
+
+<details class="schema-reference-record" id="pb-systems">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_systems</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>System anchors.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>SystemId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>SystemName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>Color</code></td>
-<td>nvarchar(64)</td>
-<td>System color (nullable).</td>
+<td><code>nvarchar(9)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>AvatarUrl</code></td>
-<td>nvarchar(2000)</td>
-<td>System avatar URL (nullable).</td>
+<td><code>nvarchar(2000)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>AvatarUuid</code></td>
-<td>nvarchar(128)</td>
-<td>System avatar reference (nullable).</td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>SourceCreatedAtMs</code></td>
-<td>bigint</td>
-<td>Source creation timestamp (nullable).</td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>LastOperationTimeMs</code></td>
-<td>bigint</td>
-<td>Source operation timestamp (nullable).</td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>ImportedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Import timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
 <tr>
 <td><code>CreatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Row creation timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
 <tr>
 <td><code>UpdatedAtUtc</code></td>
-<td>datetime2(3)</td>
-<td>Last update timestamp (nullable).</td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
-</tbody></table>
-<h3 id="pb-visibility-scope-members">[🟠] pb_visibility_scope_members</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<tr>
+<td><code>SystemStatus</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsArchived</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ArchivedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ArchivedReason</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_systems</code> — PRIMARY KEY: <code>SystemId</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-groups">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_groups</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Group anchors and source hierarchy metadata.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
-<td><code>VisibilityScopeMemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Scope-member link identifier (PK).</td>
+<td><code>GroupId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK</td>
 </tr>
 <tr>
-<td><code>VisibilityScopeId</code></td>
-<td>uniqueidentifier</td>
-<td>Visibility scope FK.</td>
+<td><code>SourceGroupId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
-<td><code>MemberId</code></td>
-<td>uniqueidentifier</td>
-<td>Member FK.</td>
+<td><code>ParentGroupId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>ParentSourceGroupId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>GroupName</code></td>
+<td><code>nvarchar(200)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td><code>nvarchar(9)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>GroupDesc</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>GroupEmoji</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SupportsDescMarkdown</code></td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((0))</code></td>
+</tr>
+<tr>
+<td><code>SourceExists</code></td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
+</tr>
+<tr>
+<td><code>LastOperationTimeUnixMs</code></td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LastOperationAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>CreatedAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Link creation timestamp.</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
-</tbody></table>
-<h3 id="pb-visibility-scopes">[🟢] pb_visibility_scopes</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_groups</code> — PRIMARY KEY: <code>GroupId</code>.
+</li>
+<li><code>FK_pb_groups_pb_groups_ParentGroupId</code> — <code>ParentGroupId</code> → <code>pb_groups</code> (<code>GroupId</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-places">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_places</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Place anchors.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
 </tr></thead><tbody>
 <tr>
-<td><code>VisibilityScopeId</code></td>
-<td>uniqueidentifier</td>
-<td>Visibility scope identifier (PK).</td>
+<td><code>PlaceId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK</td>
 </tr>
 <tr>
-<td><code>SystemId</code></td>
-<td>uniqueidentifier</td>
-<td>Owning system FK.</td>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
 </tr>
 <tr>
-<td><code>ScopeName</code></td>
-<td>nvarchar(100)</td>
-<td>Scope name (unique per system).</td>
+<td><code>PlaceName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
-<td><code>ScopeDesc</code></td>
-<td>nvarchar(500)</td>
-<td>Scope description (nullable).</td>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
-<td><code>IsSystemDefault</code></td>
-<td>bit</td>
-<td>System default scope flag.</td>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(7)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td><code>nvarchar(9)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_places</code> — PRIMARY KEY: <code>PlaceId</code>.
+</li>
+<li><code>FK_pb_places_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_places_PlaceName_NotBlank</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>UX_pb_places_AccountId_PlaceName</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-members">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_members</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Member anchors and profile attributes.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>MemberId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>DisplayName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Pronouns</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsArchived</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ArchivedReason</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsPrivate</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PreventTrusted</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PreventsFrontNotifications</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ReceiveMessageBoardNotifications</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SupportsDescriptionMarkdown</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LastOperationTimeMs</code></td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_members</code> — PRIMARY KEY: <code>MemberId</code>.
+</li>
+<li><code>FK_pb_members_VisibilityTypeId</code> — <code>VisibilityTypeId</code> → <code>pb_visibility_types</code> (<code>VisibilityTypeId</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-object-links">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_object_links</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account-to-object links.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountObjectLinkId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>ObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LinkRole</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_object_links</code> — PRIMARY KEY: <code>AccountObjectLinkId</code>.
+</li>
+<li><code>FK_pb_account_object_links_pb_accounts_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_account_object_links_ObjectType</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_account_object_links_AccountId</code>.
+</li>
+<li><code>IX_pb_account_object_links_ObjectType_ObjectId</code>.
+</li>
+<li><code>UQ_pb_account_object_links_Account_Object_Role</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-account-object-placements">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_account_object_placements</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account-scoped parent and child object placements.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountObjectPlacementId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>ParentObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ParentObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ChildObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ChildObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PlacementRole</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PlacementRank</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_account_object_placements</code> — PRIMARY KEY: <code>AccountObjectPlacementId</code>.
+</li>
+<li><code>FK_pb_account_object_placements_pb_accounts_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_account_object_placements_ChildObjectType</code> — check constraint.
+</li>
+<li><code>CK_pb_account_object_placements_NoSelfLoop</code> — check constraint.
+</li>
+<li><code>CK_pb_account_object_placements_ParentObjectType</code> — check constraint.
+</li>
+<li><code>CK_pb_account_object_placements_PlacementRank</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_account_object_placements_Account_Child</code>.
+</li>
+<li><code>IX_pb_account_object_placements_Account_Parent</code>.
+</li>
+<li><code>UQ_pb_account_object_placements_Account_Parent_Child</code> — unique.
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="relationships-metadata-and-custom-fields" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Relationships, metadata and custom fields</span></h2>
+
+<details class="schema-reference-record" id="pb-anchor-relationships">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_anchor_relationships</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Relationships between anchors and their associated policies.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AnchorRelationshipId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>SourceObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceObjectId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>TargetObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>TargetObjectId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CustomFieldId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>RelationshipTypeCode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisibilityMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>Default: <code>(N'inherit')</code></td>
+</tr>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>FK; Default: <code>(NULL)</code></td>
+</tr>
+<tr>
+<td><code>PermissionMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>Default: <code>(N'inherit')</code></td>
+</tr>
+<tr>
+<td><code>PermissionCode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_anchor_relationships</code> — PRIMARY KEY: <code>AnchorRelationshipId</code>.
+</li>
+<li><code>FK_pb_anchor_relationships_Account</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_anchor_relationships_CustomField</code> — <code>CustomFieldId</code> → <code>pb_custom_fields</code> (<code>CustomFieldId</code>).
+</li>
+<li><code>FK_pb_anchor_relationships_VisibilityType</code> — <code>VisibilityTypeId</code> → <code>pb_visibility_types</code> (<code>VisibilityTypeId</code>).
+</li>
+<li><code>CK_pb_anchor_relationships_Category</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_FriendMembersOnly</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_MemberArchiveBit</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_NoSelfReference</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_Permission</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_ScopeAndType</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_SourceType</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_TargetType</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_relationships_Visibility</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_anchor_relationships_Source</code>.
+</li>
+<li><code>IX_pb_anchor_relationships_Target</code>.
+</li>
+<li><code>UX_pb_anchor_relationships_MyselfType</code> — unique.
+</li>
+<li><code>UX_pb_anchor_relationships_OtherPair</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-myself-relationship-policies">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_myself_relationship_policies</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Relationship policies for an account and object.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>ObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>ObjectId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>VisibilityMode</code></td>
+<td><code>nvarchar(32)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>PermissionMode</code></td>
+<td><code>nvarchar(32)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PermissionCode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_myself_relationship_policies</code> — PRIMARY KEY: <code>AccountId</code>, <code>ObjectType</code>, <code>ObjectId</code>.
+</li>
+<li><code>FK_pb_myself_relationship_policies_Account</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_myself_relationship_policies_Visibility</code> — <code>VisibilityTypeId</code> → <code>pb_visibility_types</code> (<code>VisibilityTypeId</code>).
+</li>
+<li><code>CK_pb_myself_relationship_policies_Object</code> — check constraint.
+</li>
+<li><code>CK_pb_myself_relationship_policies_Permission</code> — check constraint.
+</li>
+<li><code>CK_pb_myself_relationship_policies_Visibility</code> — check constraint.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-custom-fields">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_custom_fields</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Custom field definitions and ownership.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>CustomFieldId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>FieldName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>CustomFieldTypeCode</code></td>
+<td><code>tinyint</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>Rank</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_custom_fields</code> — PRIMARY KEY: <code>CustomFieldId</code>.
+</li>
+<li><code>FK_pb_custom_fields_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_custom_fields_CustomFieldTypeCode</code> — <code>CustomFieldTypeCode</code> → <code>pb_field_type_codes</code> (<code>FieldTypeCode</code>).
+</li>
+<li><code>CK_pb_custom_fields_AccountOwnership</code> — check constraint.
+</li>
+<li><code>CK_pb_custom_fields_ObjectScope</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_custom_fields_AccountId</code>.
+</li>
+<li><code>UX_pb_custom_fields_DefinitionScope</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-field-type-codes">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_field_type_codes</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Custom field type lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>FieldTypeCode</code></td>
+<td><code>tinyint</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>FieldTypeName</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_field_type_codes</code> — PRIMARY KEY: <code>FieldTypeCode</code>.
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="membership-roles-and-visibility" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Membership, roles and visibility</span></h2>
+
+<details class="schema-reference-record" id="pb-object-memberships">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_object_memberships</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Account membership of typed objects.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>ObjectMembershipId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>ObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>MembershipStatusId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_object_memberships</code> — PRIMARY KEY: <code>ObjectMembershipId</code>.
+</li>
+<li><code>UQ_pb_object_memberships_Account_Object</code> — UNIQUE: <code>AccountId</code>, <code>ObjectType</code>, <code>ObjectId</code>.
+</li>
+<li><code>FK_pb_object_memberships_pb_accounts_AccountId</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_object_memberships_pb_system_membership_statuses_MembershipStatusId</code> — <code>MembershipStatusId</code> → <code>pb_system_membership_statuses</code> (<code>MembershipStatusId</code>).
+</li>
+<li><code>CK_pb_object_memberships_ObjectId_NotBlank</code> — check constraint.
+</li>
+<li><code>CK_pb_object_memberships_ObjectType_NotBlank</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_object_memberships_AccountId</code>.
+</li>
+<li><code>IX_pb_object_memberships_Object</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-object-membership-roles">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_object_membership_roles</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Roles assigned to object memberships.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>ObjectMembershipId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>RoleId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_object_membership_roles</code> — PRIMARY KEY: <code>ObjectMembershipId</code>, <code>RoleId</code>.
+</li>
+<li><code>FK_pb_object_membership_roles_pb_object_memberships</code> — <code>ObjectMembershipId</code> → <code>pb_object_memberships</code> (<code>ObjectMembershipId</code>).
+</li>
+<li><code>FK_pb_object_membership_roles_pb_roles</code> — <code>RoleId</code> → <code>pb_roles</code> (<code>RoleId</code>).
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>IX_pb_object_membership_roles_RoleId</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-roles">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_roles</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Role lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>RoleId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>RoleName</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>RoleDesc</code></td>
+<td><code>nvarchar(500)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DisplayOrder</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>IsActive</code></td>
-<td>bit</td>
-<td>Scope active flag.</td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_roles</code> — PRIMARY KEY: <code>RoleId</code>.
+</li>
+<li><code>UQ_pb_roles_RoleName</code> — UNIQUE: <code>RoleName</code>.
+</li>
+<li><code>CK_pb_roles_DisplayOrder_Positive</code> — check constraint.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-system-membership-statuses">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_system_membership_statuses</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Membership status lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>MembershipStatusId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>PK</td>
 </tr>
 <tr>
-<td><code>CreatedAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Row creation timestamp.</td>
+<td><code>StatusName</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>StatusDesc</code></td>
+<td><code>nvarchar(500)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DisplayOrder</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsActive</code></td>
+<td><code>bit</code></td>
+<td>No</td>
+<td>Default: <code>((1))</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_system_membership_statuses</code> — PRIMARY KEY: <code>MembershipStatusId</code>.
+</li>
+<li><code>UQ_pb_system_membership_statuses_StatusName</code> — UNIQUE: <code>StatusName</code>.
+</li>
+<li><code>CK_pb_system_membership_statuses_DisplayOrder_Positive</code> — check constraint.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-anchor-visibility-permissions">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_anchor_visibility_permissions</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Anchor visibility and permission rules.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>AnchorVisibilityPermissionId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>SystemId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>GroupId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>PlaceId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>VisibilityMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>PermissionMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PermissionCode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>Yes</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>UpdatedAtUtc</code></td>
-<td>datetime2(7)</td>
-<td>Last update timestamp (nullable).</td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
 </tr>
-</tbody></table>
-<h2 id="notes">Notes</h2>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
 <ul>
-<li>This file is a format reference, not a migration script.
+<li><code>PK_pb_anchor_visibility_permissions</code> — PRIMARY KEY: <code>AnchorVisibilityPermissionId</code>.
 </li>
-<li>Use this with import/recovery docs and domain guardrails to avoid conflating source shape with authorization semantics.
+<li><code>FK_pb_anchor_visibility_permissions_pb_accounts</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_anchor_visibility_permissions_pb_groups</code> — <code>GroupId</code> → <code>pb_groups</code> (<code>GroupId</code>).
+</li>
+<li><code>FK_pb_anchor_visibility_permissions_pb_places</code> — <code>PlaceId</code> → <code>pb_places</code> (<code>PlaceId</code>).
+</li>
+<li><code>FK_pb_anchor_visibility_permissions_pb_systems</code> — <code>SystemId</code> → <code>pb_systems</code> (<code>SystemId</code>).
+</li>
+<li><code>FK_pb_anchor_visibility_permissions_pb_visibility_types</code> — <code>VisibilityTypeId</code> → <code>pb_visibility_types</code> (<code>VisibilityTypeId</code>).
+</li>
+<li><code>CK_pb_anchor_visibility_permissions_Permission</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_visibility_permissions_Target</code> — check constraint.
+</li>
+<li><code>CK_pb_anchor_visibility_permissions_Visibility</code> — check constraint.
 </li>
 </ul>
-  </article>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>UQ_pb_anchor_visibility_permissions_Account_Group</code> — unique.
+</li>
+<li><code>UQ_pb_anchor_visibility_permissions_Account_Place</code> — unique.
+</li>
+<li><code>UQ_pb_anchor_visibility_permissions_Account_System</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-member-visibility-permissions">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_member_visibility_permissions</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Member visibility and permission rules.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>MemberVisibilityPermissionId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>VisibilityMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>PermissionMode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PermissionCode</code></td>
+<td><code>nvarchar(16)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>AccountObjectPlacementId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>Yes</td>
+<td>FK</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_member_visibility_permissions</code> — PRIMARY KEY: <code>MemberVisibilityPermissionId</code>.
+</li>
+<li><code>FK_pb_member_visibility_permissions_pb_visibility_types</code> — <code>VisibilityTypeId</code> → <code>pb_visibility_types</code> (<code>VisibilityTypeId</code>).
+</li>
+<li><code>FK_pb_member_visibility_permissions_placement</code> — <code>AccountObjectPlacementId</code> → <code>pb_account_object_placements</code> (<code>AccountObjectPlacementId</code>).
+</li>
+<li><code>CK_pb_member_visibility_permissions_Permission</code> — check constraint.
+</li>
+<li><code>CK_pb_member_visibility_permissions_Target</code> — check constraint.
+</li>
+<li><code>CK_pb_member_visibility_permissions_Visibility</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>UQ_pb_member_visibility_permissions_Placement</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-visibility-types">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_visibility_types</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Visibility type lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>VisibilityTypeId</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>VisibilityCode</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DisplayName</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_visibility_types</code> — PRIMARY KEY: <code>VisibilityTypeId</code>.
+</li>
+<li><code>UQ_pb_visibility_types_VisibilityCode</code> — UNIQUE: <code>VisibilityCode</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-privacy-buckets">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_privacy_buckets</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Privacy bucket definitions.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>PrivacyBucketId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>SystemId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>BucketName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Icon</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>RankText</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_privacy_buckets</code> — PRIMARY KEY: <code>PrivacyBucketId</code>.
+</li>
+<li><code>FK_pb_privacy_buckets_pb_systems</code> — <code>SystemId</code> → <code>pb_systems</code> (<code>SystemId</code>).
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="fronting-notes-and-member-assets" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Fronting, notes and member assets</span></h2>
+
+<details class="schema-reference-record" id="pb-front-history">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_front_history</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Fronting records and anchor context.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>FrontHistoryId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>MemberId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>StartTimeMs</code></td>
+<td><code>bigint</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>EndTimeMs</code></td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsLive</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsCustom</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CustomStatus</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LastOperationTimeMs</code></td>
+<td><code>bigint</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AnchorObjectType</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AnchorObjectId</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_front_history</code> — PRIMARY KEY: <code>FrontHistoryId</code>.
+</li>
+<li><code>FK_pb_front_history_pb_accounts</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>FK_pb_front_history_pb_members</code> — <code>MemberId</code> → <code>pb_members</code> (<code>MemberId</code>).
+</li>
+<li><code>CK_pb_front_history_AnchorContext</code> — check constraint.
+</li>
+</ul>
+<p><strong>Additional indexes</strong></p>
+<ul>
+<li><code>UQ_pb_front_history_OneOpenInterval</code> — unique.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-notes">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_notes</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Note content and metadata.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>NoteId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>Title</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Body</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SupportsMarkdown</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>IsArchived</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_notes</code> — PRIMARY KEY: <code>NoteId</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-member-notes">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_member_notes</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Member-to-note associations.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>NoteId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>MemberId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_member_notes</code> — PRIMARY KEY: <code>MemberId</code>, <code>NoteId</code>.
+</li>
+<li><code>FK_pb_member_notes_pb_members</code> — <code>MemberId</code> → <code>pb_members</code> (<code>MemberId</code>).
+</li>
+<li><code>FK_pb_member_notes_pb_notes</code> — <code>NoteId</code> → <code>pb_notes</code> (<code>NoteId</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-member-avatars">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_member_avatars</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Member avatar assets.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>MemberId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; FK</td>
+</tr>
+<tr>
+<td><code>ContentType</code></td>
+<td><code>nvarchar(32)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Width</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Height</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ByteSize</code></td>
+<td><code>int</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImageBytes</code></td>
+<td><code>varbinary(max)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>UpdatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_member_avatars</code> — PRIMARY KEY: <code>MemberId</code>.
+</li>
+<li><code>FK_pb_member_avatars_pb_members</code> — <code>MemberId</code> → <code>pb_members</code> (<code>MemberId</code>).
+</li>
+<li><code>CK_pb_member_avatars_ByteSize</code> — check constraint.
+</li>
+<li><code>CK_pb_member_avatars_ContentType</code> — check constraint.
+</li>
+<li><code>CK_pb_member_avatars_Dimensions</code> — check constraint.
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="import-source-fidelity-and-provenance" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Import, source fidelity and provenance</span></h2>
+
+<details class="schema-reference-record" id="pb-source-systems">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_source_systems</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Source application lookup.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>SourceSystemCode</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>PK</td>
+</tr>
+<tr>
+<td><code>DisplayName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ApiBaseUrl</code></td>
+<td><code>nvarchar(2000)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_source_systems</code> — PRIMARY KEY: <code>SourceSystemCode</code>.
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-import-batches">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_import_batches</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Import batch metadata.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>ImportBatchId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>SourceSystemCode</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>ImportStartedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportCompletedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportToolName</code></td>
+<td><code>nvarchar(510)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportToolVersion</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceExportName</code></td>
+<td><code>nvarchar(1000)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceExportSha256</code></td>
+<td><code>varbinary(32)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Notes</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_import_batches</code> — PRIMARY KEY: <code>ImportBatchId</code>.
+</li>
+<li><code>FK_pb_import_batches_pb_source_systems</code> — <code>SourceSystemCode</code> → <code>pb_source_systems</code> (<code>SourceSystemCode</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-source-records">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_source_records</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Source record payloads and metadata.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>SourceRecordId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>ImportBatchId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>SourceSystemCode</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>SourceEntityTypeCode</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceId</code></td>
+<td><code>nvarchar(256)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceEndpoint</code></td>
+<td><code>nvarchar(2000)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>RawJson</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>RawJsonSha256</code></td>
+<td><code>varbinary(32)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_source_records</code> — PRIMARY KEY: <code>SourceRecordId</code>.
+</li>
+<li><code>FK_pb_source_records_pb_import_batches</code> — <code>ImportBatchId</code> → <code>pb_import_batches</code> (<code>ImportBatchId</code>).
+</li>
+<li><code>FK_pb_source_records_pb_source_systems</code> — <code>SourceSystemCode</code> → <code>pb_source_systems</code> (<code>SourceSystemCode</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-source-id-map">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_source_id_map</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Source identifier mappings.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>SourceIdMapId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>SourceSystemCode</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>SourceEntityTypeCode</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceId</code></td>
+<td><code>nvarchar(256)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PluralBridgeEntityTypeCode</code></td>
+<td><code>nvarchar(128)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PluralBridgeId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ImportBatchId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_source_id_map</code> — PRIMARY KEY: <code>SourceIdMapId</code>.
+</li>
+<li><code>UQ_pb_source_id_map_SourceIdentity</code> — UNIQUE: <code>SourceSystemCode</code>, <code>SourceEntityTypeCode</code>, <code>SourceId</code>.
+</li>
+<li><code>FK_pb_source_id_map_pb_import_batches</code> — <code>ImportBatchId</code> → <code>pb_import_batches</code> (<code>ImportBatchId</code>).
+</li>
+<li><code>FK_pb_source_id_map_pb_source_systems</code> — <code>SourceSystemCode</code> → <code>pb_source_systems</code> (<code>SourceSystemCode</code>).
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="pb-model-provenance">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>pb_model_provenance</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<p>Model source and mapping provenance.</p>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table sql-schema-columns"><thead><tr>
+<th scope="col">Column</th>
+<th scope="col">SQL type</th>
+<th scope="col">Nullable</th>
+<th scope="col">Key / default</th>
+</tr></thead><tbody>
+<tr>
+<td><code>ModelProvenanceId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>PK; Default: <code>(newsequentialid())</code></td>
+</tr>
+<tr>
+<td><code>Source</code></td>
+<td><code>nvarchar(64)</code></td>
+<td>No</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceGenerator</code></td>
+<td><code>nvarchar(256)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SourceIdsPreserved</code></td>
+<td><code>bit</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LossyMappingsJson</code></td>
+<td><code>nvarchar(max)</code></td>
+<td>Yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>CreatedAtUtc</code></td>
+<td><code>datetime2(3)</code></td>
+<td>No</td>
+<td>Default: <code>(sysutcdatetime())</code></td>
+</tr>
+<tr>
+<td><code>AccountId</code></td>
+<td><code>uniqueidentifier</code></td>
+<td>No</td>
+<td>FK</td>
+</tr>
+</tbody></table></div>
+<p><strong>Keys and constraints</strong></p>
+<ul>
+<li><code>PK_pb_model_provenance</code> — PRIMARY KEY: <code>ModelProvenanceId</code>.
+</li>
+<li><code>FK_pb_model_provenance_pb_accounts</code> — <code>AccountId</code> → <code>pb_accounts</code> (<code>AccountId</code>).
+</li>
+<li><code>CK_pb_model_provenance_LossyMappingsJson</code> — check constraint.
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="additional-database-objects" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Additional database objects</span></h2>
+<p>Names of additional objects defined by the SQL snapshot. The public REST endpoints are documented separately.</p>
+
+<details class="schema-reference-record" id="table-types">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Table types</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<ul>
+<li><code>pb_GraphEdgeRows</code>
+</li>
+<li><code>pb_WalkTopologyRows</code>
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="views">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Views</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<ul>
+<li><code>pb_relationship_definition_map</code>
+</li>
+<li><code>pb_relationship_directions</code>
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="functions">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Functions</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<ul>
+<li><code>pb_relationship_labels_for_account</code>
+</li>
+</ul>
+</div>
+</details>
+<details class="schema-reference-record" id="stored-procedures">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Stored procedures</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<ul>
+<li><code>pb_create_account_session</code>
+</li>
+<li><code>pb_create_anchor_with_destination</code>
+</li>
+<li><code>pb_create_member_with_destination</code>
+</li>
+<li><code>pb_delete_member</code>
+</li>
+<li><code>pb_end_account_session</code>
+</li>
+<li><code>pb_get_anchor_member_profiles_by_email</code>
+</li>
+<li><code>pb_read_account_login_events</code>
+</li>
+<li><code>pb_read_account_profile</code>
+</li>
+<li><code>pb_read_account_security</code>
+</li>
+<li><code>pb_read_anchor_for_edit</code>
+</li>
+<li><code>pb_read_custom_fields</code>
+</li>
+<li><code>pb_read_member_custom_fields</code>
+</li>
+<li><code>pb_read_relationship_dialog</code>
+</li>
+<li><code>pb_read_relationship_myself</code>
+</li>
+<li><code>pb_read_relationship_other</code>
+</li>
+<li><code>pb_read_session_counts</code>
+</li>
+<li><code>pb_relationship_ensure_definition</code>
+</li>
+<li><code>pb_relationship_validate_object</code>
+</li>
+<li><code>pb_relationship_validate_pair</code>
+</li>
+<li><code>pb_relationship_validate_policies</code>
+</li>
+<li><code>pb_save_account_profile</code>
+</li>
+<li><code>pb_save_anchor_edit</code>
+</li>
+<li><code>pb_save_member_custom_field</code>
+</li>
+<li><code>pb_save_relationship_myself</code>
+</li>
+<li><code>pb_save_relationship_other</code>
+</li>
+<li><code>pb_set_member_archive</code>
+</li>
+<li><code>pb_show_tree_relationship_rows_for_account</code>
+</li>
+<li><code>pb_show_tree_step1_roots_by_email</code>
+</li>
+<li><code>pb_show_tree_step2_hierarchy_by_email</code>
+</li>
+<li><code>pb_show_tree_step3_graph_by_email</code>
+</li>
+<li><code>pb_show_tree_step4_members_by_email</code>
+</li>
+<li><code>pb_show_tree_step4_render_layer</code>
+</li>
+<li><code>pb_show_tree_step5_final_graph_walk_and_node_labeler</code>
+</li>
+<li><code>pb_show_tree_step5_graph_expansion</code>
+</li>
+<li><code>pb_show_tree_step5_render_layer</code>
+</li>
+<li><code>pb_show_tree_step5_topology_seed_builder</code>
+</li>
+<li><code>pb_show_tree_step5_topology_walker</code>
+</li>
+<li><code>pb_show_tree_step6_ordering_by_email</code>
+</li>
+<li><code>pb_update_account_session_activity</code>
+</li>
+<li><code>pb_validate_account_session</code>
+</li>
+<li><code>pb_verify_tree_step5_root_mode_by_email</code>
+</li>
+</ul>
+</div>
+</details></section>
+<section class="section schema-reference-panel"><h2 id="provenance" class="schema-reference-heading"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5"/></svg><span>Provenance</span></h2>
+<p>Source: <code>PluralBridgeAlpha-123126.sql</code>, exported 12/31/2026 11:18:08 PM (timestamp recorded in the supplied script).</p>
+<p>The downloadable <code>script.sql</code> retains the supplied SQL bytes. SHA-256:</p>
+<p><code>be4ab996da09465089f9f357579bcf4841d40ada14a901529542fbe95d9340dd</code></p>
+<p>The relationship diagram is the supplied <code>PluralBridgeAlpha.webp</code> image. The generated graph uses declared SQL foreign keys; polymorphic object links may have no physical foreign-key edge.</p></section>
+<div class="actions schema-reference-return">
+  <a class="button" href="README.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Technical Documentation Overview</span></a>
+  <a class="button" href="/docs.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+</div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is an independent project by Needs of the Many.</p><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

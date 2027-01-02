@@ -1,431 +1,998 @@
-# PluralBridge Working DB Schema Format (Observed)
+# PluralBridge SQL Server Data Store
 
 ## Scope
 
-This documents the working SQL schema for:
-
-- `PluralBridgeChap2SafeSpine`
-
-Source snapshot came from the exported schema script you provided (`script.sql`).
-The 13 November 2026 catalog script is `PluralBridgeChap2SafeSpine-111326.sql`.
-Three later migrations, already executed and recorded under `scripts/sqlserver/Members/`, change that catalog:
-`001_create_pb_object_membership_roles.sql`, `002_nullable_system_id_members_groups_group_members.sql`, and `003_pb_member_write_audit_anchor_context.sql`.
-The notes below include those executed changes. The catalog file itself remains the pre-migration snapshot.
-`scripts/sqlserver/chap2_safe_spine/crosscut/create_pb_system_memberships.sql` is superseded and is kept as history. It still creates a `RoleId` column that the current membership table does not have.
-
-## Record Tree Key
-
-- 🟢 **Core table**: primary domain table.
-- 🟠 **Link/join table**: relationship/association table.
-- 🟡 **Constraint note**: table participates in an important policy/model caveat.
-
-## Schema Tree
-
-```text
-PluralBridgeChap2SafeSpine
-├─ Account + Auth
-│  ├─ 🟢 pb_accounts
-│  ├─ 🟢 pb_account_statuses
-│  ├─ 🟢 pb_account_credentials
-│  ├─ 🟢 pb_account_codes
-│  ├─ 🟢 pb_account_code_delivery_outbox
-│  └─ 🟢 pb_account_audit_events
-├─ System + Membership + Roles
-│  ├─ 🟢 pb_systems
-│  ├─ 🟢 pb_system_memberships
-│  ├─ 🟢 pb_system_membership_statuses
-│  ├─ 🟢 pb_roles
-│  ├─ 🟠 pb_system_membership_roles
-│  ├─ 🟠 pb_object_membership_roles
-│  └─ 🟡 pb_system_relationships (single-root index conflict with multi-root goal)
-├─ Member + Fronting + Privacy
-│  ├─ 🟢 pb_members
-│  ├─ 🟢 pb_front_history
-│  ├─ 🟢 pb_custom_fields
-│  ├─ 🟢 pb_privacy_buckets
-│  ├─ 🟢 pb_visibility_scopes
-│  └─ 🟠 pb_visibility_scope_members
-├─ Groups
-│  ├─ 🟢 pb_groups
-│  └─ 🟠 pb_group_members
-├─ Import + Source Fidelity
-│  ├─ 🟢 pb_source_systems
-│  ├─ 🟢 pb_import_batches
-│  ├─ 🟢 pb_source_records
-│  └─ 🟠 pb_source_id_map
-└─ Member Write Audit
-   └─ 🟢 pb_member_write_audit
-```
-
-## Table Types
-
-### [🟢] pb_account_audit_events
-
-| Field | Type | Description |
-|---|---|---|
-| `AccountAuditEventId` | uniqueidentifier | Audit event identifier (PK). |
-| `CreatedAtUtc` | datetime2(3) | Event timestamp. |
-| `EventName` | nvarchar(100) | Event name constrained by allowed values. |
-| `Outcome` | nvarchar(30) | Outcome code (`succeeded`, `rejected`, etc.). |
-| `ReasonCode` | nvarchar(80) | Reason code (`validation_failed`, etc.). |
-| `ActorAccountId` | uniqueidentifier | Acting account (nullable FK). |
-| `TargetAccountId` | uniqueidentifier | Target account (nullable FK). |
-| `SystemId` | uniqueidentifier | Related system (nullable). |
-| `MembershipId` | uniqueidentifier | Related membership (nullable). |
-| `CorrelationId` | nvarchar(100) | Correlation key for operation traceability. |
-| `Source` | nvarchar(30) | Source channel (`api`, `browser`, etc.). |
-| `SafeSubject` | nvarchar(100) | Safe subject label. |
-| `SafeDetailJson` | nvarchar(max) | Safe JSON detail payload (JSON constrained). |
-| `SchemaVersion` | int | Audit schema version (currently fixed to 1). |
-
-### [🟢] pb_account_code_delivery_outbox
-
-| Field | Type | Description |
-|---|---|---|
-| `OutboxId` | uniqueidentifier | Outbox row identifier (PK). |
-| `CreatedAtUtc` | datetime2(7) | Row creation timestamp. |
-| `AccountId` | uniqueidentifier | Account receiving code. |
-| `CodePurpose` | nvarchar(100) | Purpose (`registration_verification`, etc.). |
-| `DestinationType` | nvarchar(50) | Destination kind (email). |
-| `DestinationNormalized` | nvarchar(320) | Normalized destination value. |
-| `PlaintextCode` | nvarchar(50) | Test/development plaintext code. |
-| `CorrelationId` | nvarchar(100) | Correlation key. |
-| `ConsumedForTestAtUtc` | datetime2(7) | Marker for test consumption (nullable). |
-
-### [🟢] pb_account_codes
-
-| Field | Type | Description |
-|---|---|---|
-| `AccountCodeId` | uniqueidentifier | Account code identifier (PK). |
-| `AccountId` | uniqueidentifier | Account reference (nullable FK). |
-| `CodePurpose` | nvarchar(50) | Code purpose (constrained set). |
-| `DestinationType` | nvarchar(50) | Destination type (email). |
-| `DestinationNormalized` | nvarchar(320) | Normalized destination value. |
-| `CodeHash` | varbinary(256) | Hashed code value. |
-| `CodeHashAlgorithm` | nvarchar(50) | Hash algorithm. |
-| `CodeHashVersion` | int | Hash version. |
-| `ExpiresAtUtc` | datetime2(3) | Code expiration timestamp. |
-| `ConsumedAtUtc` | datetime2(3) | Consumption timestamp (nullable). |
-| `AttemptCount` | int | Attempt counter. |
-| `MaxAttempts` | int | Maximum allowed attempts. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `IssuedAtUtc` | datetime2(3) | Code issuance timestamp. |
-| `LastAttemptAtUtc` | datetime2(3) | Last attempt timestamp (nullable). |
-| `CorrelationId` | nvarchar(100) | Correlation key. |
-
-### [🟢] pb_account_credentials
-
-| Field | Type | Description |
-|---|---|---|
-| `AccountCredentialId` | uniqueidentifier | Credential row identifier (PK). |
-| `AccountId` | uniqueidentifier | Account FK (unique index: one credential row per account). |
-| `PasswordHash` | varbinary(256) | Password hash bytes. |
-| `PasswordHashAlgorithm` | nvarchar(50) | Hash algorithm name. |
-| `PasswordHashVersion` | int | Hash version. |
-| `PasswordChangedAtUtc` | datetime2(3) | Password change timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟢] pb_account_statuses
-
-| Field | Type | Description |
-|---|---|---|
-| `AccountStatusId` | int | Account status identifier (PK). |
-| `StatusName` | nvarchar(64) | Status name (unique). |
-| `StatusDesc` | nvarchar(500) | Status description. |
-| `DisplayOrder` | int | Display/order rank (positive). |
-| `IsActive` | bit | Whether status is active. |
-
-### [🟢] pb_accounts
-
-| Field | Type | Description |
-|---|---|---|
-| `AccountId` | uniqueidentifier | Account identifier (PK). |
-| `Email` | nvarchar(320) | Account email (unique, non-blank). |
-| `DisplayName` | nvarchar(255) | Account display name (nullable). |
-| `AccountStatusId` | int | Account status FK. |
-| `CreatedAtUtc` | datetime2(3) | Creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-| `Username` | nvarchar(100) | Username (nullable). |
-| `NormalizedUsername` | nvarchar(100) | Normalized username (nullable, unique filtered). |
-| `NormalizedEmail` | nvarchar(320) | Normalized email (nullable, unique filtered). |
-| `IsEmailVerified` | bit | Email verification state. |
-| `LastLoginAtUtc` | datetime2(3) | Last login timestamp (nullable). |
-
-### [🟢] pb_custom_fields
-
-| Field | Type | Description |
-|---|---|---|
-| `CustomFieldId` | uniqueidentifier | Custom field identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK. |
-| `FieldName` | nvarchar(510) | Field display name. |
-| `Description` | nvarchar(max) | Field description (nullable). |
-| `FieldTypeCode` | int | Field type code (nullable). |
-| `DisplayOrderText` | nvarchar(128) | Source/order text (nullable). |
-| `SupportsMarkdown` | bit | Markdown support flag (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟢] pb_front_history
-
-| Field | Type | Description |
-|---|---|---|
-| `FrontHistoryId` | uniqueidentifier | Front history row identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK. |
-| `MemberId` | uniqueidentifier | Member FK. |
-| `StartTimeMs` | bigint | Start timestamp (ms). |
-| `EndTimeMs` | bigint | End timestamp (ms, nullable). |
-| `IsLive` | bit | Live/active flag (nullable). |
-| `IsCustom` | bit | Custom front flag (nullable). |
-| `CustomStatus` | nvarchar(510) | Custom front status text (nullable). |
-| `LastOperationTimeMs` | bigint | Source operation timestamp (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟠] pb_group_members
-
-| Field | Type | Description |
-|---|---|---|
-| `GroupMemberId` | uniqueidentifier | Group-member link identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK (nullable). Existing foreign key and `UQ_pb_group_members_SystemId_GroupId_MemberId` remain. |
-| `GroupId` | uniqueidentifier | Group FK. |
-| `MemberId` | uniqueidentifier | Member FK. |
-| `SourceGroupId` | nvarchar(128) | Source group identifier (nullable). |
-| `SourceMemberId` | nvarchar(128) | Source member identifier (nullable). |
-| `CreatedAtUtc` | datetime2(3) | Link creation timestamp. |
-
-### [🟢] pb_groups
-
-| Field | Type | Description |
-|---|---|---|
-| `GroupId` | uniqueidentifier | Group identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK (nullable). Existing foreign key remains. |
-| `SourceGroupId` | nvarchar(128) | Source group identifier (nullable). |
-| `ParentGroupId` | uniqueidentifier | Parent group FK (nullable). |
-| `ParentSourceGroupId` | nvarchar(128) | Parent source group id (nullable). |
-| `GroupName` | nvarchar(200) | Group display name. |
-| `GroupColor` | nvarchar(32) | Group color (nullable). |
-| `GroupDesc` | nvarchar(max) | Group description (nullable). |
-| `GroupEmoji` | nvarchar(64) | Group emoji (nullable). |
-| `SupportsDescMarkdown` | bit | Markdown support flag. |
-| `SourceExists` | bit | Source-existence marker. |
-| `LastOperationTimeUnixMs` | bigint | Source operation timestamp (nullable). |
-| `LastOperationAtUtc` | datetime2(3) | Source operation timestamp UTC (nullable). |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp. |
-
-### [🟢] pb_import_batches
-
-| Field | Type | Description |
-|---|---|---|
-| `ImportBatchId` | uniqueidentifier | Import batch identifier (PK). |
-| `SourceSystemCode` | nvarchar(64) | Source system code FK. |
-| `ImportStartedAtUtc` | datetime2(3) | Import start timestamp. |
-| `ImportCompletedAtUtc` | datetime2(3) | Import completion timestamp (nullable). |
-| `ImportToolName` | nvarchar(510) | Import tool name (nullable). |
-| `ImportToolVersion` | nvarchar(128) | Import tool version (nullable). |
-| `SourceExportName` | nvarchar(1000) | Source export name (nullable). |
-| `SourceExportSha256` | varbinary(32) | Source export hash (nullable). |
-| `Notes` | nvarchar(max) | Import notes (nullable). |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-
-### [🟢] pb_member_write_audit
-
-| Field | Type | Description |
-|---|---|---|
-| `MemberWriteAuditId` | uniqueidentifier | Member write audit row id (PK). |
-| `SystemId` | uniqueidentifier | System FK (nullable). Existing `FK_pb_member_write_audit_systems` remains. |
-| `AccountId` | uniqueidentifier | Account FK. |
-| `SystemMembershipId` | uniqueidentifier | Membership FK (nullable). |
-| `MemberId` | uniqueidentifier | Member FK. |
-| `Operation` | nvarchar(32) | Operation (`member.add` or `member.edit`). |
-| `RequestTraceId` | nvarchar(100) | Request trace/correlation value (nullable). |
-| `AnchorObjectType` | nvarchar(64) | Selected anchor type (`system`, `group`, or `place`; nullable). |
-| `AnchorObjectId` | nvarchar(128) | Selected anchor id (nullable). |
-| `CreatedAtUtc` | datetime2(7) | Audit timestamp. |
-
-`CK_pb_member_write_audit_AnchorContext` requires the anchor type and id to be both absent or both present. When present, the type is `system`, `group`, or `place`, and the id is nonblank.
-`CK_pb_member_write_audit_RequiresContext` requires `SystemId` or both anchor columns. Both checks are enabled and trusted.
-
-### [🟢] pb_members
-
-| Field | Type | Description |
-|---|---|---|
-| `MemberId` | uniqueidentifier | Member identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK (nullable). Existing `FK_pb_members_pb_systems` remains. |
-| `DisplayName` | nvarchar(510) | Member display name. |
-| `Pronouns` | nvarchar(510) | Pronouns text (nullable). |
-| `Description` | nvarchar(max) | Description text (nullable). |
-| `Color` | nvarchar(64) | Color value (nullable). |
-| `IsArchived` | bit | Archived flag (nullable). |
-| `ArchivedReason` | nvarchar(max) | Archive reason text (nullable). |
-| `IsPrivate` | bit | Private visibility flag (nullable). |
-| `PreventTrusted` | bit | Prevent trusted visibility flag (nullable). |
-| `PreventsFrontNotifications` | bit | Front notification suppression flag (nullable). |
-| `ReceiveMessageBoardNotifications` | bit | Message board notification flag (nullable). |
-| `SupportsDescriptionMarkdown` | bit | Markdown support flag (nullable). |
-| `LastOperationTimeMs` | bigint | Source operation timestamp (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟢] pb_privacy_buckets
-
-| Field | Type | Description |
-|---|---|---|
-| `PrivacyBucketId` | uniqueidentifier | Privacy bucket identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK. |
-| `BucketName` | nvarchar(510) | Bucket display name. |
-| `Description` | nvarchar(max) | Bucket description (nullable). |
-| `Color` | nvarchar(64) | Bucket color (nullable). |
-| `Icon` | nvarchar(510) | Bucket icon (nullable). |
-| `RankText` | nvarchar(128) | Source rank/order text (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟢] pb_roles
-
-| Field | Type | Description |
-|---|---|---|
-| `RoleId` | int | Role identifier (PK). |
-| `RoleName` | nvarchar(64) | Role name (unique). |
-| `RoleDesc` | nvarchar(500) | Role description. |
-| `DisplayOrder` | int | Role display order (positive). |
-| `IsActive` | bit | Role active flag. |
-
-### [🟠] pb_source_id_map
-
-| Field | Type | Description |
-|---|---|---|
-| `SourceIdMapId` | uniqueidentifier | Mapping row identifier (PK). |
-| `SourceSystemCode` | nvarchar(64) | Source system code FK. |
-| `SourceEntityTypeCode` | nvarchar(128) | Source entity type code. |
-| `SourceId` | nvarchar(256) | Source entity id. |
-| `PluralBridgeEntityTypeCode` | nvarchar(128) | PB entity type code. |
-| `PluralBridgeId` | uniqueidentifier | PB entity id. |
-| `ImportBatchId` | uniqueidentifier | Import batch FK. |
-| `CreatedAtUtc` | datetime2(3) | Mapping creation timestamp. |
-
-### [🟢] pb_source_records
-
-| Field | Type | Description |
-|---|---|---|
-| `SourceRecordId` | uniqueidentifier | Source record identifier (PK). |
-| `ImportBatchId` | uniqueidentifier | Import batch FK. |
-| `SourceSystemCode` | nvarchar(64) | Source system code FK. |
-| `SourceEntityTypeCode` | nvarchar(128) | Source entity type code. |
-| `SourceId` | nvarchar(256) | Source record id (nullable). |
-| `SourceEndpoint` | nvarchar(2000) | Source endpoint/route (nullable). |
-| `RawJson` | nvarchar(max) | Raw source JSON payload (nullable). |
-| `RawJsonSha256` | varbinary(32) | Raw JSON hash (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-
-### [🟢] pb_source_systems
-
-| Field | Type | Description |
-|---|---|---|
-| `SourceSystemCode` | nvarchar(64) | Source system code (PK). |
-| `DisplayName` | nvarchar(510) | Source system display name. |
-| `Description` | nvarchar(max) | Source description (nullable). |
-| `ApiBaseUrl` | nvarchar(2000) | Source API base URL (nullable). |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-
-### [🟠] pb_object_membership_roles
-
-| Field | Type | Description |
-|---|---|---|
-| `ObjectMembershipId` | uniqueidentifier | Object membership FK (composite PK part). |
-| `RoleId` | int | Role FK (composite PK part). Reuses `pb_roles`, including `Owner`. |
-| `CreatedAtUtc` | datetime2(3) | Assignment timestamp. Default `sysutcdatetime()`. |
-
-`IX_pb_object_membership_roles_RoleId` indexes `RoleId`. Foreign keys reference `pb_object_memberships` and `pb_roles`. The executed copy placed the 21 existing system Owner assignments onto the matching object memberships.
-
-### [🟠] pb_system_membership_roles
-
-| Field | Type | Description |
-|---|---|---|
-| `SystemMembershipId` | uniqueidentifier | Membership FK (composite PK part). |
-| `RoleId` | int | Role FK (composite PK part). |
-| `CreatedAtUtc` | datetime2(3) | Assignment timestamp. |
-
-### [🟢] pb_system_membership_statuses
-
-| Field | Type | Description |
-|---|---|---|
-| `MembershipStatusId` | int | Membership status identifier (PK). |
-| `StatusName` | nvarchar(64) | Status name (unique). |
-| `StatusDesc` | nvarchar(500) | Status description. |
-| `DisplayOrder` | int | Display/order rank (positive). |
-| `IsActive` | bit | Status active flag. |
-
-### [🟢] pb_system_memberships
-
-| Field | Type | Description |
-|---|---|---|
-| `SystemMembershipId` | uniqueidentifier | Membership identifier (PK). |
-| `AccountId` | uniqueidentifier | Account FK. |
-| `SystemId` | uniqueidentifier | System FK. |
-| `MembershipStatusId` | int | Membership status FK. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟡] pb_system_relationships
-
-| Field | Type | Description |
-|---|---|---|
-| `SystemRelationshipId` | uniqueidentifier | Relationship row identifier (PK). |
-| `SystemId` | uniqueidentifier | Child/subject system FK (unique per system). |
-| `ParentSystemId` | uniqueidentifier | Parent system FK (nullable). |
-| `RelationshipRank` | int | Relationship ordering rank (>=1). |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp. |
-
-Constraint note:
-
-- Filtered unique index `UX_pb_system_relationships_SingleRoot` on `ParentSystemId IS NULL` enforces only one root row at a time, conflicting with planned multi-root support.
-
-### [🟢] pb_systems
-
-| Field | Type | Description |
-|---|---|---|
-| `SystemId` | uniqueidentifier | System identifier (PK). |
-| `SystemName` | nvarchar(510) | System name (nullable). |
-| `Description` | nvarchar(max) | System description (nullable). |
-| `Color` | nvarchar(64) | System color (nullable). |
-| `AvatarUrl` | nvarchar(2000) | System avatar URL (nullable). |
-| `AvatarUuid` | nvarchar(128) | System avatar reference (nullable). |
-| `SourceCreatedAtMs` | bigint | Source creation timestamp (nullable). |
-| `LastOperationTimeMs` | bigint | Source operation timestamp (nullable). |
-| `ImportedAtUtc` | datetime2(3) | Import timestamp. |
-| `CreatedAtUtc` | datetime2(3) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(3) | Last update timestamp (nullable). |
-
-### [🟠] pb_visibility_scope_members
-
-| Field | Type | Description |
-|---|---|---|
-| `VisibilityScopeMemberId` | uniqueidentifier | Scope-member link identifier (PK). |
-| `VisibilityScopeId` | uniqueidentifier | Visibility scope FK. |
-| `MemberId` | uniqueidentifier | Member FK. |
-| `CreatedAtUtc` | datetime2(7) | Link creation timestamp. |
-
-### [🟢] pb_visibility_scopes
-
-| Field | Type | Description |
-|---|---|---|
-| `VisibilityScopeId` | uniqueidentifier | Visibility scope identifier (PK). |
-| `SystemId` | uniqueidentifier | Owning system FK. |
-| `ScopeName` | nvarchar(100) | Scope name (unique per system). |
-| `ScopeDesc` | nvarchar(500) | Scope description (nullable). |
-| `IsSystemDefault` | bit | System default scope flag. |
-| `IsActive` | bit | Scope active flag. |
-| `CreatedAtUtc` | datetime2(7) | Row creation timestamp. |
-| `UpdatedAtUtc` | datetime2(7) | Last update timestamp (nullable). |
-
-## Notes
-
-- This file is a format reference, not a migration script.
-- Use this with import/recovery docs and domain guardrails to avoid conflating source shape with authorization semantics.
+Alpha schema snapshot: **December 31, 2026** (`PluralBridgeAlpha`).
+
+This catalog documents the physical SQL Server implementation from the supplied schema script. The table groups are editorial classifications. Object references without a declared foreign key are represented by their actual columns.
+
+- 36 physical tables; 318 columns; 43 declared foreign keys.
+- 2 views; 1 function; 2 table types; 41 stored procedures.
+- 51 check constraints; 35 separately created indexes, in addition to primary and unique constraints.
+
+[Download SQL schema snapshot](script.sql)
+
+[View data store relationship diagram](diagram-viewer.html?v=4)
+
+[Download supplied diagram](PluralBridgeAlpha.webp)
+
+This snapshot describes SQL Server storage. The public API contract and relationship engine are documented separately. Actual SQL constraint predicates, index options and stored procedure implementations are available in the downloadable source script.
+
+## Accounts, authentication and security
+
+### pb_accounts
+
+Account identity and verification state.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `Email` | `nvarchar(320)` | No | — |
+| `DisplayName` | `nvarchar(255)` | Yes | — |
+| `AccountStatusId` | `int` | No | FK |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `Username` | `nvarchar(100)` | Yes | — |
+| `NormalizedUsername` | `nvarchar(100)` | Yes | — |
+| `NormalizedEmail` | `nvarchar(320)` | Yes | — |
+| `IsEmailVerified` | `bit` | No | Default: `((0))` |
+| `LastLoginAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_accounts` — PRIMARY KEY: `AccountId`.
+- `UQ_pb_accounts_Email` — UNIQUE: `Email`.
+- `FK_pb_accounts_pb_account_statuses` — `AccountStatusId` → `pb_account_statuses` (`AccountStatusId`).
+- `CK_pb_accounts_Email_NotBlank` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_accounts_AccountStatusId`.
+- `UX_pb_accounts_NormalizedEmail` — unique.
+- `UX_pb_accounts_NormalizedUsername` — unique.
+
+### pb_account_statuses
+
+Account status lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountStatusId` | `int` | No | PK |
+| `StatusName` | `nvarchar(64)` | No | — |
+| `StatusDesc` | `nvarchar(500)` | No | — |
+| `DisplayOrder` | `int` | No | — |
+| `IsActive` | `bit` | No | Default: `((1))` |
+
+**Keys and constraints**
+
+- `PK_pb_account_statuses` — PRIMARY KEY: `AccountStatusId`.
+- `UQ_pb_account_statuses_StatusName` — UNIQUE: `StatusName`.
+- `CK_pb_account_statuses_DisplayOrder_Positive` — check constraint.
+
+### pb_account_credentials
+
+Account credential hashes and algorithm metadata.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountCredentialId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `PasswordHash` | `varbinary(256)` | No | — |
+| `PasswordHashAlgorithm` | `nvarchar(50)` | No | — |
+| `PasswordHashVersion` | `int` | No | Default: `((1))` |
+| `PasswordChangedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_credentials` — PRIMARY KEY: `AccountCredentialId`.
+- `FK_pb_account_credentials_pb_accounts` — `AccountId` → `pb_accounts` (`AccountId`).
+
+**Additional indexes**
+
+- `UX_pb_account_credentials_AccountId` — unique.
+
+### pb_account_codes
+
+Verification code lifecycle.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountCodeId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | Yes | FK |
+| `CodePurpose` | `nvarchar(50)` | No | — |
+| `DestinationType` | `nvarchar(50)` | No | — |
+| `DestinationNormalized` | `nvarchar(320)` | No | — |
+| `CodeHash` | `varbinary(256)` | No | — |
+| `CodeHashAlgorithm` | `nvarchar(50)` | No | — |
+| `CodeHashVersion` | `int` | No | Default: `((1))` |
+| `ExpiresAtUtc` | `datetime2(3)` | No | — |
+| `ConsumedAtUtc` | `datetime2(3)` | Yes | — |
+| `AttemptCount` | `int` | No | Default: `((0))` |
+| `MaxAttempts` | `int` | No | Default: `((5))` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `IssuedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `LastAttemptAtUtc` | `datetime2(3)` | Yes | — |
+| `CorrelationId` | `nvarchar(100)` | No | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_codes` — PRIMARY KEY: `AccountCodeId`.
+- `FK_pb_account_codes_pb_accounts` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_account_codes_AttemptCount` — check constraint.
+- `CK_pb_account_codes_AttemptCountMaxAttempts` — check constraint.
+- `CK_pb_account_codes_CodePurpose` — check constraint.
+- `CK_pb_account_codes_DestinationType` — check constraint.
+- `CK_pb_account_codes_MaxAttempts` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_account_codes_AccountId_CodePurpose`.
+- `IX_pb_account_codes_CorrelationId`.
+- `IX_pb_account_codes_DestinationNormalized_CodePurpose`.
+
+### pb_account_code_delivery_outbox
+
+Code delivery outbox.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `OutboxId` | `uniqueidentifier` | No | PK |
+| `CreatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+| `AccountId` | `uniqueidentifier` | No | — |
+| `CodePurpose` | `nvarchar(100)` | No | — |
+| `DestinationType` | `nvarchar(50)` | No | — |
+| `DestinationNormalized` | `nvarchar(320)` | No | — |
+| `PlaintextCode` | `nvarchar(50)` | No | — |
+| `CorrelationId` | `nvarchar(100)` | No | — |
+| `ConsumedForTestAtUtc` | `datetime2(7)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_code_delivery_outbox` — PRIMARY KEY: `OutboxId`.
+
+**Additional indexes**
+
+- `IX_pb_account_code_delivery_outbox_AccountId`.
+- `IX_pb_account_code_delivery_outbox_Destination`.
+
+### pb_account_sessions
+
+Account sessions and activity.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `SessionId` | `uniqueidentifier` | No | PK |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `Device` | `nvarchar(128)` | Yes | — |
+| `Browser` | `nvarchar(128)` | Yes | — |
+| `IpAddress` | `varchar(45)` | Yes | — |
+| `CountryCode` | `char(2)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(7)` | No | — |
+| `LastActivityAtUtc` | `datetime2(7)` | No | — |
+| `ExpiresAtUtc` | `datetime2(7)` | No | — |
+| `EndedAtUtc` | `datetime2(7)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_sessions` — PRIMARY KEY: `SessionId`.
+- `FK_pb_account_sessions_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+
+### pb_account_audit_events
+
+Account and object audit events.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountAuditEventId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `CreatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+| `EventName` | `nvarchar(100)` | No | — |
+| `Outcome` | `nvarchar(30)` | No | — |
+| `ReasonCode` | `nvarchar(80)` | No | — |
+| `ActorAccountId` | `uniqueidentifier` | Yes | FK |
+| `TargetAccountId` | `uniqueidentifier` | Yes | FK |
+| `CorrelationId` | `nvarchar(100)` | No | — |
+| `Source` | `nvarchar(30)` | No | — |
+| `SafeSubject` | `nvarchar(100)` | Yes | — |
+| `SafeDetailJson` | `nvarchar(max)` | Yes | — |
+| `SchemaVersion` | `int` | No | Default: `((1))` |
+| `SessionId` | `uniqueidentifier` | Yes | — |
+| `ObjectType` | `nvarchar(64)` | Yes | — |
+| `ObjectId` | `nvarchar(128)` | Yes | — |
+| `AnchorObjectType` | `nvarchar(64)` | Yes | — |
+| `AnchorObjectId` | `nvarchar(128)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_audit_events` — PRIMARY KEY: `AccountAuditEventId`.
+- `FK_pb_account_audit_events_ActorAccount` — `ActorAccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_account_audit_events_TargetAccount` — `TargetAccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_account_audit_events_EventName` — check constraint.
+- `CK_pb_account_audit_events_Outcome` — check constraint.
+- `CK_pb_account_audit_events_ReasonCode` — check constraint.
+- `CK_pb_account_audit_events_SafeDetailJson` — check constraint.
+- `CK_pb_account_audit_events_SchemaVersion` — check constraint.
+- `CK_pb_account_audit_events_Source` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_account_audit_events_ActorAccountId_CreatedAtUtc`.
+- `IX_pb_account_audit_events_CorrelationId`.
+- `IX_pb_account_audit_events_CreatedAtUtc`.
+- `IX_pb_account_audit_events_EventName_CreatedAtUtc`.
+- `IX_pb_account_audit_events_TargetAccountId_CreatedAtUtc`.
+
+### pb_account_settings
+
+Account preferences and settings.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountId` | `uniqueidentifier` | No | PK; FK |
+| `Pronouns` | `nvarchar(510)` | Yes | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(7)` | Yes | — |
+| `LanguageCode` | `nvarchar(35)` | No | Default: `(N'en')` |
+| `Appearance` | `nvarchar(10)` | No | Default: `(N'system')` |
+| `TimeZoneId` | `nvarchar(128)` | No | Default: `(N'UTC')` |
+| `ShowArchivedMembers` | `bit` | No | Default: `((0))` |
+
+**Keys and constraints**
+
+- `PK_pb_account_settings` — PRIMARY KEY: `AccountId`.
+- `FK_pb_account_settings_Account` — `AccountId` → `pb_accounts` (`AccountId`).
+
+### pb_account_avatars
+
+Account avatar assets.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountId` | `uniqueidentifier` | No | PK; FK |
+| `ContentType` | `nvarchar(32)` | No | — |
+| `Width` | `int` | No | — |
+| `Height` | `int` | No | — |
+| `ByteSize` | `int` | No | — |
+| `ImageBytes` | `varbinary(max)` | No | — |
+| `CreatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_account_avatars` — PRIMARY KEY: `AccountId`.
+- `FK_pb_account_avatars_Account` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_account_avatars_ByteSize` — check constraint.
+- `CK_pb_account_avatars_ContentType` — check constraint.
+- `CK_pb_account_avatars_Dimensions` — check constraint.
+
+## Plural map anchors and placement
+
+### pb_systems
+
+System anchors.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `SystemId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `SystemName` | `nvarchar(510)` | Yes | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `Color` | `nvarchar(9)` | Yes | — |
+| `AvatarUrl` | `nvarchar(2000)` | Yes | — |
+| `AvatarUuid` | `nvarchar(128)` | Yes | — |
+| `SourceCreatedAtMs` | `bigint` | Yes | — |
+| `LastOperationTimeMs` | `bigint` | Yes | — |
+| `ImportedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `SystemStatus` | `nvarchar(64)` | Yes | — |
+| `IsArchived` | `bit` | Yes | — |
+| `ArchivedAtUtc` | `datetime2(3)` | Yes | — |
+| `ArchivedReason` | `nvarchar(max)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_systems` — PRIMARY KEY: `SystemId`.
+
+### pb_groups
+
+Group anchors and source hierarchy metadata.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `GroupId` | `uniqueidentifier` | No | PK |
+| `SourceGroupId` | `nvarchar(128)` | Yes | — |
+| `ParentGroupId` | `uniqueidentifier` | Yes | FK |
+| `ParentSourceGroupId` | `nvarchar(128)` | Yes | — |
+| `GroupName` | `nvarchar(200)` | No | — |
+| `Color` | `nvarchar(9)` | Yes | — |
+| `GroupDesc` | `nvarchar(max)` | Yes | — |
+| `GroupEmoji` | `nvarchar(64)` | Yes | — |
+| `SupportsDescMarkdown` | `bit` | No | Default: `((0))` |
+| `SourceExists` | `bit` | No | Default: `((1))` |
+| `LastOperationTimeUnixMs` | `bigint` | Yes | — |
+| `LastOperationAtUtc` | `datetime2(3)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_groups` — PRIMARY KEY: `GroupId`.
+- `FK_pb_groups_pb_groups_ParentGroupId` — `ParentGroupId` → `pb_groups` (`GroupId`).
+
+### pb_places
+
+Place anchors.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `PlaceId` | `uniqueidentifier` | No | PK |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `PlaceName` | `nvarchar(510)` | No | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(7)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(7)` | Yes | — |
+| `Color` | `nvarchar(9)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_places` — PRIMARY KEY: `PlaceId`.
+- `FK_pb_places_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_places_PlaceName_NotBlank` — check constraint.
+
+**Additional indexes**
+
+- `UX_pb_places_AccountId_PlaceName` — unique.
+
+### pb_members
+
+Member anchors and profile attributes.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `MemberId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `DisplayName` | `nvarchar(510)` | No | — |
+| `Pronouns` | `nvarchar(510)` | Yes | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `Color` | `nvarchar(64)` | Yes | — |
+| `IsArchived` | `bit` | Yes | — |
+| `ArchivedReason` | `nvarchar(max)` | Yes | — |
+| `IsPrivate` | `bit` | Yes | — |
+| `PreventTrusted` | `bit` | Yes | — |
+| `PreventsFrontNotifications` | `bit` | Yes | — |
+| `ReceiveMessageBoardNotifications` | `bit` | Yes | — |
+| `SupportsDescriptionMarkdown` | `bit` | Yes | — |
+| `LastOperationTimeMs` | `bigint` | Yes | — |
+| `ImportedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `VisibilityTypeId` | `int` | Yes | FK |
+
+**Keys and constraints**
+
+- `PK_pb_members` — PRIMARY KEY: `MemberId`.
+- `FK_pb_members_VisibilityTypeId` — `VisibilityTypeId` → `pb_visibility_types` (`VisibilityTypeId`).
+
+### pb_account_object_links
+
+Account-to-object links.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountObjectLinkId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `ObjectType` | `nvarchar(64)` | No | — |
+| `ObjectId` | `nvarchar(128)` | No | — |
+| `LinkRole` | `nvarchar(128)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_object_links` — PRIMARY KEY: `AccountObjectLinkId`.
+- `FK_pb_account_object_links_pb_accounts_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_account_object_links_ObjectType` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_account_object_links_AccountId`.
+- `IX_pb_account_object_links_ObjectType_ObjectId`.
+- `UQ_pb_account_object_links_Account_Object_Role` — unique.
+
+### pb_account_object_placements
+
+Account-scoped parent and child object placements.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountObjectPlacementId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `ParentObjectType` | `nvarchar(64)` | No | — |
+| `ParentObjectId` | `nvarchar(128)` | No | — |
+| `ChildObjectType` | `nvarchar(64)` | No | — |
+| `ChildObjectId` | `nvarchar(128)` | No | — |
+| `PlacementRole` | `nvarchar(128)` | Yes | — |
+| `PlacementRank` | `int` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_account_object_placements` — PRIMARY KEY: `AccountObjectPlacementId`.
+- `FK_pb_account_object_placements_pb_accounts_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_account_object_placements_ChildObjectType` — check constraint.
+- `CK_pb_account_object_placements_NoSelfLoop` — check constraint.
+- `CK_pb_account_object_placements_ParentObjectType` — check constraint.
+- `CK_pb_account_object_placements_PlacementRank` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_account_object_placements_Account_Child`.
+- `IX_pb_account_object_placements_Account_Parent`.
+- `UQ_pb_account_object_placements_Account_Parent_Child` — unique.
+
+## Relationships, metadata and custom fields
+
+### pb_anchor_relationships
+
+Relationships between anchors and their associated policies.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AnchorRelationshipId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `SourceObjectType` | `nvarchar(64)` | No | — |
+| `SourceObjectId` | `uniqueidentifier` | No | — |
+| `TargetObjectType` | `nvarchar(64)` | Yes | — |
+| `TargetObjectId` | `uniqueidentifier` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `CustomFieldId` | `uniqueidentifier` | No | FK |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `RelationshipTypeCode` | `nvarchar(16)` | No | — |
+| `VisibilityMode` | `nvarchar(16)` | No | Default: `(N'inherit')` |
+| `VisibilityTypeId` | `int` | Yes | FK; Default: `(NULL)` |
+| `PermissionMode` | `nvarchar(16)` | No | Default: `(N'inherit')` |
+| `PermissionCode` | `nvarchar(16)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_anchor_relationships` — PRIMARY KEY: `AnchorRelationshipId`.
+- `FK_pb_anchor_relationships_Account` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_anchor_relationships_CustomField` — `CustomFieldId` → `pb_custom_fields` (`CustomFieldId`).
+- `FK_pb_anchor_relationships_VisibilityType` — `VisibilityTypeId` → `pb_visibility_types` (`VisibilityTypeId`).
+- `CK_pb_anchor_relationships_Category` — check constraint.
+- `CK_pb_anchor_relationships_FriendMembersOnly` — check constraint.
+- `CK_pb_anchor_relationships_MemberArchiveBit` — check constraint.
+- `CK_pb_anchor_relationships_NoSelfReference` — check constraint.
+- `CK_pb_anchor_relationships_Permission` — check constraint.
+- `CK_pb_anchor_relationships_ScopeAndType` — check constraint.
+- `CK_pb_anchor_relationships_SourceType` — check constraint.
+- `CK_pb_anchor_relationships_TargetType` — check constraint.
+- `CK_pb_anchor_relationships_Visibility` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_anchor_relationships_Source`.
+- `IX_pb_anchor_relationships_Target`.
+- `UX_pb_anchor_relationships_MyselfType` — unique.
+- `UX_pb_anchor_relationships_OtherPair` — unique.
+
+### pb_myself_relationship_policies
+
+Relationship policies for an account and object.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AccountId` | `uniqueidentifier` | No | PK; FK |
+| `ObjectType` | `nvarchar(64)` | No | PK |
+| `ObjectId` | `uniqueidentifier` | No | PK |
+| `VisibilityMode` | `nvarchar(32)` | No | — |
+| `VisibilityTypeId` | `int` | Yes | FK |
+| `PermissionMode` | `nvarchar(32)` | No | — |
+| `PermissionCode` | `nvarchar(16)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_myself_relationship_policies` — PRIMARY KEY: `AccountId`, `ObjectType`, `ObjectId`.
+- `FK_pb_myself_relationship_policies_Account` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_myself_relationship_policies_Visibility` — `VisibilityTypeId` → `pb_visibility_types` (`VisibilityTypeId`).
+- `CK_pb_myself_relationship_policies_Object` — check constraint.
+- `CK_pb_myself_relationship_policies_Permission` — check constraint.
+- `CK_pb_myself_relationship_policies_Visibility` — check constraint.
+
+### pb_custom_fields
+
+Custom field definitions and ownership.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `CustomFieldId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `FieldName` | `nvarchar(510)` | No | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `AccountId` | `uniqueidentifier` | Yes | FK |
+| `CustomFieldTypeCode` | `tinyint` | Yes | FK |
+| `Rank` | `int` | Yes | — |
+| `ObjectId` | `uniqueidentifier` | Yes | — |
+| `ObjectType` | `nvarchar(64)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_custom_fields` — PRIMARY KEY: `CustomFieldId`.
+- `FK_pb_custom_fields_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_custom_fields_CustomFieldTypeCode` — `CustomFieldTypeCode` → `pb_field_type_codes` (`FieldTypeCode`).
+- `CK_pb_custom_fields_AccountOwnership` — check constraint.
+- `CK_pb_custom_fields_ObjectScope` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_custom_fields_AccountId`.
+- `UX_pb_custom_fields_DefinitionScope` — unique.
+
+### pb_field_type_codes
+
+Custom field type lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `FieldTypeCode` | `tinyint` | No | PK |
+| `FieldTypeName` | `nvarchar(64)` | No | — |
+
+**Keys and constraints**
+
+- `PK_pb_field_type_codes` — PRIMARY KEY: `FieldTypeCode`.
+
+## Membership, roles and visibility
+
+### pb_object_memberships
+
+Account membership of typed objects.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `ObjectMembershipId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `ObjectType` | `nvarchar(64)` | No | — |
+| `ObjectId` | `nvarchar(128)` | No | — |
+| `MembershipStatusId` | `int` | No | FK |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_object_memberships` — PRIMARY KEY: `ObjectMembershipId`.
+- `UQ_pb_object_memberships_Account_Object` — UNIQUE: `AccountId`, `ObjectType`, `ObjectId`.
+- `FK_pb_object_memberships_pb_accounts_AccountId` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_object_memberships_pb_system_membership_statuses_MembershipStatusId` — `MembershipStatusId` → `pb_system_membership_statuses` (`MembershipStatusId`).
+- `CK_pb_object_memberships_ObjectId_NotBlank` — check constraint.
+- `CK_pb_object_memberships_ObjectType_NotBlank` — check constraint.
+
+**Additional indexes**
+
+- `IX_pb_object_memberships_AccountId`.
+- `IX_pb_object_memberships_Object`.
+
+### pb_object_membership_roles
+
+Roles assigned to object memberships.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `ObjectMembershipId` | `uniqueidentifier` | No | PK; FK |
+| `RoleId` | `int` | No | PK; FK |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_object_membership_roles` — PRIMARY KEY: `ObjectMembershipId`, `RoleId`.
+- `FK_pb_object_membership_roles_pb_object_memberships` — `ObjectMembershipId` → `pb_object_memberships` (`ObjectMembershipId`).
+- `FK_pb_object_membership_roles_pb_roles` — `RoleId` → `pb_roles` (`RoleId`).
+
+**Additional indexes**
+
+- `IX_pb_object_membership_roles_RoleId`.
+
+### pb_roles
+
+Role lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `RoleId` | `int` | No | PK |
+| `RoleName` | `nvarchar(64)` | No | — |
+| `RoleDesc` | `nvarchar(500)` | No | — |
+| `DisplayOrder` | `int` | No | — |
+| `IsActive` | `bit` | No | Default: `((1))` |
+
+**Keys and constraints**
+
+- `PK_pb_roles` — PRIMARY KEY: `RoleId`.
+- `UQ_pb_roles_RoleName` — UNIQUE: `RoleName`.
+- `CK_pb_roles_DisplayOrder_Positive` — check constraint.
+
+### pb_system_membership_statuses
+
+Membership status lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `MembershipStatusId` | `int` | No | PK |
+| `StatusName` | `nvarchar(64)` | No | — |
+| `StatusDesc` | `nvarchar(500)` | No | — |
+| `DisplayOrder` | `int` | No | — |
+| `IsActive` | `bit` | No | Default: `((1))` |
+
+**Keys and constraints**
+
+- `PK_pb_system_membership_statuses` — PRIMARY KEY: `MembershipStatusId`.
+- `UQ_pb_system_membership_statuses_StatusName` — UNIQUE: `StatusName`.
+- `CK_pb_system_membership_statuses_DisplayOrder_Positive` — check constraint.
+
+### pb_anchor_visibility_permissions
+
+Anchor visibility and permission rules.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `AnchorVisibilityPermissionId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+| `SystemId` | `uniqueidentifier` | Yes | FK |
+| `GroupId` | `uniqueidentifier` | Yes | FK |
+| `PlaceId` | `uniqueidentifier` | Yes | FK |
+| `VisibilityMode` | `nvarchar(16)` | No | — |
+| `VisibilityTypeId` | `int` | Yes | FK |
+| `PermissionMode` | `nvarchar(16)` | No | — |
+| `PermissionCode` | `nvarchar(16)` | Yes | — |
+| `UpdatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_anchor_visibility_permissions` — PRIMARY KEY: `AnchorVisibilityPermissionId`.
+- `FK_pb_anchor_visibility_permissions_pb_accounts` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_anchor_visibility_permissions_pb_groups` — `GroupId` → `pb_groups` (`GroupId`).
+- `FK_pb_anchor_visibility_permissions_pb_places` — `PlaceId` → `pb_places` (`PlaceId`).
+- `FK_pb_anchor_visibility_permissions_pb_systems` — `SystemId` → `pb_systems` (`SystemId`).
+- `FK_pb_anchor_visibility_permissions_pb_visibility_types` — `VisibilityTypeId` → `pb_visibility_types` (`VisibilityTypeId`).
+- `CK_pb_anchor_visibility_permissions_Permission` — check constraint.
+- `CK_pb_anchor_visibility_permissions_Target` — check constraint.
+- `CK_pb_anchor_visibility_permissions_Visibility` — check constraint.
+
+**Additional indexes**
+
+- `UQ_pb_anchor_visibility_permissions_Account_Group` — unique.
+- `UQ_pb_anchor_visibility_permissions_Account_Place` — unique.
+- `UQ_pb_anchor_visibility_permissions_Account_System` — unique.
+
+### pb_member_visibility_permissions
+
+Member visibility and permission rules.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `MemberVisibilityPermissionId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `VisibilityMode` | `nvarchar(16)` | No | — |
+| `VisibilityTypeId` | `int` | Yes | FK |
+| `PermissionMode` | `nvarchar(16)` | No | — |
+| `PermissionCode` | `nvarchar(16)` | Yes | — |
+| `UpdatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `AccountObjectPlacementId` | `uniqueidentifier` | Yes | FK |
+
+**Keys and constraints**
+
+- `PK_pb_member_visibility_permissions` — PRIMARY KEY: `MemberVisibilityPermissionId`.
+- `FK_pb_member_visibility_permissions_pb_visibility_types` — `VisibilityTypeId` → `pb_visibility_types` (`VisibilityTypeId`).
+- `FK_pb_member_visibility_permissions_placement` — `AccountObjectPlacementId` → `pb_account_object_placements` (`AccountObjectPlacementId`).
+- `CK_pb_member_visibility_permissions_Permission` — check constraint.
+- `CK_pb_member_visibility_permissions_Target` — check constraint.
+- `CK_pb_member_visibility_permissions_Visibility` — check constraint.
+
+**Additional indexes**
+
+- `UQ_pb_member_visibility_permissions_Placement` — unique.
+
+### pb_visibility_types
+
+Visibility type lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `VisibilityTypeId` | `int` | No | PK |
+| `VisibilityCode` | `nvarchar(64)` | No | — |
+| `DisplayName` | `nvarchar(128)` | No | — |
+| `Description` | `nvarchar(510)` | No | — |
+
+**Keys and constraints**
+
+- `PK_pb_visibility_types` — PRIMARY KEY: `VisibilityTypeId`.
+- `UQ_pb_visibility_types_VisibilityCode` — UNIQUE: `VisibilityCode`.
+
+### pb_privacy_buckets
+
+Privacy bucket definitions.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `PrivacyBucketId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `SystemId` | `uniqueidentifier` | No | FK |
+| `BucketName` | `nvarchar(510)` | No | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `Color` | `nvarchar(64)` | Yes | — |
+| `Icon` | `nvarchar(510)` | Yes | — |
+| `RankText` | `nvarchar(128)` | Yes | — |
+| `ImportedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_privacy_buckets` — PRIMARY KEY: `PrivacyBucketId`.
+- `FK_pb_privacy_buckets_pb_systems` — `SystemId` → `pb_systems` (`SystemId`).
+
+## Fronting, notes and member assets
+
+### pb_front_history
+
+Fronting records and anchor context.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `FrontHistoryId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `MemberId` | `uniqueidentifier` | No | FK |
+| `StartTimeMs` | `bigint` | No | — |
+| `EndTimeMs` | `bigint` | Yes | — |
+| `IsLive` | `bit` | Yes | — |
+| `IsCustom` | `bit` | Yes | — |
+| `CustomStatus` | `nvarchar(510)` | Yes | — |
+| `LastOperationTimeMs` | `bigint` | Yes | — |
+| `ImportedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+| `AnchorObjectType` | `nvarchar(64)` | Yes | — |
+| `AnchorObjectId` | `nvarchar(128)` | Yes | — |
+| `AccountId` | `uniqueidentifier` | No | FK |
+
+**Keys and constraints**
+
+- `PK_pb_front_history` — PRIMARY KEY: `FrontHistoryId`.
+- `FK_pb_front_history_pb_accounts` — `AccountId` → `pb_accounts` (`AccountId`).
+- `FK_pb_front_history_pb_members` — `MemberId` → `pb_members` (`MemberId`).
+- `CK_pb_front_history_AnchorContext` — check constraint.
+
+**Additional indexes**
+
+- `UQ_pb_front_history_OneOpenInterval` — unique.
+
+### pb_notes
+
+Note content and metadata.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `NoteId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `Title` | `nvarchar(510)` | No | — |
+| `Body` | `nvarchar(max)` | Yes | — |
+| `SupportsMarkdown` | `bit` | Yes | — |
+| `IsArchived` | `bit` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `UpdatedAtUtc` | `datetime2(3)` | Yes | — |
+
+**Keys and constraints**
+
+- `PK_pb_notes` — PRIMARY KEY: `NoteId`.
+
+### pb_member_notes
+
+Member-to-note associations.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `NoteId` | `uniqueidentifier` | No | PK; FK |
+| `MemberId` | `uniqueidentifier` | No | PK; FK |
+
+**Keys and constraints**
+
+- `PK_pb_member_notes` — PRIMARY KEY: `MemberId`, `NoteId`.
+- `FK_pb_member_notes_pb_members` — `MemberId` → `pb_members` (`MemberId`).
+- `FK_pb_member_notes_pb_notes` — `NoteId` → `pb_notes` (`NoteId`).
+
+### pb_member_avatars
+
+Member avatar assets.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `MemberId` | `uniqueidentifier` | No | PK; FK |
+| `ContentType` | `nvarchar(32)` | No | — |
+| `Width` | `int` | No | — |
+| `Height` | `int` | No | — |
+| `ByteSize` | `int` | No | — |
+| `ImageBytes` | `varbinary(max)` | No | — |
+| `UpdatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_member_avatars` — PRIMARY KEY: `MemberId`.
+- `FK_pb_member_avatars_pb_members` — `MemberId` → `pb_members` (`MemberId`).
+- `CK_pb_member_avatars_ByteSize` — check constraint.
+- `CK_pb_member_avatars_ContentType` — check constraint.
+- `CK_pb_member_avatars_Dimensions` — check constraint.
+
+## Import, source fidelity and provenance
+
+### pb_source_systems
+
+Source application lookup.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `SourceSystemCode` | `nvarchar(64)` | No | PK |
+| `DisplayName` | `nvarchar(510)` | No | — |
+| `Description` | `nvarchar(max)` | Yes | — |
+| `ApiBaseUrl` | `nvarchar(2000)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_source_systems` — PRIMARY KEY: `SourceSystemCode`.
+
+### pb_import_batches
+
+Import batch metadata.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `ImportBatchId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `SourceSystemCode` | `nvarchar(64)` | No | FK |
+| `ImportStartedAtUtc` | `datetime2(3)` | No | — |
+| `ImportCompletedAtUtc` | `datetime2(3)` | Yes | — |
+| `ImportToolName` | `nvarchar(510)` | Yes | — |
+| `ImportToolVersion` | `nvarchar(128)` | Yes | — |
+| `SourceExportName` | `nvarchar(1000)` | Yes | — |
+| `SourceExportSha256` | `varbinary(32)` | Yes | — |
+| `Notes` | `nvarchar(max)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_import_batches` — PRIMARY KEY: `ImportBatchId`.
+- `FK_pb_import_batches_pb_source_systems` — `SourceSystemCode` → `pb_source_systems` (`SourceSystemCode`).
+
+### pb_source_records
+
+Source record payloads and metadata.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `SourceRecordId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `ImportBatchId` | `uniqueidentifier` | No | FK |
+| `SourceSystemCode` | `nvarchar(64)` | No | FK |
+| `SourceEntityTypeCode` | `nvarchar(128)` | No | — |
+| `SourceId` | `nvarchar(256)` | Yes | — |
+| `SourceEndpoint` | `nvarchar(2000)` | Yes | — |
+| `RawJson` | `nvarchar(max)` | Yes | — |
+| `RawJsonSha256` | `varbinary(32)` | Yes | — |
+| `ImportedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_source_records` — PRIMARY KEY: `SourceRecordId`.
+- `FK_pb_source_records_pb_import_batches` — `ImportBatchId` → `pb_import_batches` (`ImportBatchId`).
+- `FK_pb_source_records_pb_source_systems` — `SourceSystemCode` → `pb_source_systems` (`SourceSystemCode`).
+
+### pb_source_id_map
+
+Source identifier mappings.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `SourceIdMapId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `SourceSystemCode` | `nvarchar(64)` | No | FK |
+| `SourceEntityTypeCode` | `nvarchar(128)` | No | — |
+| `SourceId` | `nvarchar(256)` | No | — |
+| `PluralBridgeEntityTypeCode` | `nvarchar(128)` | No | — |
+| `PluralBridgeId` | `uniqueidentifier` | No | — |
+| `ImportBatchId` | `uniqueidentifier` | No | FK |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+
+**Keys and constraints**
+
+- `PK_pb_source_id_map` — PRIMARY KEY: `SourceIdMapId`.
+- `UQ_pb_source_id_map_SourceIdentity` — UNIQUE: `SourceSystemCode`, `SourceEntityTypeCode`, `SourceId`.
+- `FK_pb_source_id_map_pb_import_batches` — `ImportBatchId` → `pb_import_batches` (`ImportBatchId`).
+- `FK_pb_source_id_map_pb_source_systems` — `SourceSystemCode` → `pb_source_systems` (`SourceSystemCode`).
+
+### pb_model_provenance
+
+Model source and mapping provenance.
+
+| Column | SQL type | Nullable | Key / default |
+|---|---|---|---|
+| `ModelProvenanceId` | `uniqueidentifier` | No | PK; Default: `(newsequentialid())` |
+| `Source` | `nvarchar(64)` | No | — |
+| `SourceGenerator` | `nvarchar(256)` | Yes | — |
+| `SourceIdsPreserved` | `bit` | Yes | — |
+| `LossyMappingsJson` | `nvarchar(max)` | Yes | — |
+| `CreatedAtUtc` | `datetime2(3)` | No | Default: `(sysutcdatetime())` |
+| `AccountId` | `uniqueidentifier` | No | FK |
+
+**Keys and constraints**
+
+- `PK_pb_model_provenance` — PRIMARY KEY: `ModelProvenanceId`.
+- `FK_pb_model_provenance_pb_accounts` — `AccountId` → `pb_accounts` (`AccountId`).
+- `CK_pb_model_provenance_LossyMappingsJson` — check constraint.
+
+## Additional database objects
+
+Names of additional objects defined by the SQL snapshot. The public REST endpoints are documented separately.
+
+### Table types
+
+- `pb_GraphEdgeRows`
+- `pb_WalkTopologyRows`
+
+### Views
+
+- `pb_relationship_definition_map`
+- `pb_relationship_directions`
+
+### Functions
+
+- `pb_relationship_labels_for_account`
+
+### Stored procedures
+
+- `pb_create_account_session`
+- `pb_create_anchor_with_destination`
+- `pb_create_member_with_destination`
+- `pb_delete_member`
+- `pb_end_account_session`
+- `pb_get_anchor_member_profiles_by_email`
+- `pb_read_account_login_events`
+- `pb_read_account_profile`
+- `pb_read_account_security`
+- `pb_read_anchor_for_edit`
+- `pb_read_custom_fields`
+- `pb_read_member_custom_fields`
+- `pb_read_relationship_dialog`
+- `pb_read_relationship_myself`
+- `pb_read_relationship_other`
+- `pb_read_session_counts`
+- `pb_relationship_ensure_definition`
+- `pb_relationship_validate_object`
+- `pb_relationship_validate_pair`
+- `pb_relationship_validate_policies`
+- `pb_save_account_profile`
+- `pb_save_anchor_edit`
+- `pb_save_member_custom_field`
+- `pb_save_relationship_myself`
+- `pb_save_relationship_other`
+- `pb_set_member_archive`
+- `pb_show_tree_relationship_rows_for_account`
+- `pb_show_tree_step1_roots_by_email`
+- `pb_show_tree_step2_hierarchy_by_email`
+- `pb_show_tree_step3_graph_by_email`
+- `pb_show_tree_step4_members_by_email`
+- `pb_show_tree_step4_render_layer`
+- `pb_show_tree_step5_final_graph_walk_and_node_labeler`
+- `pb_show_tree_step5_graph_expansion`
+- `pb_show_tree_step5_render_layer`
+- `pb_show_tree_step5_topology_seed_builder`
+- `pb_show_tree_step5_topology_walker`
+- `pb_show_tree_step6_ordering_by_email`
+- `pb_update_account_session_activity`
+- `pb_validate_account_session`
+- `pb_verify_tree_step5_root_mode_by_email`
+
+## Provenance
+
+Source: `PluralBridgeAlpha-123126.sql`, exported 12/31/2026 11:18:08 PM (timestamp recorded in the supplied script).
+
+The downloadable `script.sql` retains the supplied SQL bytes. SHA-256:
+
+`be4ab996da09465089f9f357579bcf4841d40ada14a901529542fbe95d9340dd`
+
+The relationship diagram is the supplied `PluralBridgeAlpha.webp` image. The generated graph uses declared SQL foreign keys; polymorphic object links may have no physical foreign-key edge.
