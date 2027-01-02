@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contributing to PluralBridge — January 2027 — PluralBridge Documentation</title>
+  <meta name="description" content="Contributing to PluralBridge — January 2027. PluralBridge documentation published by Needs of the Many.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
+</head>
+<body class="system-modeling-notes-page project-documentation-page">
+<header class="site-header"></header>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="contributing-to-pluralbridge-january-2027">Contributing to PluralBridge — January 2027</h1><div class="model-version-banner"><span class="model-version-badge model-version-current">January 2027 · Development update</span><p>Earlier version: <a href="contributing.html">Contributing guide</a>.</p></div>
+<p>PluralBridge is a free, open-source project by Needs of the Many. We welcome contributions from software developers, members of the plural community, professionals, documentation writers, testers, accessibility specialists and people interested in data preservation and interoperability.</p>
+</section>
+<details class="section model-note-panel model-note-topic" id="start-here" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Start here</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<ul>
+<li>Read <a href="/browser-app.html">What PluralBridge is building</a>, the <a href="roadmap-2027-01.html">current roadmap</a> and <a href="/developer-workflow.html">Help Build PluralBridge</a>.
+</li>
+<li>Discuss significant proposals before implementing them.
+</li>
+<li>Start ordinary feature work from <code>dev</code>, keep it focused and testable, and submit a pull request into <code>dev</code>.
+</li>
+<li>Use exclusively synthetic or appropriately redacted test data. Never disclose private plural records or credentials.
+</li>
+</ul>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="where-discussions-happen" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Where discussions happen</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<ul>
+<li><a href="https://github.com/needsofmany/PluralBridge/discussions">GitHub Discussions</a>: design proposals, questions and ideas before scope is accepted.
+</li>
+<li><a href="https://github.com/needsofmany/PluralBridge/issues">GitHub Issues</a>: actionable work.
+</li>
+<li>Pull requests: review of changes, reasoning, tests and documentation.
+</li>
+<li>Community spaces and project email: informal conversation and outreach.
+</li>
+</ul>
+<p>Capture decisions affecting code, data formats, privacy, release scope, architecture or public messaging in GitHub. Use the project's <a href="https://github.com/needsofmany/PluralBridge/security">security reporting path</a> for sensitive reports rather than public threads.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="ways-to-contribute" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Ways to contribute</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Area</th>
+<th>Opportunities</th>
+</tr></thead><tbody>
+<tr>
+<td>Application</td>
+<td>Web development, graph visualization, map-level custom field editing, reporting, accessibility and testing</td>
+</tr>
+<tr>
+<td>API and engine</td>
+<td>C#/.NET development, contract definition, relationship engine boundaries, incremental refactoring, security and audit coverage</td>
+</tr>
+<tr>
+<td>Data layer</td>
+<td>SQL Server review, datastore separation, future SQLite and alternative storage, reports and validation</td>
+</tr>
+<tr>
+<td>Native clients</td>
+<td>Android and iOS architecture and standalone storage design</td>
+</tr>
+<tr>
+<td>Interoperability</td>
+<td>Importers, export formats, synthetic fixtures, documentation and mobile recovery</td>
+</tr>
+<tr>
+<td>Community and professional input</td>
+<td>Review workflows, language, consent, privacy, usability and accessibility with synthetic examples</td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td>Website improvements, technical references, user guides and contribution onboarding</td>
+</tr>
+</tbody></table>
+<p>Refactoring and reducing technical debt are valuable contributions. The architecture is intended to allow developers to reuse individual components, subject to defined interfaces and license requirements.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="branch-workflow" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Branch workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Branch</th>
+<th>Role</th>
+</tr></thead><tbody>
+<tr>
+<td><code>master</code></td>
+<td>Public production release. Keep deployable; release identity is established through tags.</td>
+</tr>
+<tr>
+<td><code>dev</code></td>
+<td>Stable integration branch for reviewed development work.</td>
+</tr>
+<tr>
+<td><code>feature/...</code></td>
+<td>Focused proposal or implementation branch created from <code>dev</code>, with a pull request back into <code>dev</code>.</td>
+</tr>
+<tr>
+<td><code>patch/...</code></td>
+<td>Exceptional, maintainer-approved production correction created from <code>master</code>.</td>
+</tr>
+</tbody></table>
+<p>Ordinary changes go through reviewed feature branches into <code>dev</code>, then through release pull requests into <code>master</code>. For an approved production patch, keep the scope narrow, review it before merging into <code>master</code>, tag if release identity changes and merge the fix back into <code>dev</code>.</p>
+<p>Discuss significant architectural changes, database and export formats, import logic, privacy/security boundaries, API compatibility, large refactors, new dependencies, public website design and user-facing workflow changes before coding. Maintainers decide whether a proposed change fits the project and its current release scope.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="testing-and-deployment" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Testing and deployment</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Keep unrelated changes in separate pull requests. Include a clear summary, rationale, affected components, tests performed and any deployment implications. Update documentation when behavior changes.</p>
+<p>For website pull requests, inspect the Cloudflare Pages preview when available. API, app and database changes require their applicable build and test procedures. Native client release automation remains future work. Do not confuse a successful website preview with a successful deployment of the application or API.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="privacy-and-user-agency" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Privacy and user agency</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Use synthetic records for public examples, automated tests, fixtures, screenshots, logs and discussions. Carefully redacted examples must remove private values, stable identifiers, credentials and any information that could expose a real user or plural map.</p>
+<p>Never publish real exports, tokens, passwords, authorization headers, account identifiers, IP addresses, private notes, messages, avatar images, friend data, fronting history, private custom fields, access settings or databases created from real records.</p>
+<p>Official exports can contain sensitive and secret-bearing material; users retain control of their own backups. Do not request that users send private files for troubleshooting. Direct people to public guidance and report security or privacy issues privately.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="community-conduct-and-project-independence" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Community conduct and project independence</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Respect the user's own terminology and representation of their plurality. A Plural Map requires at least one Anchor, and a System is optional. Avoid assumptions about hierarchy, diagnosis, legitimacy, identity or authority. Keep support practical and consent-aware.</p>
+<p>PluralBridge is independent of Simply Plural and Apparyllis. Interoperability work uses user-owned export data, authorized public documentation and independently developed interfaces. Do not copy private implementation materials, copied branding, proprietary interfaces or authentication implementations.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="contribution-license" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Contribution license</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>By submitting a pull request, patch or other contribution, you agree that it is provided under the project's license: GNU General Public License, version 3 or, at your option, any later version (GPL-3.0-or-later). Preserve existing copyright and license notices.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
+</main>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
+</body>
+</html>

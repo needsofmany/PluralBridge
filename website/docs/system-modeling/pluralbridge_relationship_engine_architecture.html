@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relationship Engine Architecture — PluralBridge Documentation</title>
+  <meta name="description" content="Relationship Engine Architecture. PluralBridge documentation published by Needs of the Many.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  
+</head>
+<body class="system-modeling-notes-page">
+<header class="site-header"></header>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="relationship-engine-architecture"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Relationship Engine Architecture</span></h1><div class="model-version-banner"><span class="model-version-badge model-version-current">January 2027 · Design update</span><p>Earlier version: <a href="pluralbridge_focused_system_context_spine_note.html">Focused System Context Spine Note</a> (July 2026). Implementation and planned work are identified in this note.</p></div>
+<p>January 2027 design update to the July 2026 Focused System Context Spine Note.</p>
+</section>
+<details class="section model-note-panel model-note-topic" id="the-plural-map" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">The Plural Map</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<p>The Plural Map is the context in which people represent their plurality. A map requires at least one Anchor. A System is optional.</p>
+<ul>
+<li>Systems support existing System-based organization and interoperability with other applications.
+</li>
+<li>Groups are collections used to organize one or more Members.
+</li>
+<li>Places are destinations within the plural world.
+</li>
+<li>Members represent alters, including alters whose identities or experiences differ from those of the body.
+</li>
+</ul>
+<p>A map may contain multiple root Anchors. The same Member may be placed in multiple locations without creating a duplicate Member record.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="relationships-placement-and-authority" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span role="heading" aria-level="2">Relationships, placement and authority</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<p>The Relationship Engine provides the common foundation for the map. Structural placement, relationships, membership and access permissions have distinct meanings. A relationship or a position in the tree conveys no inherent authority. Authorization follows explicit permissions, membership and applicable policies, including defined inheritance rules.</p>
+<p>The tree provides a navigational representation of the map. The graph represents connections that need not fit a hierarchy. Both views describe the same underlying model.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="focus-and-fronting" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">Focus and fronting</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<p>Focus identifies the context being viewed or worked on. Fronting describes a separate aspect of the plural experience. Navigating to an Anchor or Member neither changes fronting nor grants access. The July concepts of a focused context and context stack remain useful design ideas; their final implementation and contract require verification against the current application.</p>
+<p>The account and map provide context for operations. A mandatory System identifier would exclude valid non-System maps. Imports must preserve source identifiers and relationship information while mapping source-specific structures to PluralBridge's model.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="application-and-engine-boundaries" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">Application and engine boundaries</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<p>The intended architecture supports the web application and native Android and iOS applications. The public contract defines the operations exposed by the Relationship Engine. The web application accesses those operations through HTTPS; native applications should also be able to use equivalent operations locally without requiring an HTTP server.</p>
+<p>The Relationship Engine and data layer have an explicit boundary. The data layer's final interface remains to be defined. Azure SQL Server, SQLite and alternative data stores are intended options. Local-only operation is part of the architectural direction. Separating the existing SQL-dependent code from the engine is incremental refactoring work.</p>
+<p>These boundaries are opportunities for other developers to reuse the components relevant to their own applications.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="alpha-implementation-status" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Alpha implementation status</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<p>The following is the January design review's assessment of the first release:</p>
+<table><thead><tr>
+<th>Capability</th>
+<th>Status</th>
+</tr></thead><tbody>
+<tr>
+<td>Tree navigation</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Visibility and permissions</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Fronting</td>
+<td><span class="model-note-status model-note-status-done">Implemented</span></td>
+</tr>
+<tr>
+<td>Graph visualization</td>
+<td><span class="model-note-status model-note-status-progress">Approximately 50%</span></td>
+</tr>
+<tr>
+<td>Custom fields</td>
+<td><span class="model-note-status model-note-status-progress">Approximately 80%</span>; map-wide editing remains</td>
+</tr>
+<tr>
+<td>Data import</td>
+<td><span class="model-note-status model-note-status-progress">Approximately 50%</span></td>
+</tr>
+<tr>
+<td>Auditing</td>
+<td><span class="model-note-status model-note-status-progress">Approximately 50%</span>; coverage review remains</td>
+</tr>
+<tr>
+<td>Reports, including fronting history</td>
+<td><span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+<p>The percentages are development estimates. Native application delivery and the datastore abstraction remain planned architecture.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="design-boundaries" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">Design boundaries</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
+<ul>
+<li>A supported plural map requires at least one Anchor.
+</li>
+<li>Systems are optional.
+</li>
+<li>Relationships describe the user's world; authorization is evaluated separately.
+</li>
+<li>Focus, fronting and structural placement are distinct concepts.
+</li>
+<li>Privacy and user agency apply to hosted and local-only implementations.
+</li>
+</ul></div></details>
+  <div class="actions model-note-return">
+    <a class="button" href="README.html"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>System Modeling Overview</span></a>
+    <a class="button" href="/docs.html#system-modeling"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
+</main>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
+<script src="/src/js/site-menu.js"></script>
+</body>
+</html>

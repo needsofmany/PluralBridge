@@ -25,6 +25,49 @@
 .model-note-panel .model-note-code { margin: 12px 0 18px; padding: 16px; border-radius: 10px; border: 1px solid var(--line-soft); background: #0e151f; color: #e8edf5; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-ligatures: none; min-width: 0; }
 .model-note-code code { color: inherit; background: transparent; padding: 0; font: inherit; white-space: inherit; text-shadow: none; }
 .model-note-panel p code, .model-note-panel li code { white-space: normal; overflow-wrap: anywhere; }
+.model-note-panel > table,
+.model-note-body > table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 12px 0 18px;
+  background: transparent;
+}
+.model-note-panel > table :is(th, td),
+.model-note-body > table :is(th, td) {
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.model-note-panel > table thead th,
+.model-note-body > table thead th {
+  background: var(--panel-soft);
+  color: var(--text-main);
+  font-weight: 720;
+}
+.model-note-panel > table thead th:first-child:nth-last-child(2),
+.model-note-body > table thead th:first-child:nth-last-child(2) { width: 40%; }
+.model-note-panel > table tbody td:first-child,
+.model-note-body > table tbody td:first-child { font-weight: 600; }
+.model-note-status {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .88em;
+  font-weight: 700;
+  line-height: 1.45;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+.model-note-status-done { background: rgba(37, 145, 83, .24); color: #9ceab4; }
+.model-note-status-progress { background: rgba(194, 111, 26, .24); color: #ffbf7b; }
 .model-note-panel blockquote { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(12, 22, 34, .4); border-radius: 0 8px 8px 0; }
 .model-note-return { margin: 0; flex-wrap: wrap; }
 .model-note-return .button { gap: 8px; white-space: normal; }
@@ -34,4 +77,6 @@
   .model-note-topic > summary { padding: 20px 22px; }
   .model-note-body { margin: 0 22px; }
   .model-note-panel .model-note-code { font-size: .85rem; padding: 12px; }
+  .model-note-panel > table :is(th, td),
+  .model-note-body > table :is(th, td) { padding: 9px 8px; font-size: .87rem; }
 }

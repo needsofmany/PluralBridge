@@ -1,15 +1,9 @@
-"""Shared presentation for the five standalone System Modeling notes."""
+"""Shared presentation for the historical and current System Modeling notes."""
 import html
 import re
 
 
-NOTE_FILES = frozenset({
-    'pluralbridge_focused_system_context_spine_note.html',
-    'pluralbridge_reference_model_direction_note.html',
-    'pluralbridge_structural_model_examples.html',
-    'pluralbridge_therapist_concept_note.html',
-    'pluralbridge_privilege_contribution_grant_note.html',
-})
+from system_modeling_versions import NOTE_FILES, PAIRS, version_banner
 
 ICONS = {
     'model': '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/>',
@@ -53,6 +47,24 @@ def style_blocks(body):
                   r'<pre class="model-note-code" tabindex="0"><code class="language-\1">', body)
 
 
+def style_status_table(body):
+    """Present the status column using badges while preserving the source text."""
+    def style_table(match):
+        table = match[0]
+        if not re.search(r'<thead>\s*<tr>\s*<th>Capability</th>\s*<th>Status</th>', table):
+            return table
+
+        def status(match):
+            label, detail = match[1], match[2] or ''
+            state = 'done' if label == 'Implemented' else 'progress'
+            return (f'<td><span class="model-note-status model-note-status-{state}">{label}</span>'
+                    f'{detail}</td>')
+
+        return re.sub(r'<td>(Implemented|In progress|Approximately \d+%)(;[^<]*)?</td>', status, table)
+
+    return re.sub(r'<table>.*?</table>', style_table, body, flags=re.S)
+
+
 def render_system_modeling_note(title, body, filename):
     if filename not in NOTE_FILES:
         raise ValueError('Unexpected System Modeling note: ' + filename)
@@ -66,9 +78,15 @@ def render_system_modeling_note(title, body, filename):
         ident, label, text = sections[1:4]
         intro += f'<h2 class="model-note-subtitle" id="{ident}">{label}</h2>{text}'
         index = 4
+    intro = intro.replace("</h1>", "</h1>" + version_banner(filename), 1)
     panels = [f'<section class="section model-note-panel model-note-intro">{intro}</section>']
+    structural = filename == 'pluralbridge_plural_map_structural_models.html'
     for i in range(index, len(sections), 3):
         ident, label, text = sections[i:i+3]
+        if ident == 'alpha-implementation-status':
+            text = style_status_table(text)
+        if structural and ident == 'the-twelve-canonical-models':
+            text += '<div class="model-note-models" data-plural-map-models><noscript>Enable JavaScript to view the 12 sample Plural Maps.</noscript></div>'
         # These long working notes remain fully readable initially. Native
         # accordions permit a reader to collapse any section independently.
         panels.append(f'<details class="section model-note-panel model-note-topic" id="{ident}" open>'
@@ -77,8 +95,9 @@ def render_system_modeling_note(title, body, filename):
                       f'<div class="model-note-body">{text}</div></details>')
     safe_title = html.escape(title)
     content = '\n'.join(panels)
-    is_sme = filename in {'pluralbridge_therapist_concept_note.html', 'pluralbridge_privilege_contribution_grant_note.html'}
-    category = 'subject-matter-experts' if is_sme else 'system-modeling'
+    category = next(pair[5] for pair in PAIRS if filename in (pair[1] + '.html', pair[3] + '.html'))
+    model_assets = ('<link rel="stylesheet" href="/src/css/plural-map-models.css">\n'
+                    '<script src="/src/js/plural-map-models.js" defer></script>') if structural else ''
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -88,6 +107,8 @@ def render_system_modeling_note(title, body, filename):
   <meta name="description" content="{safe_title}. PluralBridge documentation published by Needs of the Many.">
   <link rel="stylesheet" href="/src/css/style.css">
   <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  {model_assets}
 </head>
 <body class="system-modeling-notes-page">
 <header class="site-header"></header>

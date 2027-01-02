@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge SQL Server Database Build and Load Guide — PluralBridge Documentation</title>
-  <meta name="description" content="PluralBridge SQL Server Database Build and Load Guide. PluralBridge documentation published by Needs of the Many.">
+  <meta name="description" content="PluralBridge SQL Server Database Build and Load Guide. Archived PluralBridge documentation published by Needs of the Many.">
   <link rel="stylesheet" href="/src/css/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/archived-reference.css">
 </head>
-<body>
+<body class="system-modeling-notes-page archived-reference-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-sql-server-database-build-and-load-guide">PluralBridge SQL Server Database Build and Load Guide</h1>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-sql-server-database-build-and-load-guide"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/></svg><span>PluralBridge SQL Server Database Build and Load Guide</span></h1><div class="archive-reference-label"><span class="model-version-badge model-version-historical">Archived reference</span></div>
 <p>Database creation, script map, JSON population sequence, reporting views, and validation workflow.</p>
 <p>PluralBridge is published by Needs of the Many.</p>
 <p>PluralBridge is independent and has no affiliation with Simply Plural, Apparyllis, or the Simply Plural development team.</p>
-<h2 id="purpose">Purpose</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="purpose" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Purpose</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>This guide captures the repeatable procedure for building the PluralBridge SQL Server database and populating it from exported Simply Plural/Apparyllis JSON files. The workflow is staged: create the database and tables, bulk-load the exported JSON in dependency order, create readable reporting views, and run validation queries.</p>
 <p>The SQL scripts are data-agnostic. They reference table names, JSON file names, JSON paths, and reporting views. They do not embed member names, field values, notes, fronting history details, or other Simply Plural personal content as literal values.</p>
-<h2 id="inputs-and-assumptions">Inputs and Assumptions</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="inputs-and-assumptions" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Inputs and Assumptions</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <table><thead><tr>
 <th>Item</th>
 <th>Value</th>
@@ -46,7 +48,8 @@
 <td><code>scripts/sqlserver/master.sql</code></td>
 </tr>
 </tbody></table>
-<h2 id="sql-server-feature-assumptions">SQL Server Feature Assumptions</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="sql-server-feature-assumptions" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">SQL Server Feature Assumptions</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li><code>OPENJSON</code>, <code>JSON_VALUE</code>, and <code>JSON_QUERY</code> are available.
 </li>
@@ -57,18 +60,19 @@
 <li><code>STRING_AGG</code> is available for the member profile summary view. SQL Server 2017 or newer is recommended.
 </li>
 </ul>
-<h2 id="create-the-empty-database-and-schema">Create the Empty Database and Schema</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="create-the-empty-database-and-schema" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Create the Empty Database and Schema</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>This phase creates the database, tables, keys, and base schema. No Simply Plural export data is inserted during this phase.</p>
 <h3 id="create-or-select-the-database">Create or Select the Database</h3>
 <p>Create the empty database named <code>PluralBridge</code>, or select an already-created empty database intended for this import.</p>
-<pre><code class="language-sql">CREATE DATABASE PluralBridge;
+<pre class="model-note-code" tabindex="0"><code class="language-sql">CREATE DATABASE PluralBridge;
 GO
 
 USE PluralBridge;
 GO</code></pre>
 <h3 id="apply-the-schema-script">Apply the Schema Script</h3>
 <p>Run the schema creation script:</p>
-<pre><code class="language-text">scripts/sqlserver/010_create_tables.sql</code></pre>
+<pre class="model-note-code" tabindex="0"><code class="language-text">scripts/sqlserver/010_create_tables.sql</code></pre>
 <p>This creates the tables used by the load scripts, including:</p>
 <ul>
 <li><code>dbo.[user]</code>
@@ -100,10 +104,10 @@ GO</code></pre>
 </ul>
 <h3 id="add-constraints">Add Constraints</h3>
 <p>After the base tables exist and data loading has been proven, run the constraint script:</p>
-<pre><code class="language-text">scripts/sqlserver/030_add_constraints.sql</code></pre>
+<pre class="model-note-code" tabindex="0"><code class="language-text">scripts/sqlserver/030_add_constraints.sql</code></pre>
 <p>Foreign-key and constraint validation should match the load order defined in the numbered scripts.</p>
 <h3 id="confirm-table-columns">Confirm Table Columns</h3>
-<pre><code class="language-sql">SELECT
+<pre class="model-note-code" tabindex="0"><code class="language-sql">SELECT
     TABLE_NAME,
     COLUMN_NAME,
     DATA_TYPE
@@ -112,7 +116,7 @@ WHERE TABLE_SCHEMA = &#x27;dbo&#x27;
 ORDER BY TABLE_NAME, ORDINAL_POSITION;</code></pre>
 <h3 id="confirm-the-database-is-empty">Confirm the Database Is Empty</h3>
 <p>Before loading, confirm that the target tables have zero rows. The master load script is designed for a fresh or empty schema.</p>
-<pre><code class="language-sql">SELECT
+<pre class="model-note-code" tabindex="0"><code class="language-sql">SELECT
     s.name AS schema_name,
     t.name AS table_name,
     SUM(p.rows) AS row_count
@@ -125,9 +129,10 @@ WHERE p.index_id IN (0, 1)
   AND s.name = &#x27;dbo&#x27;
 GROUP BY s.name, t.name
 ORDER BY t.name;</code></pre>
-<h2 id="script-map">Script Map</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="script-map" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Script Map</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>The current Simply Plural JSON-to-SQL Server pipeline uses numbered scripts under:</p>
-<pre><code class="language-text">scripts/sqlserver/</code></pre>
+<pre class="model-note-code" tabindex="0"><code class="language-text">scripts/sqlserver/</code></pre>
 <h3 id="master-script">Master Script</h3>
 <table><thead><tr>
 <th>Script</th>
@@ -174,7 +179,8 @@ ORDER BY t.name;</code></pre>
 <td>Provides useful post-load report queries.</td>
 </tr>
 </tbody></table>
-<h2 id="populate-the-database-from-json-files">Populate the Database from JSON Files</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="populate-the-database-from-json-files" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Populate the Database from JSON Files</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>This phase loads the export data. The cautious manual workflow is to examine the scripts and then run the numbered files in order. The master script can perform the load in one run after the process has been proven on redacted or safe test data.</p>
 <h3 id="recommended-run-order">Recommended Run Order</h3>
 <ol>
@@ -188,7 +194,7 @@ ORDER BY t.name;</code></pre>
 </ol>
 <h3 id="load-dependency-order">Load Dependency Order</h3>
 <p>The load order follows the foreign-key and reporting dependency graph. Parent rows are inserted before child rows.</p>
-<pre><code class="language-text">dbo.[user]
+<pre class="model-note-code" tabindex="0"><code class="language-text">dbo.[user]
     -&gt; dbo.me
     -&gt; dbo.members
     -&gt; dbo.front_history
@@ -203,7 +209,8 @@ ORDER BY t.name;</code></pre>
     -&gt; dbo.member_notes
     -&gt; reporting views
     -&gt; validations</code></pre>
-<h2 id="validation-baseline">Validation Baseline</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="validation-baseline" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Validation Baseline</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>The observed validation counts from a test import are useful as a reference for the same export set. They are not universal constants for future exports.</p>
 <h3 id="example-test-load-counts">Example Test-Load Counts</h3>
 <table><thead><tr>
@@ -266,7 +273,8 @@ ORDER BY t.name;</code></pre>
 <li>A front-history row with a <code>NULL</code> end_time can represent a currently open front interval.
 </li>
 </ul>
-<h2 id="operating-notes">Operating Notes</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="operating-notes" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Operating Notes</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>The master script is best for a fresh, empty database after the process has been proven.
 </li>
@@ -281,7 +289,8 @@ ORDER BY t.name;</code></pre>
 <li>The SQL Server database is a queryable representation of the exported files, not a substitute for keeping the original JSON export.
 </li>
 </ul>
-<h2 id="safety-notes">Safety Notes</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="safety-notes" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Safety Notes</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>Do not commit real export files, local database files, database backups, or connection strings.
 </li>
@@ -291,18 +300,10 @@ ORDER BY t.name;</code></pre>
 </li>
 <li>Any future public database documentation should point to a redacted fixture set or a toy export, not an actual user export.
 </li>
-</ul>
-  </article>
+</ul></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#archived-references">Documentation Home</a></div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
 <script src="/src/js/site-menu.js"></script>
-<script src="/src/js/roadmap-accordion.js"></script>
-<script src="/src/js/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
 </body>
 </html>

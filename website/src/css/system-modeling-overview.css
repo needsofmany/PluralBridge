@@ -10,19 +10,10 @@ h2.model-overview-heading { font-size: clamp(1.18rem, 2.5vw, 1.45rem); font-weig
 .model-overview-panel p:last-child { margin-bottom: 0; }
 .model-overview-panel ul, .model-overview-panel ol { padding-left: 24px; margin: 12px 0 0; }
 .model-overview-panel li + li { margin-top: 7px; }
-.model-overview-panel .model-overview-documents { list-style: none; padding: 0; display: grid; gap: 10px; }
-.model-overview-documents .model-overview-document { display: flex; align-items: flex-start; gap: 12px; border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 16px; background: rgba(12, 22, 34, .32); margin: 0; min-width: 0; }
-.model-overview-document > .model-overview-icon { width: 20px; height: 20px; flex-basis: 20px; margin-top: 2px; }
-.model-overview-document-content { min-width: 0; }
-.model-overview-link { font-weight: 650; text-underline-offset: 3px; }
-.model-overview-filename { display: block; color: var(--text-muted); font-size: .82rem; overflow-wrap: anywhere; margin: 3px 0 8px; }
-.model-overview-document-content p { margin: 0; }
 .model-overview-order { list-style-position: outside; }
 .model-overview-order li::marker { color: var(--accent); font-weight: 700; }
 .model-overview-return .button { gap: 8px; white-space: normal; }
 .model-overview-return .model-overview-icon { width: 18px; height: 18px; flex-basis: 18px; }
-.model-overview-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 @media (max-width: 760px) {
   .system-modeling-overview-page .model-overview-panel { padding: 22px; }
-  .model-overview-documents .model-overview-document { padding: 12px; gap: 9px; }
 }

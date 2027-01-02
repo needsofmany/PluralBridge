@@ -287,6 +287,25 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path.parent == DOCS / "developer-guide":
+        from archived_reference_layout import FILES, render_archived_reference
+        if html_path.name in FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_archived_reference(title, body, html_path.name), encoding="utf-8")
+            return
+    if html_path.parent == DOCS / "project":
+        from project_documentation_layout import FILES, render_project_documentation
+        if html_path.name in FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_project_documentation(title, body, html_path.name), encoding="utf-8")
+            return
+    if html_path == DOCS / "developer-guide" / "rest-api-with-token.html":
+        import json as api_json
+        from api_reference_layout import render_api_reference
+        spec = api_json.loads(html_path.with_name("pluralbridge-api.openapi.json").read_text(encoding="utf-8"))
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_api_reference(spec), encoding="utf-8")
+        return
     if html_path.parent == DOCS / "system-modeling":
         from system_modeling_notes_layout import NOTE_FILES, render_system_modeling_note
         if html_path.name in NOTE_FILES:

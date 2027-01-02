@@ -2,13 +2,7 @@
 import html
 import re
 
-TITLES = {
-    'pluralbridge_focused_system_context_spine_note.md': 'Focused System Context Spine Note',
-    'pluralbridge_reference_model_direction_note.md': 'Reference Model Direction Note',
-    'pluralbridge_structural_model_examples.md': 'Structural Model Examples',
-    'pluralbridge_therapist_concept_note.md': 'Therapist Concept Note',
-    'pluralbridge_privilege_contribution_grant_note.md': 'Privilege Contribution Grant Note',
-}
+from system_modeling_versions import comparison_table
 ICONS = {
     'model': '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/>',
     'guide': '<path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2Z"/><path d="M12 6v15"/>',
@@ -25,30 +19,6 @@ def icon(name):
             f'focusable="false">{ICONS[name]}</svg>')
 
 
-def document_link(filename, show_filename=False):
-    label = TITLES.get(filename, filename.removesuffix('.md').replace('_', ' ').replace('-', ' ').title())
-    href = html.escape(filename.removesuffix('.md') + '.html', quote=True)
-    filename = html.escape(filename)
-    link = f'<a class="model-overview-link" href="{href}" title="{filename}">{html.escape(label)}</a>'
-    if show_filename:
-        link += f'<span class="model-overview-filename">{filename}</span>'
-    return link
-
-
-def guide_cards(content):
-    table = re.search(r'<table>\s*<thead>.*?</thead>\s*<tbody>(.*?)</tbody>\s*</table>', content, re.S)
-    if not table:
-        return content
-    rows = re.findall(r'<tr>\s*<td><code>([\w.-]+\.md)</code></td>\s*<td>(.*?)</td>\s*</tr>', table.group(1), re.S)
-    if not rows or len(rows) != len(re.findall(r'<tr\b', table.group(1))):
-        raise ValueError('Unexpected System Modeling overview file guide structure')
-    cards = []
-    for filename, description in rows:
-        cards.append(f'<li class="model-overview-document">{icon("file")}<div class="model-overview-document-content">'
-                     f'{document_link(filename, True)}<p>{description}</p></div></li>')
-    return content[:table.start()] + '<ul class="model-overview-documents">\n' + '\n'.join(cards) + '\n</ul>' + content[table.end():]
-
-
 def render_system_modeling_overview(title, body):
     sections = re.split(r'<h2 id="([^"]+)">(.*?)</h2>', body, flags=re.S)
     intro = re.sub(r'<h1 id="([^"]+)">(.*?)</h1>',
@@ -60,10 +30,10 @@ def render_system_modeling_overview(title, body):
     for offset in range(1, len(sections), 3):
         ident, heading, content = sections[offset:offset + 3]
         if ident == 'file-by-file-guide':
-            content = guide_cards(content)
+            content, count = re.subn(r'<table>.*?</table>', lambda _: comparison_table(), content, count=1, flags=re.S)
+            if count != 1:
+                raise ValueError('Missing document comparison in overview Markdown')
         elif ident == 'suggested-read-order':
-            content = re.sub(r'<li><code>([\w.-]+\.md)</code></li>',
-                             lambda m: '<li>' + document_link(m[1]) + '</li>', content)
             content = content.replace('<ol>', '<ol class="model-overview-order">')
         panels.append(f'<section class="section model-overview-panel" aria-labelledby="{ident}">'
                       f'<h2 class="model-overview-heading" id="{ident}">{icon(symbols.get(ident, "file"))}<span>{heading}</span></h2>'
@@ -79,6 +49,7 @@ def render_system_modeling_overview(title, body):
   <meta name="description" content="{safe_title}. PluralBridge documentation published by Needs of the Many.">
   <link rel="stylesheet" href="/src/css/style.css">
   <link rel="stylesheet" href="/src/css/system-modeling-overview.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
 </head>
 <body class="system-modeling-overview-page">
 <header class="site-header"></header>
