@@ -119,6 +119,17 @@ python -c "from pathlib import Path; p=Path(r'C:\SP-Recovery\com.saltypandastudi
 
 **Expected on the confirmed Samsung Galaxy S24+ recovery**
 
+The header contains these four lines:
+
+```text
+ANDROID BACKUP
+5
+0
+none
+```
+
+For exact comparison, the Python command displays the same header in byte notation:
+
 ```text
 b'ANDROID BACKUP\n5\n0\nnone\n'
 ```

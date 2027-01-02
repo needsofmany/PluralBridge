@@ -1,0 +1,8 @@
+/* Project documentation layout uses the shared note and version-table styles. */
+.project-documentation-page .model-note-panel img { max-width: 100%; height: auto; }
+.project-documentation-page .model-note-panel li > img { max-height: 1.25em; width: auto; vertical-align: middle; }
+.project-documentation-page .model-note-panel a { overflow-wrap: anywhere; }
+.project-documentation-page .project-status-planned { color: var(--text-muted); background: var(--panel-soft); border: 1px solid var(--line-soft); }
+.project-comparison-link { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.project-comparison-link a { font-weight: 650; text-underline-offset: 3px; }
+.project-comparison-link span { display: block; margin-top: 5px; color: var(--text-muted); font-size: .93rem; }

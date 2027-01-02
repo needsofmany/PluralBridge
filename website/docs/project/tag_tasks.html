@@ -5,29 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge Tag Task History — PluralBridge Documentation</title>
   <meta name="description" content="PluralBridge Tag Task History. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
 </head>
-<body>
+<body class="system-modeling-notes-page project-documentation-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-tag-task-history">PluralBridge Tag Task History</h1>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-tag-task-history">PluralBridge Tag Task History</h1><div class="model-version-banner"><span class="model-version-badge model-version-historical">Earlier version · Historical record</span><p>Preserved in its original form. Read the <a href="tag-tasks-2027-01.html">January release and development history</a> for the January 2027 update.</p></div>
 <p>This file records the major work represented by each repository tag. It is intended as a project-facing release/task history for the repository root.</p>
 <p>Tags are listed in reverse chronological order so the latest project changes appear first.</p>
 <p>---</p>
-<h2 id="unreleased-tasks-useroles-member-write-role-enforcement">Unreleased — Tasks.UseRoles member write role enforcement</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="0-9-0-expanded-system-model-support" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">0.9.0 - Expanded System Model Support</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<ul>
+<li>Added supported system model examples for the nine PluralBridge Alpha-targeted system shapes.
+</li>
+<li>Added schema/API support for expanded System relationships, including multi-root, parent/child, sibling, related, subsystem, evolving/uncertain, archived, and graph-style models.
+</li>
+<li>Added synthetic example account support for validating each system model shape independently.
+</li>
+<li>Verified all nine synthetic example accounts can log in and resolve expected session context.
+</li>
+<li>Confirmed the existing Needs of the Many account still loads after the expanded model changes.
+</li>
+<li>Added GUI technical debt tracking for member-screen follow-up work needed against the expanded model foundation.
+</li>
+</ul>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-9-public-blog-links"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.9 — Public blog links</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<h3 id="major-tasks-completed">Major tasks completed</h3>
+<p>* Added the PluralBridge blog to the website’s Community menu.</p>
+<p>* Added prominent blog links on the homepage and About page.</p>
+<p>* Added the blog URL to the root README.</p>
+<h3 id="pull-requests-and-major-commits-included">Pull requests and major commits included</h3>
+<p>* PR #152: Link PluralBridge blog from website and README.</p>
+<h3 id="notes">Notes</h3>
+<p>This release makes the Needs of the Many blog easier to find from the public website and repository.</p>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-8-tasks-useroles-member-write-role-enforcement"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.8 — Tasks.UseRoles member write role enforcement</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Added role-based member write authorization for member <code>POST</code> and <code>PUT</code>.</p>
 <p>* Defined the temporary member write role gate as <code>Owner</code> only.</p>
 <p>* Added reusable member-write authorization helper support in the AccessContext boundary.</p>
-<p>* Enforced role-aware authorization in <code>MembersController</code> write endpoints while keeping read behavior unchanged.</p>
+<p>* Enforced role-aware authorization in <code>MembersControlle	r</code> write endpoints while keeping read behavior unchanged.</p>
 <p>* Added tests for:</p>
 <p>  * allowed write role success</p>
 <p>  * active membership with insufficient role forbidden behavior</p>
 <p>  * cross-system write forbidden behavior</p>
-<h2 id="v0-8-7-tasks-frontend-single-source-frontend-and-build-sync-enforcement">v0.8.7 — Tasks.FrontEnd single-source frontend and build sync enforcement</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-7-tasks-frontend-single-source-frontend-and-build-sync-enforcement"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.7 — Tasks.FrontEnd single-source frontend and build sync enforcement</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Made <code>app/src/</code> the canonical frontend source tree.</p>
 <p>* Removed legacy runtime mirror files under <code>app/</code> to prevent source drift.</p>
@@ -39,7 +67,8 @@
 <p>* Build now enforces frontend consistency via sync + validation checks.</p>
 <p>* Runtime frontend output remains served from <code>api/PluralBridge.Api/PluralBridge.Api/wwwroot/app/</code>.</p>
 <p>* This release reduces manual asset-sync and stale-file regression risk.</p>
-<h2 id="v0-8-6-account-code-email-delivery-and-audit-diagnostics">v0.8.6 — Account code email delivery and audit diagnostics</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-6-account-code-email-delivery-and-audit-diagnostics"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.6 — Account code email delivery and audit diagnostics</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Added Azure Communication Services account-code email delivery for account workflows.</p>
 <p>* Preserved the development account-code delivery outbox for local and integration-test workflows.</p>
@@ -74,7 +103,8 @@
 <p>* Azure delivery is configuration-driven and can be disabled locally by selecting the development provider.</p>
 <p>* The development outbox remains the integration-test proof path for deterministic code retrieval.</p>
 <p>* Follow-up audit work should continue adding safe detail to other account rejection paths as those paths are touched.</p>
-<h2 id="v0-8-5-task-account-2-11-security-cleanup">v0.8.5 — Task.Account 2.11 security cleanup</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-5-task-account-2-11-security-cleanup"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.5 — Task.Account 2.11 security cleanup</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Replaced the hardcoded demo-account access path with authenticated account resolution.</p>
 <p>* Added account lookup using the immutable <code>AccountId</code> carried by the authenticated <code>NameIdentifier</code> claim.</p>
@@ -101,7 +131,8 @@
 <p>* Existing privacy-bucket boundaries and member-write audit seams remain in place.</p>
 <p>* No database schema changes or new tables were required.</p>
 <p>* Task.UIShell remains the next implementation task.</p>
-<h2 id="v0-8-4-pb-next-task-account-implementation-complete">v0.8.4 — PB-NEXT Task.Account implementation complete</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-4-pb-next-task-account-implementation-complete"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.4 — PB-NEXT Task.Account implementation complete</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Completed the PB-NEXT Task.Account implementation and verification path.</p>
 <p>* Added account test infrastructure covering the complete Account workflow.</p>
@@ -152,7 +183,8 @@
 <p>* Development code delivery continues to use the test/development outbox rather than production email delivery.</p>
 <p>* This release does not complete the public application shell or Simply Plural import workflow.</p>
 <p>* Task.UIShell is the next implementation task.</p>
-<h2 id="v0-8-3-post-shutdown-website-messaging-update">v0.8.3 — Post-shutdown website messaging update</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-3-post-shutdown-website-messaging-update"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.3 — Post-shutdown website messaging update</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Updated the public website for the post-shutdown Simply Plural phase.</p>
 <p>* Reframed public messaging away from pre-shutdown export urgency.</p>
@@ -212,9 +244,11 @@
 <p>* The old hosted read-only demo is no longer promoted as the public proof path.</p>
 <p>* Public Preview remains intentionally disabled until account setup, import review, and editable member profiles are coherent enough to show safely.</p>
 <p>* The current development priority remains completing Account and Import so the first release spine is complete.</p>
-<h2 id="v0-8-2-pb-next-chapter-3-access-enforcement-retrofit">v0.8.2 — PB-NEXT Chapter 3 access enforcement retrofit</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-2-pb-next-chapter-3-access-enforcement-retrofit"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.2 — PB-NEXT Chapter 3 access enforcement retrofit</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p><strong>Work in progress, not yet ready to be promoted to master</strong></p>
-<h2 id="v0-8-2-pb-next-chapter-3-access-enforcement-retrofit">v0.8.2 — PB-NEXT Chapter 3 access enforcement retrofit</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-2-pb-next-chapter-3-access-enforcement-retrofit"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.2 — PB-NEXT Chapter 3 access enforcement retrofit</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Completed the PB-NEXT Chapter 3 Task 3A access-context enforcement retrofit for existing API endpoints.</p>
 <p>* Preserved the protected read-only proof surface while moving existing endpoint metadata to Phase 3.</p>
@@ -258,7 +292,8 @@
 <p>* Browser member management is not implemented in this release.</p>
 <p>* Existing imported data remains unchanged.</p>
 <p>* Task 4 begins the editable member API path.</p>
-<h2 id="v0-8-1-pb-next-chapter-2-implementation-complete">v0.8.1 — PB-NEXT Chapter 2 implementation complete</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-1-pb-next-chapter-2-implementation-complete"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.1 — PB-NEXT Chapter 2 implementation complete</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Completed the PB-NEXT Chapter 2 safe-spine implementation path.</p>
 <p>* Preserved the existing protected read-only browser and API proof behavior.</p>
@@ -316,7 +351,8 @@
 <p>  * privacy buckets: 2</p>
 <p>  * custom fields: 7</p>
 <p>  * front history rows: 886</p>
-<h2 id="v0-8-0-pb-next-chapter-2-safe-spine-sql-foundation">v0.8.0 — PB-NEXT Chapter 2 safe-spine SQL foundation</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-8-0-pb-next-chapter-2-safe-spine-sql-foundation"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.8.0 — PB-NEXT Chapter 2 safe-spine SQL foundation</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <p>* Added Chapter 2 safe-spine SQL scripts under <code>scripts/sqlserver/chap2_safe_spine/scripts/</code>.</p>
 <p>* Confirmed frozen demo behavior before safe-spine work:</p>
@@ -355,7 +391,8 @@
 <p>* Existing demo read-only behavior remains the baseline.</p>
 <p>* The Simply Plural-shaped privacy bucket data remains untouched.</p>
 <p>* PB-native visibility scope, account resolver, membership resolver, authorization boundary, and diagnostic tracing remain future Chapter 2 tasks.</p>
-<h2 id="v0-7-6-contact-page">v0.7.6 — Contact page</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-6-contact-page"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.6 — Contact page</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Static public website release adding a dedicated Contact page for project-level communication.</p>
 <ul>
 <li>Added <code>website/contact.html</code>.
@@ -377,7 +414,8 @@
 <li>Added <code>contact.html</code> to the website sitemap and VS solution website items.
 </li>
 </ul>
-<h2 id="v0-7-5-conference-website-demo-navigation-polish">v0.7.5 — Conference website demo navigation polish</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-5-conference-website-demo-navigation-polish"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.5 — Conference website demo navigation polish</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>Added a Projects navigation menu between Guides and Community.
 </li>
@@ -398,7 +436,8 @@
 <li>Left app, API, database, import, upload, and Azure runtime behavior unchanged.
 </li>
 </ul>
-<h2 id="v0-7-4-conference-booth-website-update">v0.7.4 — Conference booth website update</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-4-conference-booth-website-update"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.4 — Conference booth website update</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>Added a public homepage notice that PluralBridge will be at the Power to the Plurals Conference.
 </li>
@@ -411,7 +450,8 @@
 <li>Kept app, API, database, import, upload, and Azure runtime behavior frozen from v0.7.3.
 </li>
 </ul>
-<h2 id="v0-7-3-demo-ui-polish">v0.7.3 — Demo UI polish</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-3-demo-ui-polish"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.3 — Demo UI polish</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li>Replaced the in-app login proof panel with a compact protected-session strip and logout action.
 </li>
@@ -426,7 +466,8 @@
 <li>Preserved the served/root app split and the required apiBaseUrl difference.
 </li>
 </ul>
-<h2 id="v0-7-2-conference-safe-hosted-demo-database">v0.7.2 — Conference-safe hosted demo database</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-2-conference-safe-hosted-demo-database"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.2 — Conference-safe hosted demo database</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Created and validated the conference-safe Azure SQL demo database <code>PluralBridgeDemoAnonXlat</code>.
@@ -454,7 +495,8 @@
 <p>This release marks the protected Azure-hosted browser/API proof as conference-demo ready. The deployed demo reads from the anonymized <code>PluralBridgeDemoAnonXlat</code> database, while private/source proof databases remain outside public demo configuration.</p>
 <p>Historical Azure proof and targeting artifacts remain project history. Runtime public surfaces for the app, API, website, and GitHub deployment path do not point at the private/source proof database.</p>
 <p>---</p>
-<h2 id="v0-7-1-protected-browser-button-app-proof">v0.7.1 — Protected browser button app proof</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-1-protected-browser-button-app-proof"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.1 — Protected browser button app proof</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added a protected browser button app proof under the ASP.NET Core API project.
@@ -479,7 +521,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release proves that the Azure-hosted PluralBridge API can serve a protected browser app and protected REST surface from the same App Service. It keeps the demo credential values outside repository history by using User Secrets locally and Azure App Service app settings in the deployed proof.</p>
 <p>The protected browser app remains a proof path for the Plural conference/demo objective. Later work can replace the fixed demo login with durable user/session/System mapping and decide how <code>https://thepluralbridge.org/app</code> routes to the application surface.</p>
-<h2 id="v0-7-0-read-only-c-api-and-database-backed-browser-proof">v0.7.0 — Read-only C# API and database-backed browser proof</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-7-0-read-only-c-api-and-database-backed-browser-proof"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.7.0 — Read-only C# API and database-backed browser proof</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added the first durable ASP.NET Core C# REST API under <code>api/</code>.
@@ -507,7 +550,8 @@
 <p>This release marks the first PluralBridge browser proof backed by a durable C# REST API and real Azure SQL data. It corrects the Phase 2 read-only surface so the app now proves live database retrieval across the complete 1-6 proof slice instead of static browser-side contract JSON.</p>
 <p>The API still uses a fixed Phase 2B proof context. Phase 3 remains responsible for replacing that fixed context with real login, session, and user-to-System mapping behavior.</p>
 <p>---</p>
-<h2 id="v0-6-0-azure-sql-cloud-readiness-proof">v0.6.0 — Azure SQL cloud-readiness proof</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-6-0-azure-sql-cloud-readiness-proof"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.6.0 — Azure SQL cloud-readiness proof</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Created the Azure SQL cloud-readiness proof database for the validated PluralBridge 1-6 vertical slice.
@@ -533,7 +577,8 @@
 <p>This release marks the first completed Azure SQL database-backed proof for the minimal PluralBridge 1-6 vertical slice. Private JSON export files and generated private SQL load files remain ignored and are not part of the public repository history.</p>
 <p>The next project phase can build on this proof toward the read-only REST/browser demo path for token-scoped member and front-history data.</p>
 <p>---</p>
-<h2 id="v0-5-2-website-menu-restructure">v0.5.2 — Website menu restructure</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-5-2-website-menu-restructure"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.5.2 — Website menu restructure</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Restructured the top-level public website navigation into grouped menus.
@@ -560,7 +605,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release improves the public website navigation before the later Contact/Support page work. The Contact Us item is intentionally present as a disabled placeholder; the actual Contact/Support page is deferred to a separate feature branch.</p>
 <p>---</p>
-<h2 id="v0-5-1-social-preview-image-update">v0.5.1 — Social preview image update</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-5-1-social-preview-image-update"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.5.1 — Social preview image update</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added <code>website/assets/images/pluralbridge-about-logo.png</code> as the current approved PluralBridge logo image for social previews.
@@ -575,7 +621,8 @@
 <h3 id="notes">Notes</h3>
 <p>This is a small production patch release for the public website metadata. It gets the current approved PluralBridge logo into production for link previews on Mastodon and other social platforms. Some services may cache previews, so the corrected image may appear only after cache refresh or a new share.</p>
 <p>---</p>
-<h2 id="v0-5-0-mobile-navigation-and-privacy-reminder-usability">v0.5.0 — Mobile navigation and privacy reminder usability</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-5-0-mobile-navigation-and-privacy-reminder-usability"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.5.0 — Mobile navigation and privacy reminder usability</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added the first contributor-ready starter Issues for developer-community outreach.
@@ -603,7 +650,8 @@
 <p>This release is a visible website usability release. It improves the mobile path before adding the later Contact/Support page, so users can navigate the site more clearly on phones while still seeing the privacy reminder and having access to the full warning text.</p>
 <p>The developer-outreach foundation now includes scoped starter Issues and a GitHub Discussion landing point, with the same safety boundary: contributors should use synthetic examples, redacted descriptions, and public-safe fixtures only.</p>
 <p>---</p>
-<h2 id="v0-4-2-github-discussions-and-public-project-links">v0.4.2 — GitHub Discussions and public project links</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-4-2-github-discussions-and-public-project-links"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.4.2 — GitHub Discussions and public project links</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Enabled and configured GitHub Discussions for the PluralBridge repository.
@@ -626,7 +674,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release prepares PluralBridge for developer and community participation by making GitHub Discussions visible from the repository and website, while keeping privacy boundaries and public-project workflow expectations clear.</p>
 <p>---</p>
-<h2 id="v0-4-1-release-history-bookkeeping">v0.4.1 — Release-history bookkeeping</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-4-1-release-history-bookkeeping"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.4.1 — Release-history bookkeeping</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added the missing <code>v0.4.0</code> entry to <code>TAG_TASKS.md</code> after the <code>v0.4.0</code> release tag had already been created.
@@ -639,7 +688,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release is a release-history correction. It documents the <code>v0.4.0</code> contributor-governance release in <code>TAG_TASKS.md</code> without changing the already-published <code>v0.4.0</code> tag.</p>
 <p>---</p>
-<h2 id="v0-4-0-contributor-governance-and-developer-workflow">v0.4.0 — Contributor governance and developer workflow</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-4-0-contributor-governance-and-developer-workflow"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.4.0 — Contributor governance and developer workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Expanded contributor governance guidance in <code>CONTRIBUTING.md</code>.
@@ -679,7 +729,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release prepared PluralBridge for careful developer and open-source contributor participation by documenting where discussions happen, how branches are handled, what privacy boundaries apply, and how contributors can help without handling private user data.</p>
 <p>---</p>
-<h2 id="v0-3-4-website-logo-and-release-history-access">v0.3.4 — Website logo and release-history access</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-3-4-website-logo-and-release-history-access"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.3.4 — Website logo and release-history access</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added the PluralBridge bridge image to the public website navigation.
@@ -698,7 +749,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release added the first public PluralBridge logo treatment to the website, improved project identity presentation, and made the repository tag/task history easier for visitors to find.</p>
 <p>---</p>
-<h2 id="v0-3-3-official-export-probes-and-privacy-banner">v0.3.3 — Official export probes and privacy banner</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-3-3-official-export-probes-and-privacy-banner"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.3.3 — Official export probes and privacy banner</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added inspection/probe tooling for official Simply Plural export files.
@@ -722,7 +774,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release started the investigation path for official Simply Plural export files while preserving the project safety boundary around private export data.</p>
 <p>---</p>
-<h2 id="v0-3-2-guided-export-launcher">v0.3.2 — Guided export launcher</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-3-2-guided-export-launcher"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.3.2 — Guided export launcher</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added a guided export launcher to make the export path easier for regular users.
@@ -742,7 +795,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release moved PluralBridge toward a more approachable export workflow while still keeping the current implementation script-based and local-first.</p>
 <p>---</p>
-<h2 id="v0-3-1-root-tag-task-history">v0.3.1 — Root tag task history</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-3-1-root-tag-task-history"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.3.1 — Root tag task history</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added root-level <code>TAG_TASKS.md</code> to record major work represented by repository tags.
@@ -762,7 +816,8 @@
 <h3 id="notes">Notes</h3>
 <p>This release added the repository-level task history that is now being linked from the public website.</p>
 <p>---</p>
-<h2 id="v0-3-0-public-website-documentation-rendering-and-non-technical-user-path">v0.3.0 — Public website, documentation rendering, and non-technical user path</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-3-0-public-website-documentation-rendering-and-non-technical-user-path"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.3.0 — Public website, documentation rendering, and non-technical user path</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Added generated public documentation pages under <code>website/docs</code>.
@@ -869,7 +924,8 @@
 <p>This release materially changed the public shape of PluralBridge. It made the project more legible to regular users, especially users arriving from GitHub who may not know the difference between a source repository, a ZIP download, scripts, and a finished app installer.</p>
 <p>The release keeps PluralBridge focused on preservation first: helping users understand how to export and protect their Simply Plural data while the original service remains available.</p>
 <p>---</p>
-<h2 id="docs-rendering-live-verified-documentation-rendering-workflow">docs-rendering-live — Verified documentation rendering workflow</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="docs-rendering-live-verified-documentation-rendering-workflow"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">docs-rendering-live — Verified documentation rendering workflow</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Verified the public documentation rendering workflow.
@@ -884,7 +940,8 @@
 <h3 id="notes">Notes</h3>
 <p>This was a workflow verification tag rather than a versioned release. It marks a known-good point for documentation rendering.</p>
 <p>---</p>
-<h2 id="image-fix-token-guide-screenshot-repair-point">image-fix — Token guide screenshot repair point</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="image-fix-token-guide-screenshot-repair-point"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">image-fix — Token guide screenshot repair point</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Fixed the token guide Step 6 screenshot issue.
@@ -897,7 +954,8 @@
 <h3 id="notes">Notes</h3>
 <p>This was a focused repair tag rather than a versioned release. It marks a known-good point for the corrected token-guide screenshot.</p>
 <p>---</p>
-<h2 id="v0-2-0-public-site-and-repository-maturity-baseline">v0.2.0 — Public site and repository maturity baseline</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-2-0-public-site-and-repository-maturity-baseline"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.2.0 — Public site and repository maturity baseline</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Expanded the public-facing project website.
@@ -942,7 +1000,8 @@
 <h3 id="notes">Notes</h3>
 <p>This tag represents a stronger public baseline before the larger <code>v0.3.0</code> website/documentation/user-path release.</p>
 <p>---</p>
-<h2 id="v0-1-0-initial-public-preservation-baseline">v0.1.0 — Initial public preservation baseline</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="v0-1-0-initial-public-preservation-baseline"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">v0.1.0 — Initial public preservation baseline</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="major-tasks-completed">Major tasks completed</h3>
 <ul>
 <li>Established PluralBridge as an independent preservation and continuity project.
@@ -995,7 +1054,8 @@
 <h3 id="notes">Notes</h3>
 <p>This tag represents the initial public foundation: export-first preservation, local files, private user control, and a repo structure large enough to grow into documentation, database work, viewers, and future services.</p>
 <p>---</p>
-<h2 id="current-post-v0-5-2-follow-up-queue">Current post-v0.5.2 follow-up queue</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="current-post-v0-5-2-follow-up-queue"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Current post-v0.5.2 follow-up queue</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="public-site-and-user-path-verification">Public site and user-path verification</h3>
 <ul>
 <li>Smoke-test the production site after deployment.
@@ -1104,7 +1164,8 @@
 </li>
 </ul>
 <p>---</p>
-<h2 id="current-contributor-ready-outreach-state">Current contributor-ready outreach state</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="current-contributor-ready-outreach-state"><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Current contributor-ready outreach state</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>The first starter Issues and developer landing Discussion have been created for developer-community outreach. Further Issues should still be created only when each item has a clear scope, privacy-safe boundaries, and a synthetic-data path.</p>
 <h3 id="current-starter-issues">Current starter Issues</h3>
 <ul>
@@ -1122,18 +1183,10 @@
 <h3 id="privacy-and-data-safety-boundary">Privacy and data-safety boundary</h3>
 <p>All contributor-ready Issues should assume synthetic examples, redacted descriptions, and public-safe fixtures only. Contributors should not request, post, attach, or inspect private Simply Plural exports, real System data, API tokens, authorization headers, avatar images, notes, messages, friend data, fronting history, logs, screenshots containing private data, or database files created from real exports.</p>
 <h3 id="outreach-sequencing">Outreach sequencing</h3>
-<p>Developer-community outreach should come before the Contact/Support page. Mobile navigation repair has now been addressed in the v0.5.0 work. The Contact/Support page remains the next focused website task after developer outreach stabilizes.</p>
-  </article>
+<p>Developer-community outreach should come before the Contact/Support page. Mobile navigation repair has now been addressed in the v0.5.0 work. The Contact/Support page remains the next focused website task after developer outreach stabilizes.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

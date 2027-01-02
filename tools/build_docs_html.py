@@ -1,7 +1,11 @@
 from pathlib import Path
+from dataclasses import dataclass
+from typing import Callable
 import html
 import re
 import shutil
+from recovery_guide_layout import render_recovery_guide
+from preservation_guide_layout import render_preservation_guide
 
 ROOT = Path(__file__).resolve().parents[1]
 WEBSITE = ROOT / "website"
@@ -9,6 +13,31 @@ DOCS = WEBSITE / "docs"
 DOCS_SOURCE = ROOT / "docs"
 
 NAV = """<header class="site-header"></header>"""
+
+@dataclass(frozen=True)
+class DocumentLayout:
+    article_class: str
+    body_class: str
+    stylesheet: str
+    render: Callable[[str], tuple[str, str]]
+    script: str = ""
+
+
+DOCUMENT_LAYOUTS = {
+    "recovery/SP data extraction instructions.html": DocumentLayout(
+        article_class="recovery-guide",
+        body_class="recovery-guide-page",
+        stylesheet="/docs/recovery/recovery-guide.css",
+        script="/docs/recovery/recovery-guide.js",
+        render=lambda body: (render_recovery_guide(body), ""),
+    ),
+    "start-here/simply-plural-shutdown.html": DocumentLayout(
+        article_class="preservation-guide",
+        body_class="preservation-guide-page",
+        stylesheet="/src/css/preservation-guide.css",
+        render=render_preservation_guide,
+    ),
+}
 
 def slugify(text):
     text = text.lower()
@@ -258,7 +287,75 @@ def page_title(markdown, fallback):
     return fallback
 
 def write_html_page(title, body, html_path):
+    if html_path.parent == DOCS / "developer-guide":
+        from archived_reference_layout import FILES, render_archived_reference
+        if html_path.name in FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_archived_reference(title, body, html_path.name), encoding="utf-8")
+            return
+    if html_path.parent == DOCS / "project":
+        from project_documentation_layout import FILES, render_project_documentation
+        if html_path.name in FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_project_documentation(title, body, html_path.name), encoding="utf-8")
+            return
+    if html_path == DOCS / "developer-guide" / "rest-api-with-token.html":
+        import json as api_json
+        from api_reference_layout import render_api_reference
+        spec = api_json.loads(html_path.with_name("pluralbridge-api.openapi.json").read_text(encoding="utf-8"))
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_api_reference(spec), encoding="utf-8")
+        return
+    if html_path.parent == DOCS / "system-modeling":
+        from system_modeling_notes_layout import NOTE_FILES, render_system_modeling_note
+        if html_path.name in NOTE_FILES:
+            html_path.parent.mkdir(parents=True, exist_ok=True)
+            html_path.write_text(render_system_modeling_note(title, body, html_path.name), encoding="utf-8")
+            return
+    if html_path == DOCS / "system-modeling" / "README.html":
+        from system_modeling_overview_layout import render_system_modeling_overview
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_system_modeling_overview(title, body), encoding="utf-8")
+        return
+    if html_path.parent == DOCS / "schema" and html_path.name in {
+        "samsung-smart-switch-backup-layout.html",
+        "samsung-smart-switch-photo-info-format.html",
+        "samsung-smart-switch-sp-recovery.html",
+    }:
+        from mobile_recovery_reference_layout import render_mobile_reference
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        source = html_path.with_suffix(".md").read_text(encoding="utf-8")
+        html_path.write_text(render_mobile_reference(title, source, markdown_to_html), encoding="utf-8")
+        return
+    if html_path == DOCS / "schema" / "pluralbridge-db-schema-format.html":
+        from sql_schema_layout import render_sql_schema
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_sql_schema(title, body), encoding="utf-8")
+        return
+    from schema_reference_layout import REFERENCE_FILES, render_schema_reference
+    if html_path.parent == DOCS / "schema" and html_path.name in REFERENCE_FILES:
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_schema_reference(title, body, html_path.name), encoding="utf-8")
+        return
+    if html_path == DOCS / "schema" / "README.html":
+        from schema_overview_layout import render_schema_overview
+        html_path.parent.mkdir(parents=True, exist_ok=True)
+        html_path.write_text(render_schema_overview(title, body), encoding="utf-8")
+        return
     html_path.parent.mkdir(parents=True, exist_ok=True)
+    layout = DOCUMENT_LAYOUTS.get(html_path.relative_to(DOCS).as_posix())
+    guide_stylesheet = ""
+    guide_script = ""
+    body_attributes = ""
+    article_class = "card doc-page"
+    footer = ""
+    if layout:
+        guide_stylesheet = f'<link rel="stylesheet" href="{layout.stylesheet}">\n'
+        if layout.script:
+            guide_script = f'<script src="{layout.script}"></script>\n'
+        body_attributes = f' class="{layout.body_class}"'
+        article_class = layout.article_class
+        body, footer = layout.render(body)
     html_path.write_text(f"""<!doctype html>
 <html lang="en">
 <head>
@@ -266,28 +363,28 @@ def write_html_page(title, body, html_path):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)} — PluralBridge Documentation</title>
   <meta name="description" content="{html.escape(title)}. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/src/css/style.css">
 <link rel="stylesheet" href="/vendor/prism/prism.css">
 <link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
-</head>
-<body>
+{guide_stylesheet}</head>
+<body{body_attributes}>
 {NAV}
 <main class="page">
-  <article class="card doc-page">
+  <article class="{article_class}">
 {body}
   </article>
 </main>
-<script src="/vendor/prism/prism.js"></script>
+{footer}<script src="/vendor/prism/prism.js"></script>
 <script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
+<script src="/src/js/site-menu.js"></script>
+<script src="/src/js/roadmap-accordion.js"></script>
+<script src="/src/js/api-endpoint-table-toggle.js"></script>
 <script>
 if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {{
     window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
 }}
 </script>
-</body>
+{guide_script}</body>
 </html>
 """, encoding="utf-8")
 

@@ -1,0 +1,262 @@
+/* Shutdown and data preservation. Shared panel, header, footer and button
+   primitives remain in the common site stylesheets. */
+.preservation-guide-page main.page {
+    padding-top: 24px;
+    padding-bottom: 24px;
+}
+
+.preservation-guide {
+    display: grid;
+    gap: 18px;
+}
+
+.preservation-guide .preservation-panel {
+    margin: 0;
+    min-width: 0;
+}
+
+.preservation-guide .preservation-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 12px;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+}
+
+.preservation-guide h1.preservation-heading {
+    font-size: clamp(1.45rem, 3.2vw, 1.85rem);
+}
+
+.preservation-guide h2.preservation-heading {
+    font-size: clamp(1.18rem, 2.5vw, 1.45rem);
+}
+
+.preservation-guide h3 {
+    margin: 16px 0 8px;
+    font-size: 1.05rem;
+    line-height: 1.35;
+}
+
+.preservation-guide .preservation-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    color: var(--accent);
+}
+
+.preservation-guide p {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    line-height: 1.58;
+}
+
+.preservation-guide p:last-child {
+    margin-bottom: 0;
+}
+
+.preservation-guide .preservation-backup-list {
+    padding: 0;
+    margin: 14px 0 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+.preservation-guide .preservation-backup-list > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+}
+
+.preservation-guide .preservation-backup-list strong {
+    display: block;
+    color: var(--text-main);
+    margin-bottom: 3px;
+}
+
+.preservation-guide .preservation-table-wrap {
+    margin: 0 0 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.preservation-guide .preservation-recovery-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .97rem;
+    margin: 0;
+}
+
+.preservation-guide .preservation-recovery-table th,
+.preservation-guide .preservation-recovery-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.preservation-guide .preservation-recovery-table thead th {
+    color: var(--text-main);
+    background: var(--panel-soft);
+    font-weight: 700;
+}
+
+.preservation-guide .preservation-recovery-table tbody th {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.preservation-guide .preservation-recovery-table thead th:last-child,
+.preservation-guide .preservation-recovery-table td {
+    text-align: right;
+    width: 1%;
+    white-space: nowrap;
+}
+
+.preservation-guide .preservation-recovery-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.preservation-guide .preservation-device {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.preservation-guide .preservation-device-logo {
+    display: block;
+    width: 46px;
+    height: 28px;
+    flex: 0 0 46px;
+    object-fit: contain;
+    object-position: center;
+}
+
+/* The Samsung wordmark is dark blue. Retain a light backing for contrast. */
+.preservation-guide .preservation-device-logo[alt="Samsung"] {
+    background: #fff;
+    border-radius: 5px;
+    padding: 2px;
+}
+
+.preservation-guide .preservation-status {
+    display: inline-block;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: .85rem;
+    line-height: 1.35;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.preservation-guide .preservation-status-confirmed {
+    color: #a0e9bb;
+    background: rgba(38, 105, 67, .32);
+    border-color: rgba(134, 217, 175, .5);
+}
+
+.preservation-guide .preservation-status-progress,
+.preservation-guide .preservation-warning {
+    color: #ffda8c;
+    background: rgba(110, 80, 35, .4);
+    border-color: rgba(240, 202, 119, .52);
+}
+
+.preservation-guide .preservation-warning {
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.preservation-guide .preservation-warning-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.preservation-guide .preservation-warning-heading .preservation-icon {
+    color: inherit;
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+}
+
+.preservation-guide .preservation-warning p {
+    color: inherit;
+}
+
+.preservation-guide .preservation-actions {
+    margin: 14px 0 0;
+    gap: 10px;
+}
+
+.preservation-guide .preservation-button {
+    gap: 8px;
+    font-size: .95rem;
+    text-align: center;
+    white-space: normal;
+}
+
+.preservation-guide .preservation-button .preservation-icon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+}
+
+.preservation-guide a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+    .preservation-guide .preservation-panel {
+        padding: 22px;
+    }
+
+    .preservation-guide .preservation-heading {
+        gap: 9px;
+    }
+}
+
+@media (max-width: 540px) {
+    .preservation-guide .preservation-panel {
+        padding: 16px;
+    }
+
+    .preservation-guide .preservation-recovery-table {
+        font-size: .88rem;
+    }
+
+    .preservation-guide .preservation-recovery-table th,
+    .preservation-guide .preservation-recovery-table td {
+        padding: 9px 7px;
+    }
+
+    .preservation-guide .preservation-device {
+        gap: 8px;
+    }
+
+    .preservation-guide .preservation-device-logo {
+        width: 36px;
+        height: 24px;
+        flex-basis: 36px;
+    }
+
+    .preservation-guide .preservation-status {
+        font-size: .76rem;
+        padding: 3px 7px;
+    }
+
+    .preservation-guide .preservation-backup-list > li,
+    .preservation-guide .preservation-warning {
+        padding: 12px;
+    }
+}

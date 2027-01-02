@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge Roadmap and Post-Release Task List — PluralBridge Documentation</title>
   <meta name="description" content="PluralBridge Roadmap and Post-Release Task List. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
 </head>
-<body>
+<body class="system-modeling-notes-page project-documentation-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-roadmap-and-post-release-task-list">PluralBridge Roadmap and Post-Release Task List</h1>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-roadmap-and-post-release-task-list">PluralBridge Roadmap and Post-Release Task List</h1><div class="model-version-banner"><span class="model-version-badge model-version-historical">Earlier version · Historical record</span><p>Preserved in its original form. Read the <a href="roadmap-2027-01.html">January development roadmap</a> for the January 2027 update.</p></div>
 <p>This roadmap captures the work after the first public repository release.</p>
 <p>PluralBridge stays preservation-first: protect preserved data, define stable service contracts, then expand clients and hosting.</p>
 <p>PluralBridge is published by Needs of the Many.</p>
 <p>PluralBridge is independent and has no affiliation with Simply Plural, Apparyllis, or the Simply Plural development team.</p>
-<h2 id="purpose">Purpose</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="purpose" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Purpose</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>This roadmap is the working queue for service-side architecture and post-release delivery.</p>
 <p>Core priorities:</p>
 <ul>
@@ -48,7 +49,8 @@
 <li>PluralBridge should preserve source fidelity while using storage primitives that are auditable, queryable, and maintainable.
 </li>
 </ul>
-<h2 id="status-legend">Status Legend</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="status-legend" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Status Legend</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <ul>
 <li><code>Now</code> = immediate active focus.
 </li>
@@ -57,7 +59,8 @@
 <li><code>Later</code> = post-contract or scale-dependent work.
 </li>
 </ul>
-<h2 id="status-checklist">Status Checklist</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="status-checklist" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Status Checklist</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Legend:</p>
 <ul>
 <li>✅ complete
@@ -90,7 +93,8 @@
 <li>⬜ Cloud roadmap execution (Azure first, AWS later) on stable contract base.
 </li>
 </ul>
-<h2 id="current-workstreams">Current Workstreams</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="current-workstreams" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Current Workstreams</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <h3 id="local-rest-service-boundary">Local REST Service Boundary</h3>
 <p>Build the first service layer before SQLite migration and before viewer-first work.</p>
 <p>Key tasks:</p>
@@ -107,7 +111,7 @@
 </li>
 </ul>
 <p>Initial service-side solution shape:</p>
-<pre><code class="language-text">PluralBridge.Service.sln
+<pre class="model-note-code" tabindex="0"><code class="language-text">PluralBridge.Service.sln
 
 src/PluralBridge.Api/
 src/PluralBridge.Business/
@@ -135,10 +139,10 @@ tests/PluralBridge.Data.Tests/</code></pre>
 </li>
 </ul>
 <p>Recommended route families:</p>
-<pre><code class="language-text">/api/v1/...    PluralBridge native API
+<pre class="model-note-code" tabindex="0"><code class="language-text">/api/v1/...    PluralBridge native API
 /sp/v1/...     Simply Plural/Apparyllis-shaped compatibility API</code></pre>
 <p>Contract lifecycle:</p>
-<pre><code class="language-text">draft -&gt; preview -&gt; stable -&gt; deprecated -&gt; retired</code></pre>
+<pre class="model-note-code" tabindex="0"><code class="language-text">draft -&gt; preview -&gt; stable -&gt; deprecated -&gt; retired</code></pre>
 <h3 id="service-organization-mvc-style-separation">Service Organization (MVC-Style Separation)</h3>
 <p>The first executable may be console-hosted, but architecture should stay layered and non-monolithic.</p>
 <p>Service organization:</p>
@@ -174,7 +178,7 @@ tests/PluralBridge.Data.Tests/</code></pre>
 </li>
 </ul>
 <p>Example shell direction:</p>
-<pre><code class="language-text">pbcli shell
+<pre class="model-note-code" tabindex="0"><code class="language-text">pbcli shell
 PluralBridge&gt; members list
 PluralBridge&gt; member get &lt;id&gt;
 PluralBridge&gt; notes list &lt;id&gt;
@@ -247,7 +251,7 @@ PluralBridge&gt; quit</code></pre>
 </li>
 </ul>
 <p>Suggested filename:</p>
-<pre><code class="language-text">PluralBridge_User_Guide.docx</code></pre>
+<pre class="model-note-code" tabindex="0"><code class="language-text">PluralBridge_User_Guide.docx</code></pre>
 <h3 id="sqlite-support-after-service-boundary">SQLite Support (After Service Boundary)</h3>
 <p>SQLite remains the preferred local/offline runtime database for ordinary users, but should follow service-boundary stabilization.</p>
 <p>Key tasks:</p>
@@ -371,7 +375,8 @@ PluralBridge&gt; quit</code></pre>
 <li>Position PluralBridge as an import/preservation bridge, including for other tools.
 </li>
 </ul>
-<h2 id="consolidated-work-order">Consolidated Work Order</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="consolidated-work-order" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Consolidated Work Order</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Legend:</p>
 <p>✅ complete · 🟡 in progress · ⬜ planned / queued</p>
 <ul>
@@ -404,21 +409,15 @@ PluralBridge&gt; quit</code></pre>
 <li>⬜ Scale contributor onboarding and support-channel docs as architecture and contracts stabilize.
 </li>
 </ul>
-<h2 id="suggested-work-order">Suggested Work Order</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="suggested-work-order" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Suggested Work Order</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
 <p>Use the consolidated work order above as the active sequence. Reorder only when a dependency changes or a blocker appears.</p>
-<h2 id="guiding-principle">Guiding Principle</h2>
-<p>Preserve data first. Establish the local REST boundary. Stabilize contracts. Then expand portability through SQLite, local viewers, cloud migration, compatibility APIs, and future clients.</p>
-  </article>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="guiding-principle" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">Guiding Principle</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<p>Preserve data first. Establish the local REST boundary. Stabilize contracts. Then expand portability through SQLite, local viewers, cloud migration, compatibility APIs, and future clients.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

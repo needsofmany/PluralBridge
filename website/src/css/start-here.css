@@ -1,0 +1,148 @@
+/* Start Here page-specific styles. Shared website chrome remains in style.css. */
+.start-here-page .start-here-panel {
+	margin-top: 0;
+}
+
+.start-here-page .start-here-panel h1 {
+	margin: 0 0 14px;
+	font-size: clamp(1.45rem, 3.2vw, 1.85rem);
+	line-height: 1.18;
+	letter-spacing: -0.03em;
+}
+
+.start-here-page .start-here-intro {
+	margin: 0 0 18px;
+	font-size: 1rem;
+	line-height: 1.58;
+}
+
+.start-here-page .start-path {
+	display: grid;
+	grid-template-columns: 24px minmax(0, 1fr) 18px;
+	align-items: start;
+	gap: 16px;
+	cursor: pointer;
+	list-style: none;
+	padding: 16px 6px;
+	border-top: 1px solid var(--line-soft);
+	color: var(--text-main);
+	text-decoration: none;
+	border-radius: 0;
+}
+
+.start-here-page .start-path:hover,
+.start-here-page .start-path:focus-visible {
+	background: var(--panel-soft);
+}
+
+.start-here-page .start-path:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.start-here-page .start-path-title {
+	display: block;
+	font-weight: 700;
+	margin: 0 0 5px;
+	font-size: 1.1rem;
+	line-height: 1.3;
+	letter-spacing: normal;
+}
+
+.start-here-page .start-path-description {
+	display: block;
+	margin: 0;
+	font-size: 1rem;
+	line-height: 1.58;
+}
+
+.start-here-page .start-path-icon {
+	width: 24px;
+	height: 24px;
+	color: var(--accent);
+}
+
+.start-here-page .start-path-arrow {
+	width: 18px;
+	height: 18px;
+	align-self: center;
+	color: var(--text-soft);
+}
+
+@media (max-width: 760px) {
+	.start-here-page .start-here-panel {
+		padding: 22px;
+	}
+
+	.start-here-page .start-path {
+		gap: 10px;
+		padding: 14px 2px;
+		grid-template-columns: 22px minmax(0, 1fr) 16px;
+	}
+}
+
+.start-here-page summary::-webkit-details-marker { display: none; }
+.start-path-item[open] > .start-path .start-path-arrow { transform: rotate(90deg); }
+.start-path-body { padding: 0 40px 22px; }
+.start-path-body p { margin: 0 0 12px; line-height: 1.58; }
+.start-steps { padding-left: 1.5em; margin: 0; }
+.start-steps > li { padding: 12px 0 18px; }
+.start-steps > li + li { border-top: 1px solid var(--line-soft); }
+.start-steps h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.start-shots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; margin: 12px 0 0; }
+.start-shot { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: min(240px, 100%); margin: 0; }
+.start-shot-trigger { display: block; width: auto; max-width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.start-shot-trigger:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; border-radius: 8px; }
+.start-shot img { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 190px; border-radius: 8px; }
+.start-shot figcaption { width: 100%; margin-top: 8px; color: var(--text-soft); font-size: .88rem; line-height: 1.4; text-align: center; }
+.start-lightbox { box-sizing: border-box; max-width: 96vw; max-height: 96vh; background: #fff; color: #222; border: 0; border-radius: 8px; padding: 12px; }
+.start-lightbox::backdrop { background: rgba(0, 0, 0, .8); }
+.start-lightbox-close { display: block; margin: 0 0 8px auto; cursor: pointer; padding: 6px 12px; }
+.start-lightbox img { display: block; max-width: 90vw; max-height: 82vh; object-fit: contain; }
+@media (max-width: 760px) {
+    .start-path-body { padding: 0 0 18px 10px; }
+    .start-shots-pair { flex-direction: column; }
+}
+
+/* Moving from another application: use the homepage data-row proportions. */
+.start-export-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 24px;
+    align-items: center;
+}
+.start-export-row p { margin-bottom: 0; }
+.start-export-image {
+    display: block;
+    max-width: 100%;
+    max-height: 190px;
+    width: auto;
+    height: auto;
+    justify-self: center;
+    border-radius: 8px;
+}
+@media (max-width: 760px) {
+    .start-export-row { grid-template-columns: 1fr; gap: 12px; }
+}
+
+.start-export-row > .start-shot { justify-self: center; }
+.start-export-row ul { margin: 8px 0 12px; padding-left: 1.4rem; }
+
+/* Align recovery titles, paragraphs and screenshots at the top. */
+.start-recovery-steps .start-export-row { align-items: start; }
+.start-recovery-steps > li:first-child { padding-top: 0; }
+
+/* Raise the first recovery image alongside the section heading on desktop. */
+@media (min-width: 1000px) {
+    .start-path-item[open]:has(.start-recovery-steps) > .start-path .start-path-copy { padding-right: 240px; }
+    .start-recovery-steps > li:first-child .start-shot { margin-top: -56px; position: relative; z-index: 1; }
+}
+
+/* Privacy: distinguish status actions and make the tall visibility menu readable. */
+.start-export-row .start-visibility-break { margin-top: 0.75rem; }
+.start-visibility-shot img { max-height: 440px; }
+
+/* Give the inheritance examples their own paragraph and list spacing. */
+.start-inheritance-row p { margin-bottom: 12px; }
+.start-inheritance-row p + ul { margin-top: -4px; margin-bottom: 16px; }
+.start-inheritance-row p:last-child { margin-bottom: 0; }

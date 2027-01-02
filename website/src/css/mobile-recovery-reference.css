@@ -1,0 +1,18 @@
+/* Smart Switch reference-specific layout, extending the shared schema-reference theme. */
+.mobile-recovery-reference-page .mobile-recovery-topic .schema-reference-details-body { padding-bottom: 24px; }
+.mobile-recovery-reference-page .schema-reference-details-body h3 { margin: 22px 0 10px; font-size: 1.08rem; line-height: 1.45; overflow-wrap: anywhere; }
+.mobile-recovery-reference-page .schema-reference-details-body h3:first-child { margin-top: 0; }
+.mobile-recovery-reference-page .schema-reference-details-body ol { padding-left: 24px; }
+.mobile-recovery-reference-page .schema-reference-details-body ol li + li { margin-top: 9px; }
+.mobile-recovery-reference-page .schema-reference-table-wrap { margin: 12px 0 18px; }
+.mobile-recovery-reference-page .mobile-recovery-table-2 th:first-child { width: 38%; }
+.mobile-recovery-reference-page .mobile-recovery-table-3 th:first-child { width: 34%; }
+.mobile-recovery-reference-page .mobile-recovery-table-3 th:nth-child(2) { width: 20%; }
+.mobile-recovery-reference-page .mobile-recovery-table-4 th:first-child { width: 27%; }
+.mobile-recovery-reference-page .mobile-recovery-table-4 th:nth-child(2) { width: 17%; }
+.mobile-recovery-reference-page .mobile-recovery-table-4 th:nth-child(3) { width: 13%; }
+.mobile-recovery-reference-page .mobile-recovery-code { margin: 12px 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mobile-recovery-reference-page p code, .mobile-recovery-reference-page li code, .mobile-recovery-reference-page h3 code { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+    .mobile-recovery-reference-page .mobile-recovery-table th, .mobile-recovery-reference-page .mobile-recovery-table td { padding: 8px 6px; }
+}

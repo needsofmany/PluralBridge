@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PluralBridge Spine Design Note — PluralBridge Documentation</title>
   <meta name="description" content="PluralBridge Spine Design Note. PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  
 </head>
-<body>
+<body class="system-modeling-notes-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="pluralbridge-spine-design-note">PluralBridge Spine Design Note</h1>
-<h2 id="focused-system-context-and-flexible-system-modeling">Focused System Context and Flexible System Modeling</h2>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-spine-design-note"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>PluralBridge Spine Design Note</span></h1><div class="model-version-banner"><span class="model-version-badge model-version-historical">July 2026 · Historical design</span><p>Preserved as originally written. For the January 2027 design, see <a href="pluralbridge_relationship_engine_architecture.html">Relationship Engine Architecture</a>.</p></div>
+<h2 class="model-note-subtitle" id="focused-system-context-and-flexible-system-modeling">Focused System Context and Flexible System Modeling</h2>
 <p><strong>Created: 2026-07-01 02:03 PM PT</strong></p>
 <p>This note captures one design idea in progress: how 🧭 focus, 🔐 membership, and 🧱 System relationships should be separated in the spine. It records the boundary that relationship shape is descriptive and does not grant authority by itself. It stands on its own as a working concept note, not a final roadmap decision.</p>
-<h2 id="start-here">Start Here</h2>
+</section>
+<details class="section model-note-panel model-note-topic" id="start-here" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2Z"/><path d="M12 6v15"/></svg><span role="heading" aria-level="2">Start Here</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>This note is for engineering/design decisions around the Account/System/Membership spine.
 </li>
@@ -26,7 +28,9 @@
 <li>Keep one core rule in mind: 🧱 structure describes relationships; 🔐 access comes from explicit authority.
 </li>
 </ul>
-<h2 id="quick-concept-key">Quick Concept Key</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="quick-concept-key" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span role="heading" aria-level="2">Quick Concept Key</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>🧭 <strong>Focus</strong> = active System context for current operations.
 </li>
@@ -43,7 +47,9 @@
 <li>📝 <strong>Working note</strong> = idea capture in progress, not a final roadmap contract.
 </li>
 </ul>
-<h2 id="what-this-note-is-not">What This Note Is Not</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="what-this-note-is-not" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">What This Note Is Not</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li>Not a release checklist.
 </li>
@@ -52,12 +58,16 @@
 <li>Not a requirement that every System follow one hierarchy.
 </li>
 </ul>
-<h2 id="purpose">Purpose</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="purpose" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">Purpose</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>This note captures an important spine-level design decision for PluralBridge:</p>
 <p>PluralBridge should support flexible, user-authored System modeling rather than enforcing a single official hierarchy.</p>
 <p>This came out of discussion around whether there can be more than one root System. Input from a DID therapist reinforced that priority should be given to how a System, or sets of Systems, want to model themselves rather than forcing an external or clinical rule into the software.</p>
 <p>This is the right place to nail the decision down because we are currently working on the Account / System / Membership spine. Once the spine hardens, assumptions about what a System is will become expensive to reverse.</p>
-<h2 id="core-design-decision">Core Design Decision</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="core-design-decision" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Core Design Decision</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge supports user-authored System modeling.</p>
 <p>A PluralBridge account may have access to one or more Systems. A System may exist without a parent System. More than one root-level System may exist for the same account or account group.</p>
 <p>🧱 System relationships are descriptive structure. They are not proof of legitimacy, clinical category, hierarchy, or authority.</p>
@@ -82,7 +92,9 @@
 </ul>
 <p>Authorization, 🛡️ privacy, consent, and audit must remain separate from relationship shape.</p>
 <p>A parent/child or related-System link does not automatically grant access unless an explicit 🔐 membership, consent, or policy rule grants it.</p>
-<h2 id="important-invariant">Important Invariant</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="important-invariant" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4v5c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg><span role="heading" aria-level="2">Important Invariant</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li><code>SystemId</code> is the isolation boundary.
 </li>
@@ -93,7 +105,9 @@
 <li>🧱 Relationships do not automatically create authority.
 </li>
 </ul>
-<h2 id="current-technical-assessment">Current Technical Assessment</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="current-technical-assessment" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Current Technical Assessment</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>As currently designed, there is no technical constraint blocking this direction.</p>
 <p>The spine already separates the important concepts:</p>
 <ul>
@@ -110,7 +124,9 @@
 </ul>
 <p>That means allowing multiple root Systems does not require undoing the spine.</p>
 <p>The work is mostly to preserve the rule that parent/child structure must not become responsible for access.</p>
-<h2 id="avoid-these-assumptions">Avoid These Assumptions</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="avoid-these-assumptions" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Avoid These Assumptions</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Do not assume:</p>
 <ul>
 <li>one account = one root System
@@ -141,7 +157,9 @@
 <li>future relationship constraints
 </li>
 </ul>
-<h2 id="root-parent-and-focus">Root, Parent, and Focus</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="root-parent-and-focus" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">Root, Parent, and Focus</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The word "root" should not mean "there can be only one."</p>
 <ul>
 <li><strong>Root System</strong>: A System with no parent relationship. There may be zero, one, or many root Systems visible to an account.
@@ -164,7 +182,9 @@
 <li>🧱 Relationships decide how Systems are organized or displayed.
 </li>
 </ul>
-<h2 id="default-case">Default Case</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="default-case" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Default Case</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The default first-release case stays simple:</p>
 <ul>
 <li>👤 Account signs in.
@@ -179,19 +199,21 @@
 </li>
 </ul>
 <p>But the model does not break when the account can access multiple Systems:</p>
-<pre><code class="language-text">Account
+<pre class="model-note-code" tabindex="0"><code class="language-text">Account
   -&gt; Membership in System A
   -&gt; Membership in System B
   -&gt; Membership in System C
 
 Focus: System B</code></pre>
 <p>Or when Systems are related:</p>
-<pre><code class="language-text">System A
+<pre class="model-note-code" tabindex="0"><code class="language-text">System A
   -&gt; Child System A1
   -&gt; Child System A2
 
 Focus: System A1</code></pre>
-<h2 id="focus-and-fronting">Focus and Fronting</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="focus-and-fronting" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">Focus and Fronting</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The idea of focus maps to lived use.</p>
 <p>Only one System context has focus at a time.</p>
 <p>That focused System may have:</p>
@@ -225,9 +247,11 @@ Focus: System A1</code></pre>
 <li>Fronting state belongs to a System, not directly to the account.
 </li>
 </ul>
-<h2 id="windows-window-manager-analogy">Windows / Window Manager Analogy</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="windows-window-manager-analogy" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Windows / Window Manager Analogy</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The Windows/window-manager comparison is useful because it separates root objects, containment/relationship, and active focus.</p>
-<pre><code class="language-text">Desktop / window manager
+<pre class="model-note-code" tabindex="0"><code class="language-text">Desktop / window manager
   = PluralBridge account/session context
 
 Top-level windows
@@ -259,9 +283,11 @@ Input focus / permissions
 <li>It does not automatically grant access.
 </li>
 </ul>
-<h2 id="wpf-analogy">WPF Analogy</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="wpf-analogy" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">WPF Analogy</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge is conceptually similar to a WPF-style context system for plural data.</p>
-<pre><code class="language-text">WPF Application / runtime
+<pre class="model-note-code" tabindex="0"><code class="language-text">WPF Application / runtime
   -&gt; PluralBridge app/runtime
 
 Dispatcher
@@ -297,7 +323,9 @@ Thread affinity
 <p>Do not touch UI objects from the wrong Dispatcher.</p>
 <p>PluralBridge rule:</p>
 <p>Do not touch System data from the wrong FocusedSystemContext.</p>
-<h2 id="focusedsystemcontext">FocusedSystemContext</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="focusedsystemcontext" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span role="heading" aria-level="2">FocusedSystemContext</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge "focus" is effectively a human/System-scoped 🧭 execution context.</p>
 <p>🧭 FocusedSystemContext is the active System context that app operations are routed through.</p>
 <p>All protected member, front, note, group, import-preview, privacy, and audit operations should execute inside the focused System context unless explicitly scoped otherwise.</p>
@@ -321,9 +349,11 @@ Thread affinity
 </ul>
 </li>
 </ul>
-<h2 id="context-stack">Context Stack</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="context-stack" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span role="heading" aria-level="2">Context Stack</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Every protected operation should resolve:</p>
-<pre><code class="language-text">AccountContext
+<pre class="model-note-code" tabindex="0"><code class="language-text">AccountContext
   -&gt; who is signed in
 
 MembershipContext
@@ -336,7 +366,9 @@ OperationContext
   -&gt; what is being read, written, imported, or audited inside that focused System</code></pre>
 <p>Invariant:</p>
 <p>No System operation runs without a resolved 🧭 FocusedSystemContext.</p>
-<h2 id="effect-on-api-me">Effect on /api/me</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="effect-on-api-me" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Effect on /api/me</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>/api/me is not merely returning "the user and a system."</p>
 <p>It is resolving the current execution context for the app.</p>
 <p>It should make clear:</p>
@@ -353,7 +385,9 @@ OperationContext
 </li>
 </ul>
 <p><code>currentSystem</code> should be understood internally as the 🧭 focused System.</p>
-<h2 id="effect-on-import">Effect on Import</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="effect-on-import" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Effect on Import</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>Import preview should execute inside a 🧭 FocusedSystemContext.</p>
 <p>The import path should not assume:</p>
 <ul>
@@ -368,7 +402,9 @@ OperationContext
 </ul>
 <p>Import should preserve source meaning before converting it.</p>
 <p>If Simply Plural or another source app implies relationship, grouping, privacy bucket, member, custom front, front history, or note structure, PluralBridge should preserve that meaning as faithfully as possible and map it into the 🧭 focused System context.</p>
-<h2 id="effect-on-ui">Effect on UI</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="effect-on-ui" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Effect on UI</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>The user's System model is not required to match the UI tree.</p>
 <p>The UI may present Systems as:</p>
 <ul>
@@ -392,7 +428,9 @@ OperationContext
 <p>But UI presentation must not rewrite the underlying 🧱 relationship model or 🔐 authorization model.</p>
 <p>"Switch focus" is a better internal phrase than "switch root."</p>
 <p>"Switch system" may still be fine in user-facing UI language, but internally "focus" is better because it does not imply there is only one valid top and does not imply that moving around the model changes authorization.</p>
-<h2 id="professional-clinical-research-input">Professional / Clinical / Research Input</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="professional-clinical-research-input" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 8.6c0 4.2-4.7 8.3-8.8 11.6-4.1-3.3-8.8-7.4-8.8-11.6a4.7 4.7 0 0 1 8.8-2.4 4.7 4.7 0 0 1 8.8 2.4Z"/></svg><span role="heading" aria-level="2">Professional / Clinical / Research Input</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>This design direction also suggests a future discussion-board section for professionals.</p>
 <ul>
 <li><strong>Possible section name</strong>: Professional / Clinical / Research Input
@@ -453,7 +491,9 @@ OperationContext
 <li>no default sharing of private System data
 </li>
 </ul>
-<h2 id="backlog-design-task">Backlog / Design Task</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="backlog-design-task" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Backlog / Design Task</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <ul>
 <li><strong>Task</strong>: Confirm flexible System relationship model during spine work.
 </li>
@@ -466,25 +506,25 @@ OperationContext
 <li><strong>Reason</strong>: Systems may model themselves in different ways. PluralBridge should preserve and support that modeling rather than forcing all users into a single hierarchy.
 </li>
 </ul>
-<h2 id="short-form-design-principle">Short Form Design Principle</h2>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="short-form-design-principle" open><summary><span class="model-note-summary-label"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span role="heading" aria-level="2">Short Form Design Principle</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="model-note-body">
 <p>PluralBridge supports flexible System modeling from the start.</p>
 <p>🧭 Focus is the active System context.</p>
 <p>Fronting is activity within that context.</p>
 <p>🔐 Membership decides access.</p>
 <p>🧭 Focus decides working context.</p>
 <p>🧱 Relationships decide organization.</p>
-<p>No System operation runs outside a resolved 🧭 FocusedSystemContext.</p>
-  </article>
+<p>No System operation runs outside a resolved 🧭 FocusedSystemContext.</p></div></details>
+  <div class="actions model-note-return">
+    <a class="button" href="README.html"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>System Modeling Overview</span></a>
+    <a class="button" href="/docs.html#system-modeling"><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

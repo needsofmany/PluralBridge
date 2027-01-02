@@ -1,0 +1,54 @@
+/* Shared layout for the observed JSON format documents. */
+.schema-reference-page .schema-reference-content { display: grid; gap: 18px; }
+.schema-reference-page .schema-reference-panel { min-width: 0; margin: 0; }
+.schema-reference-page .schema-reference-heading { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 14px; line-height: 1.3; }
+.schema-reference-page h1.schema-reference-heading { font-size: clamp(1.45rem, 3.2vw, 1.85rem); }
+.schema-reference-page h2.schema-reference-heading, .schema-reference-page .schema-reference-tree-title { font-size: clamp(1.18rem, 2.5vw, 1.45rem); font-weight: 720; }
+.schema-reference-page .schema-reference-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--accent); }
+.schema-reference-page .schema-reference-panel p, .schema-reference-page .schema-reference-panel li { font-size: 1rem; line-height: 1.58; overflow-wrap: anywhere; }
+.schema-reference-page .schema-reference-panel p { margin: 0 0 12px; }
+.schema-reference-page .schema-reference-panel p:last-child { margin-bottom: 0; }
+.schema-reference-page .schema-reference-panel ul { padding-left: 22px; margin: 12px 0; }
+.schema-reference-page .schema-reference-panel li + li { margin-top: 6px; }
+.schema-reference-page .schema-reference-subtitle { color: var(--text-muted); }
+.schema-reference-page .schema-reference-filename { color: var(--text-muted); font-size: .9rem; }
+.schema-reference-page .schema-reference-download { margin: 10px 0; }
+.schema-reference-page .schema-reference-download .button, .schema-reference-page .schema-reference-return .button { gap: 8px; white-space: normal; max-width: 100%; }
+.schema-reference-page .schema-reference-download .schema-reference-icon, .schema-reference-page .schema-reference-return .schema-reference-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.schema-reference-page .schema-reference-return { margin: 0; flex-wrap: wrap; }
+.schema-reference-page .schema-reference-record { margin: 8px 0 0; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(12, 22, 34, .32); min-width: 0; }
+.schema-reference-page .schema-reference-tree-panel { padding: 0; }
+.schema-reference-page .schema-reference-record > summary, .schema-reference-page .schema-reference-tree-panel > summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; border-radius: inherit; }
+.schema-reference-page .schema-reference-tree-panel > summary { padding: 24px 30px; }
+.schema-reference-page summary::-webkit-details-marker { display: none; }
+.schema-reference-page summary::marker { content: ''; }
+.schema-reference-page summary:hover { background: var(--panel-soft); }
+.schema-reference-page summary:focus-visible, .schema-reference-page a:focus-visible, .schema-reference-page .schema-reference-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.schema-reference-page .schema-reference-summary-label { display: flex; align-items: flex-start; gap: 10px; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.schema-reference-page .schema-reference-record-status { flex: 0 0 auto; }
+.schema-reference-page summary > .schema-reference-icon { width: 20px; height: 20px; flex-basis: 20px; }
+.schema-reference-page details[open] > summary > .schema-reference-icon { transform: rotate(90deg); }
+.schema-reference-page .schema-reference-details-body { margin: 0 16px; padding: 16px 0; border-top: 1px solid var(--line-soft); min-width: 0; }
+.schema-reference-page .schema-reference-tree-panel .schema-reference-details-body { margin: 0 30px; }
+.schema-reference-page .schema-reference-tree { background: #0e151f; color: #e8edf5; border-radius: 10px; border: 1px solid var(--line-soft); padding: 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .95rem/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-ligatures: none; }
+.schema-reference-page .schema-reference-tree code { color: inherit; font: inherit; background: transparent; padding: 0; white-space: inherit; text-shadow: none; }
+.schema-reference-page .schema-reference-table-wrap { overflow-x: auto; min-width: 0; margin: 0; border: 1px solid var(--line-soft); border-radius: 10px; }
+.schema-reference-page .schema-reference-table { width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed; background: rgba(10, 19, 29, .58); }
+.schema-reference-page .schema-reference-table th, .schema-reference-page .schema-reference-table td { text-align: left; vertical-align: top; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line-soft); font-size: .95rem; line-height: 1.5; overflow-wrap: anywhere; }
+.schema-reference-page .schema-reference-table th { color: var(--text-main); background: rgba(72, 108, 133, .28); font-weight: 700; }
+.schema-reference-page .schema-reference-table tr:last-child td { border-bottom: 0; }
+.schema-reference-page .schema-reference-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, .035); }
+.schema-reference-page .schema-reference-table-fields th:nth-child(1) { width: 34%; }
+.schema-reference-page .schema-reference-table-fields th:nth-child(2) { width: 18%; }
+.schema-reference-page .schema-reference-table-status th:first-child { width: 32%; }
+.schema-reference-page .schema-reference-table code { color: var(--text-main); background: transparent; padding: 0; font-size: .92em; white-space: normal; overflow-wrap: anywhere; text-shadow: none; }
+@media (max-width: 760px) {
+    .schema-reference-page .schema-reference-panel { padding: 22px; }
+    .schema-reference-page .schema-reference-tree-panel { padding: 0; }
+    .schema-reference-page .schema-reference-tree-panel > summary { padding: 20px 22px; }
+    .schema-reference-page .schema-reference-tree-panel .schema-reference-details-body { margin: 0 22px; }
+    .schema-reference-page .schema-reference-table th, .schema-reference-page .schema-reference-table td { padding: 8px; font-size: .87rem; }
+    .schema-reference-page .schema-reference-table-fields th:nth-child(1) { width: 37%; }
+    .schema-reference-page .schema-reference-table-fields th:nth-child(2) { width: 21%; }
+    .schema-reference-page .schema-reference-tree { font-size: .85rem; padding: 12px; }
+}

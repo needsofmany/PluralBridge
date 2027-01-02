@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Samsung Smart Switch PHOTO_INFO.json Format (Observed) — PluralBridge Documentation</title>
-  <meta name="description" content="Samsung Smart Switch PHOTO_INFO.json Format (Observed). PluralBridge documentation published by Needs of the Many.">
-  <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/vendor/prism/prism.css">
-<link rel="stylesheet" href="/vendor/prism/pluralbridge-code-theme.css">
+  <meta name="description" content="Samsung Smart Switch PHOTO_INFO.json Format (Observed). PluralBridge technical recovery documentation.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/schema-reference.css">
+  <link rel="stylesheet" href="/src/css/mobile-recovery-reference.css">
 </head>
-<body>
+<body class="schema-reference-page mobile-recovery-reference-page">
 <header class="site-header"></header>
-<main class="page">
-  <article class="card doc-page">
-<h1 id="samsung-smart-switch-photo-info-json-format-observed">Samsung Smart Switch PHOTO_INFO.json Format (Observed)</h1>
-<h2 id="scope">Scope</h2>
+<main class="schema-reference-content">
+<section class="section schema-reference-panel"><h1 class="schema-reference-heading" id="samsung-smart-switch-photo-info-json-format-observed"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Samsung Smart Switch PHOTO_INFO.json Format (Observed)</span></h1>
+</section>
+<section class="section schema-reference-panel"><h2 class="schema-reference-heading" id="scope"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></svg><span>Scope</span></h2>
 <p>This documents the <strong>Samsung Smart Switch / easyMover <code>PHOTO_INFO.json</code></strong> shape as observed from <strong>one personal</strong> Galaxy S24+ backup:</p>
 <ul>
 <li>SmartSwitch <code>tmp\PHOTO\PHOTO_INFO.json</code> (Galaxy S24+, <code>SM-S926U</code>)
@@ -25,7 +25,8 @@
 <p>Those counts are example numbers from that one personal dataset. Other backups will differ.</p>
 <p>This is a source-shape reference for phone recovery and media correlation. It is not a PluralBridge ontology and it is not the Simply Plural <code>simply.db</code> JSON (see <code>samsung-smart-switch-simply-db-format.md</code>).</p>
 <p>Field lists below are a union over the observed <code>files</code> records in the sample. Personal paths, file names, and <code>downloadUri</code> values from the sample are not copied here.</p>
-<h2 id="record-tree-key">Record Tree Key</h2>
+</section>
+<section class="section schema-reference-panel"><h2 class="schema-reference-heading" id="record-tree-key"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10 5h10M10 12h10M10 19h10"/></svg><span>Record Tree Key</span></h2>
 <ul>
 <li>🟢 <strong>Always present</strong> on every <code>files</code> record in this sample.
 </li>
@@ -34,8 +35,11 @@
 <li>🔴 <strong>Not a reliable original-creation signal</strong> for Simply Plural recovery.
 </li>
 </ul>
-<h2 id="record-tree">Record Tree</h2>
-<pre><code class="language-text">PHOTO_INFO.json (object)
+</section>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="record-tree" open>
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3V6Z"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Record Tree</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<pre class="schema-reference-tree mobile-recovery-code" tabindex="0"><code>PHOTO_INFO.json (object)
 ├─ 🟢 categoryType  (string, observed &quot;PHOTO&quot;)
 ├─ 🟢 count         (number, observed 131)
 └─ 🟢 files[]       (array of photo records)
@@ -62,11 +66,14 @@
       ├─ 🟡 BestImage
       └─ 🟡 Orientation</code></pre>
 <p>Root <code>categoryType</code> and each record's <code>CategoryType</code> were both <code>"PHOTO"</code> in this sample.</p>
-<h2 id="root-object">Root object</h2>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="root-object">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Root object</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>categoryType</code></td>
@@ -83,13 +90,16 @@
 <td>array</td>
 <td>Photo metadata records.</td>
 </tr>
-</tbody></table>
-<h2 id="record-types">Record Types</h2>
+</tbody></table></div>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="record-types">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Record Types</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <h3 id="files-photo-record-always-present">[🟢] files[] photo record — always present</h3>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-3"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>FilePath</code></td>
@@ -151,14 +161,14 @@
 <td>string</td>
 <td>Always <code>PHOTO</code> in this sample.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h3 id="files-photo-record-optional">[🟡] files[] photo record — optional</h3>
 <p>Counts are out of 131 records in this sample.</p>
-<table><thead><tr>
-<th>Field</th>
-<th>Type</th>
-<th>Count</th>
-<th>Description</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-4"><thead><tr>
+<th scope="col">Field</th>
+<th scope="col">Type</th>
+<th scope="col">Count</th>
+<th scope="col">Description</th>
 </tr></thead><tbody>
 <tr>
 <td><code>ownerPackageName2</code></td>
@@ -214,12 +224,15 @@
 <td>1</td>
 <td>Observed <code>90</code> on a single record.</td>
 </tr>
-</tbody></table>
-<h2 id="path-prefixes-in-this-sample">Path prefixes in this sample</h2>
+</tbody></table></div>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="path-prefixes-in-this-sample">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Path prefixes in this sample</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>Directory prefixes only (not file names):</p>
-<table><thead><tr>
-<th>Count</th>
-<th>Directory</th>
+<div class="schema-reference-table-wrap" tabindex="0"><table class="schema-reference-table mobile-recovery-table mobile-recovery-table-2"><thead><tr>
+<th scope="col">Count</th>
+<th scope="col">Directory</th>
 </tr></thead><tbody>
 <tr>
 <td>75</td>
@@ -241,10 +254,13 @@
 <td>3</td>
 <td><code>/mnt/sdcard/DCIM/Restored</code></td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Treat <code>/mnt/sdcard/DCIM/SimplyPlural</code> as one directory prefix among several in this sample. It is not the Simply Plural avatar store.</p>
 <p>Many DCIM/SimplyPlural / VZMedia / Download-UI records share a batch index window around <strong>24 July 2024</strong> (<code>Taken</code> / <code>DateModified</code> clustered). Those timestamps cannot be treated as original capture time.</p>
-<h2 id="recovery-use">Recovery use</h2>
+</div></details>
+<details class="section schema-reference-panel schema-reference-tree-panel mobile-recovery-topic" id="recovery-use">
+<summary><span class="schema-reference-summary-label"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h9l5 5v13H5V3Zm9 0v6h5M8 13h8m-8 4h8"/></svg><span class="schema-reference-tree-title" role="heading" aria-level="2">Recovery use</span></span><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+<div class="schema-reference-details-body">
 <p>For Simply Plural recovery, the strongest evidence from this file is:</p>
 <ul>
 <li><code>FilePath</code>
@@ -255,18 +271,16 @@
 </li>
 </ul>
 <p>This catalog describes gallery files that happened to be in the photos transfer. It is not a map of uploaded member avatars.</p>
-<p>Do not treat Samsung internal ids (<code>Id</code>, <code>SecmpId</code>) or the timestamp fields as proof of when a member avatar was originally created. Do not copy <code>downloadUri</code> values into git; they can include signed URLs.</p>
-  </article>
+<p>Do not treat Samsung internal ids (<code>Id</code>, <code>SecmpId</code>) or the timestamp fields as proof of when a member avatar was originally created. Do not copy <code>downloadUri</code> values into git; they can include signed URLs.</p></div></details>
+  <div class="actions schema-reference-return">
+    <a class="button" href="README.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Technical Documentation Overview</span></a>
+    <a class="button" href="/docs.html"><svg class="schema-reference-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 6-6 6 6 6M6 12h15"/></svg><span>Documentation Home</span></a>
+  </div>
 </main>
-<script src="/vendor/prism/prism.js"></script>
-<script src="/vendor/prism/prism-autoloader.js"></script>
-<script src="/site-menu.js"></script>
-<script src="/roadmap-accordion.js"></script>
-<script src="/api-endpoint-table-toggle.js"></script>
-<script>
-if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
-    window.Prism.plugins.autoloader.languages_path = "/vendor/prism/components/";
-}
-</script>
+<footer class="site-footer"><div class="footer-inner">
+  <p>PluralBridge is an independent project by Needs of the Many.</p>
+  <p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p>
+</div></footer>
+<script src="/src/js/site-menu.js"></script>
 </body>
 </html>

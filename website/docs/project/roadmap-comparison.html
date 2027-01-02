@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PluralBridge Roadmap — Existing vs. Current Direction — PluralBridge Documentation</title>
+  <meta name="description" content="PluralBridge Roadmap — Existing vs. Current Direction. PluralBridge documentation published by Needs of the Many.">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-notes.css">
+  <link rel="stylesheet" href="/src/css/system-modeling-versions.css">
+  <link rel="stylesheet" href="/src/css/project-documentation.css">
+</head>
+<body class="system-modeling-notes-page project-documentation-page">
+<header class="site-header"></header>
+<main class="model-note-content">
+<section class="section model-note-panel model-note-intro"><h1 class="model-note-heading" id="pluralbridge-roadmap-existing-vs-current-direction">PluralBridge Roadmap — Existing vs. Current Direction</h1><div class="model-version-banner"><span class="model-version-badge model-version-current">January 2027 · Roadmap comparison</span><p>Compare the <a href="roadmap.html">original roadmap</a> and the <a href="roadmap-2027-01.html">January roadmap</a>. This is the full working comparison, including proposals that require review.</p></div>
+<p>This comparison is a full outer join of the existing roadmap and the current PluralBridge development direction. A dash on the left indicates an item absent from the original roadmap. Every right-hand entry includes a status.</p>
+<p><strong>Status:</strong> Done · In progress · Planned</p>
+<p>Statuses reflect the agreed alpha scope where applicable. Planned reviews and proposed removals concern roadmap decisions, rather than commitments to implement obsolete functionality. Items without a confirmed implementation status are identified as requiring review.</p>
+<p>The <a href="roadmap.html">original roadmap</a> and <a href="roadmap-2027-01.html">January 2027 roadmap</a> are available as separate documents.</p>
+</section>
+<details class="section model-note-panel model-note-topic" id="1-architecture-and-infrastructure" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">1. Architecture and infrastructure</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Preservation-first development</td>
+<td>Data preservation, interoperability and a comprehensive Plural Map application — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Local C# REST service</td>
+<td>Hosted REST API — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Read-only REST service</td>
+<td>Read/write REST API — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>SQL Server backend</td>
+<td>SQL Server backend established — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>REST as the common boundary for all clients</td>
+<td>Common application contract exposed through REST and native interfaces — <span class="model-note-status project-status-planned">Planned</span> for native interface and common contract separation</td>
+</tr>
+<tr>
+<td>MVC-style service architecture</td>
+<td>Independent interfaces, Relationship Engine and data layer — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>SQL Server repository implementation</td>
+<td>Data-layer abstraction and SQL Server separation — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>SQLite migration after service stabilization</td>
+<td>SQLite as an alternative local data store — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Alternative data store implementations — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Incremental data-layer decoupling and refactoring — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Local service as initial deployment</td>
+<td>Hosted application as initial deployment — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Azure migration</td>
+<td>Azure as the primary hosting platform — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>AWS migration</td>
+<td>Future hosting alternative; review scope — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Console-hosted service</td>
+<td>Proposed removal from initial release requirements — <span class="model-note-status project-status-planned">Planned</span> (roadmap decision)</td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="2-api-contracts-and-development" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">2. API contracts and development</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Read-only GET endpoints</td>
+<td>Read/write operations — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>PluralBridge-native API routes</td>
+<td>Working PluralBridge API — <span class="model-note-status model-note-status-done">Done</span> for implemented alpha functionality</td>
+</tr>
+<tr>
+<td>Simply Plural compatibility API</td>
+<td>Review whether we still intend to expose this API — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Versioned API contracts</td>
+<td>Retain; review actual implementation and coverage — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Draft, preview, stable and deprecated contract lifecycle</td>
+<td>Contract management policy — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>OpenAPI/Swagger documentation</td>
+<td>Review and update documentation — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Contract-centered testing</td>
+<td>Retain and expand test coverage — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Read-only contract guarantees</td>
+<td>Replace with authorized read/write guarantees; review contract tests — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Shared application contract independent of HTTP — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Native in-process interface; technology TBD — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Documented component-level contracts for outside developers — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Updated public API endpoint reference — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="3-application-platforms" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">3. Application platforms</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Console/shell client</td>
+<td>Proposed removal from active roadmap — <span class="model-note-status project-status-planned">Planned</span> (roadmap decision)</td>
+</tr>
+<tr>
+<td>C++ reference client</td>
+<td>Proposed removal from active roadmap — <span class="model-note-status project-status-planned">Planned</span> (roadmap decision)</td>
+</tr>
+<tr>
+<td>Win32 C++ desktop viewer</td>
+<td>Browser-based PluralBridge application — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Windows 7 SP1 through Windows 11 compatibility</td>
+<td>Modern browser compatibility — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Separate 32-bit and 64-bit Windows builds</td>
+<td>Proposed removal — <span class="model-note-status project-status-planned">Planned</span> (roadmap decision)</td>
+</tr>
+<tr>
+<td>Local viewer with member and avatar display</td>
+<td>Full member profile management — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Web client — long-term objective</td>
+<td>Initial release platform — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Linux tooling/support</td>
+<td>Browser-based Linux access — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Native macOS deferred</td>
+<td>Browser-based macOS access — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Native Android application</td>
+<td>Native Android application — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Native iOS/iPadOS application</td>
+<td>Native iOS/iPadOS application — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Android SQLite/Room implementation</td>
+<td>Local storage; technology selection TBD — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>iOS SQLite-backed storage</td>
+<td>Local storage; technology selection TBD — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Hosted and fully standalone configurations — <span class="model-note-status project-status-planned">Planned</span> for standalone support</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Interactive public demonstration — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="4-alpha-application-functionality" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">4. Alpha application functionality</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Display alters/slivers</td>
+<td>Member profiles — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>Display avatar images</td>
+<td>Member profile/avatar functionality — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Systems, Groups and Places — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Multiple and optional System Anchors — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Flexible Plural Map structures — <span class="model-note-status model-note-status-done">Done</span> for implemented alpha modeling functionality</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Twelve documented Plural Map models — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Relationships — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Tree navigation — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Graph navigation — <span class="model-note-status model-note-status-progress">In progress</span> (50%)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Custom fields — <span class="model-note-status model-note-status-progress">In progress</span> (80%)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Plural Map-level global custom field editing — <span class="model-note-status project-status-planned">Planned</span> (remaining custom field work)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Fronting — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Reporting, including Fronting History — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Visibility and permissions — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Consent and audit trails — <span class="model-note-status model-note-status-progress">In progress</span> (50%)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Extended auditing coverage — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="5-authentication-security-and-privacy" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">5. Authentication, security and privacy</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Localhost-only default binding</td>
+<td>Hosted application security model — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Optional LAN access</td>
+<td>Security requirements for future standalone applications — <span class="model-note-status project-status-planned">Planned</span> (requirements TBD)</td>
+</tr>
+<tr>
+<td>Generated local bearer credentials</td>
+<td>PluralBridge-owned account authentication — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Simply Plural tokens kept separate from application credentials</td>
+<td>Independent authentication — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Future hosted identity design</td>
+<td>Hosted identity functionality — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>Future passkeys/WebAuthn</td>
+<td>Future enhancement — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Account recovery</td>
+<td>Review current implementation and remaining requirements — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Authenticator management</td>
+<td>Review future requirements — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Separation of authentication and authorization</td>
+<td>Retained architectural principle — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Account registration — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Email verification — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Account security and session management — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Automatic session heartbeat — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Idle session expiration — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>API session validation — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Visibility and permission inheritance — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Relationship-level visibility and permissions — <span class="model-note-status model-note-status-done">Done</span> for alpha scope</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Login-event and active-session management — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="6-data-import-export-and-interoperability" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">6. Data import, export and interoperability</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Preserve Simply Plural exported JSON</td>
+<td>Retain preservation of original exports — <span class="model-note-status model-note-status-done">Done</span> for the preservation documentation/scripts baseline</td>
+</tr>
+<tr>
+<td>Import preserved JSON, notes and avatars</td>
+<td>Data import and review — <span class="model-note-status model-note-status-progress">In progress</span> (50% overall)</td>
+</tr>
+<tr>
+<td>Exporter preservation layout</td>
+<td>Review existing preservation tools — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Export manifests and source endpoint mapping</td>
+<td>Review existing preservation tools — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Notes filename anonymization</td>
+<td>Retain as a privacy requirement; review current coverage — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Avatar manifests</td>
+<td>Retain as a preservation requirement; review current coverage — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>JSON as an interchange format</td>
+<td>JSON format definition and documentation — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>PluralBridge native JSON export format — <span class="model-note-status project-status-planned">Planned</span> (application exporter; synthetic format implemented)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Simply Plural official JSON export format — <span class="model-note-status model-note-status-progress">In progress</span> (initial import target)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Simply Plural internal simply.db JSON format — <span class="model-note-status project-status-planned">Planned</span> (additional import/recovery target; format observed)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>PluralKit import — <span class="model-note-status model-note-status-progress">In progress</span> (initial import target)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>PluralPort interoperability — <span class="model-note-status model-note-status-progress">In progress</span> (initial import target)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>BerryTree import — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>InteriPlural import — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Ourcana import — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Octocon import — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Plural Star import — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Import review before committing data to a Plural Map — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Preservation of source archive settings — <span class="model-note-status model-note-status-progress">In progress</span> (part of import workflow)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Public documentation of application export formats — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Additional third-party export destinations; scope TBD — <span class="model-note-status project-status-planned">Planned</span> (scope review)</td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="7-mobile-data-recovery-and-forensics" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">7. Mobile data recovery and forensics</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Samsung phone recovery research</td>
+<td>Structured data extraction confirmed — <span class="model-note-status model-note-status-done">Done</span> for verified Galaxy S24+ path</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Samsung Galaxy S24+ avatar mapping — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Google Pixel recovery research</td>
+<td>Google Pixel 10a recovery — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Apple iPhone recovery research</td>
+<td>Apple iPhone 16 recovery — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Recovery findings inform import fidelity</td>
+<td>Incorporate findings into format documentation and importer design — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Samsung Smart Switch recovery procedure documented — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Native simply.db format documented — <span class="model-note-status model-note-status-done">Done</span> for observed reference</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Samsung PHOTO_INFO format documented — <span class="model-note-status model-note-status-done">Done</span> for observed reference</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Samsung backup layout documented — <span class="model-note-status model-note-status-done">Done</span> for observed reference</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Recovery documentation and scripts — <span class="model-note-status model-note-status-done">Done</span> for alpha</td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="8-synthetic-data-and-testing" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">8. Synthetic data and testing</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Contract-centered testing</td>
+<td>Retain and expand — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Synthetic/redacted fixtures for SQLite validation</td>
+<td>Synthetic data required throughout public development and testing — <span class="model-note-status model-note-status-done">Done</span> as project policy</td>
+</tr>
+<tr>
+<td>Safety checks for tokens and private data</td>
+<td>Retain; review coverage — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Schema and version validation</td>
+<td>Retain and expand — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Collaboration with Joshua Reid and Lighthouse — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Discussions involving SiteRelEnby and sheaf; confirm project affiliations and scope — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Clarify InteriPlural / BerryTree collaboration scope and attribution — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Public synthetic data generator — <span class="model-note-status model-note-status-progress">In progress</span> (additional format and model coverage)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic PluralBridge JSON — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic Simply Plural JSON — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic PluralKit JSON — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic PluralPort JSON — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic BerryTree JSON — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic InteriPlural JSON — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic Ourcana JSON — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic Simply Plural internal format — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic Octocon JSON — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Synthetic Plural Star JSON — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Deterministic test fixtures — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Twelve structural model examples — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Relationship and custom field test coverage — <span class="model-note-status model-note-status-progress">In progress</span> (existing tests; continue expanding coverage)</td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="9-documentation-and-user-guidance" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">9. Documentation and user guidance</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Standalone Microsoft Word user guide</td>
+<td>Website-based user documentation — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Instructions for opening Word documents</td>
+<td>Proposed removal — <span class="model-note-status project-status-planned">Planned</span> (roadmap decision)</td>
+</tr>
+<tr>
+<td>Public schema documentation</td>
+<td>Published baseline — <span class="model-note-status model-note-status-done">Done</span>; content modernization in progress</td>
+</tr>
+<tr>
+<td>SQLite workflow documentation</td>
+<td>SQLite workflow documentation — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>Validation queries and sample reports</td>
+<td>Application reporting and future data-store validation — <span class="model-note-status model-note-status-progress">In progress</span> for reporting</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Start Here user guidance — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Public Documentation Home — <span class="model-note-status model-note-status-progress">In progress</span> (reorganization)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Application JSON export specifications — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>PluralBridge Data Store documentation — <span class="model-note-status model-note-status-progress">In progress</span> (existing references require review)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Mobile Data Recovery &amp; Forensics documentation — <span class="model-note-status model-note-status-progress">In progress</span> (existing references require review)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Subject Matter Expert contributions — <span class="model-note-status model-note-status-progress">In progress</span> (documentation organization)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>API Contracts &amp; Reference documentation — <span class="model-note-status project-status-planned">Planned</span> (update against actual API)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Documentation generator — <span class="model-note-status model-note-status-done">Done</span> for existing generation capability</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Technical documentation modernization — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="10-community-collaboration-and-outreach" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">10. Community, collaboration and outreach</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Email support — details TBD</td>
+<td>Public contact and support channels established — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>GitHub issues with contributor labels</td>
+<td>Contributor workflow established; issue categorization review — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Discord outreach with moderator permission</td>
+<td>Review outreach strategy — <span class="model-note-status project-status-planned">Planned</span> (review)</td>
+</tr>
+<tr>
+<td>Contact adjacent plurality-tool maintainers</td>
+<td>Active interoperability collaboration — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Position PluralBridge as an import/preservation bridge</td>
+<td>Independent, comprehensive plurality application — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Scale contributor onboarding</td>
+<td>Contributor documentation and Help Build page established — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Public PluralBridge website — <span class="model-note-status model-note-status-progress">In progress</span> (website refresh)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Needs of the Many umbrella website — <span class="model-note-status model-note-status-progress">In progress</span> (site established; remaining setup)</td>
+</tr>
+<tr>
+<td>—</td>
+<td>GitHub Discussions — <span class="model-note-status model-note-status-done">Done</span> for established channel</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Community outreach through Reddit and other channels — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Subject Matter Expert participation — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Shared architectural foundations for the Bridge projects — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Public demonstration of the actual application experience — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+</div></details>
+<details class="section model-note-panel model-note-topic" id="11-release-planning" open><summary><span class="model-note-summary-label"><span role="heading" aria-level="2">11. Release planning</span></span><svg class="model-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="model-note-body">
+<table><thead><tr>
+<th>Existing roadmap</th>
+<th>Current direction and status</th>
+</tr></thead><tbody>
+<tr>
+<td>Post-public-repository-release task list</td>
+<td>First public application alpha release — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>Now / Next / Later classifications</td>
+<td>Component-level alpha completion tracking — <span class="model-note-status model-note-status-done">Done</span></td>
+</tr>
+<tr>
+<td>Complete read-only service before developing clients</td>
+<td>Web application, REST API and data store developed in parallel — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>SQLite before broader platform expansion</td>
+<td>Hosted web application first; standalone native clients to follow — <span class="model-note-status model-note-status-progress">In progress</span> for hosted web application</td>
+</tr>
+<tr>
+<td>Future cloud roadmap</td>
+<td>Hosted architecture established as initial direction — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Target: end of January 2027 — <span class="model-note-status project-status-planned">Planned</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Interactive public demonstration — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Separate alpha requirements from future enhancements and technical debt — <span class="model-note-status model-note-status-progress">In progress</span></td>
+</tr>
+</tbody></table>
+<p>---</p>
+<p>This is a working comparison for review. Proposed removals, reviews and statuses inferred from the current development direction are subject to confirmation before rewriting the official roadmap.</p></div></details>
+  <div class="actions model-note-return"><a class="button" href="/docs.html#project">Documentation Home</a></div>
+</main>
+<footer class="site-footer"><div class="footer-inner"><p>PluralBridge is not affiliated with Simply Plural or Apparyllis.</p><p>PluralBridge is an independent project by Needs of the Many.</p></div></footer>
+<script src="/src/js/site-menu.js"></script>
+</body>
+</html>
